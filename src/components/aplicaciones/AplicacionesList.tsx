@@ -43,7 +43,7 @@ import { KPICard } from './shared/KPICard';
 import { EstadoAplicacionBadge } from './shared/EstadoAplicacionBadge';
 import { formatearNumero, formatShortDate } from '@/utils/format';
 import { cn } from '@/components/ui/utils';
-import { aplicacionEsEditable } from '@/utils/aplicacionCerrada';
+import { MENSAJE_APLICACION_CERRADA_BORRAR, aplicacionEsEditable } from '@/utils/aplicacionCerrada';
 
 const TIPOS_LABELS: Record<TipoAplicacion, string> = {
   'Fumigación': 'Fumigación',
@@ -223,6 +223,15 @@ export function AplicacionesList() {
    * ELIMINAR APLICACIÓN
    */
   const handleEliminar = async (aplicacionId: string) => {
+    // Una aplicación cerrada no se borra desde la app (ESCO-188). La base de datos
+    // también lo rechaza (migración 205); esta guarda evita empezar el borrado.
+    const aplicacionObjetivo = aplicaciones.find((a) => a.id === aplicacionId);
+    if (!aplicacionEsEditable(aplicacionObjetivo?.estado)) {
+      setEliminando(null);
+      toast.error(MENSAJE_APLICACION_CERRADA_BORRAR);
+      return;
+    }
+
     try {
       // 1. Verificar y eliminar movimientos de inventario primero
       const { data: movimientos, error: errorCheckMovimientos } = await supabase
@@ -327,6 +336,12 @@ export function AplicacionesList() {
 
       toast.success('Aplicación eliminada exitosamente');
     } catch (error) {
+      // 42501: la base rechazó el borrado porque la aplicación está cerrada.
+      if ((error as { code?: string } | null)?.code === '42501') {
+        toast.error(MENSAJE_APLICACION_CERRADA_BORRAR);
+        setEliminando(null);
+        return;
+      }
       toast.error('Error al eliminar la aplicación. Por favor intenta nuevamente.');
     }
   };
@@ -627,7 +642,10 @@ export function AplicacionesList() {
                       )}
 
                       {/* Menú de 3 puntos (Radix) — solo Editar y Eliminar; la acción
-                          principal ya vive fuera, como botón visible en escritorio. */}
+                          principal ya vive fuera, como botón visible en escritorio.
+                          Una aplicación cerrada no se edita ni se borra (ESCO-188),
+                          así que no lleva menú. */}
+                      {aplicacionEsEditable(aplicacion.estado) && (
                       <div onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -641,17 +659,13 @@ export function AplicacionesList() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            {aplicacionEsEditable(aplicacion.estado) && (
-                              <>
-                                <DropdownMenuItem
-                                  onClick={() => navigate(`/aplicaciones/calculadora/${aplicacion.id}`)}
-                                >
-                                  <Edit2 className="size-4" aria-hidden="true" />
-                                  Editar
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                              </>
-                            )}
+                            <DropdownMenuItem
+                              onClick={() => navigate(`/aplicaciones/calculadora/${aplicacion.id}`)}
+                            >
+                              <Edit2 className="size-4" aria-hidden="true" />
+                              Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onClick={() => setEliminando(aplicacion.id)}>
                               <Trash2 className="size-4" aria-hidden="true" />
                               Eliminar
@@ -659,6 +673,7 @@ export function AplicacionesList() {
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
+                      )}
                     </div>
 
                     {/* Acciones — móvil (<640px): decisión del dueño tras la tercera
@@ -702,21 +717,21 @@ export function AplicacionesList() {
                             </DropdownMenuItem>
                           )}
 
-                          <DropdownMenuSeparator />
-
                           {aplicacionEsEditable(aplicacion.estado) && (
-                            <DropdownMenuItem
-                              onClick={() => navigate(`/aplicaciones/calculadora/${aplicacion.id}`)}
-                            >
-                              <Edit2 className="size-4" aria-hidden="true" />
-                              Editar
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => navigate(`/aplicaciones/calculadora/${aplicacion.id}`)}
+                              >
+                                <Edit2 className="size-4" aria-hidden="true" />
+                                Editar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem variant="destructive" onClick={() => setEliminando(aplicacion.id)}>
+                                <Trash2 className="size-4" aria-hidden="true" />
+                                Eliminar
+                              </DropdownMenuItem>
+                            </>
                           )}
-
-                          <DropdownMenuItem variant="destructive" onClick={() => setEliminando(aplicacion.id)}>
-                            <Trash2 className="size-4" aria-hidden="true" />
-                            Eliminar
-                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
