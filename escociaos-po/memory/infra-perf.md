@@ -762,3 +762,11 @@ instrumentacion vacia como fallo, mirar si el bucket recibio algo despues del de
 - ESCO-182: 0×500 en el webhook desde 11-23 (1, 6 y 0 requests en las tres franjas diarias, todas 200). El riesgo latente sigue hasta fusionar y desplegar #487. [corrida: 2026-11-26-jueves]
 - MÉTODO: un GROUP BY de query_logs sobre todos los paths en 24 h completas puede dar timeout (HttpException). Filtrar con positionCaseInsensitive(pathname,'telegram') en la misma ventana funciona. [corrida: 2026-11-26-jueves]
 - Líneas base: suite 447 ficheros / 9.158 pruebas, tsc limpio · 6 crons, 0 fallos en 72 h, clima-sync 864 · clima 288/día 11-21..11-25, todo ok · pg_net 8 NULL / 75, 0 ≥400 · PostgREST 24 h 0 5xx (1×409) · hato tick 5/5 ok. [corrida: 2026-11-26-jueves]
+
+## Corrida 2026-11-30-lunes
+
+- sin_hallazgos. make-server **v306** (2026-11-29T15:06:56Z, verify_jwt=false, ezbr `2209985b…` = drift-state `15fa4a3`) and esco-consultas **v23** (15:07:03Z, verify_jwt=true, ezbr `e717518a…`); they ship #487 (ESCO-182) and #495 (ESCO-185), 75 s after the merge. Detector run 46308505587 green. Vercel PROMOTED `b744fab` = HEAD. [corrida: 2026-11-30-lunes]
+- New deploy origin: `entrypoint_path` `/workspace/escociaos-deploy-20261129/...` (not the Mac, not CI); the 413 blocker did not apply. Irrelevant while hash = drift-state. [corrida: 2026-11-30-lunes]
+- `get_edge_function` on make-server returns `InternalServerErrorException: Failed to retrieve function bundle` (~6 MB). Verify by hash vs drift-state + /health instead. [corrida: 2026-11-30-lunes]
+- ESCO-182 fix deployed but not exercised: 0 Telegram webhook requests from deploy to 11-30 11:30Z. Next run: check webhook status codes after v306. [corrida: 2026-11-30-lunes]
+- Baselines: DB 141 MB (net._http_response 59 + job_run_details 31), 22 connections · Storage 297,5 MB / 343 obj (+25,5 MB / +12 in 7 d) · 6 crons / 0 fail / clima-sync 2.016 in 7 d · clima 288/day 11-22..11-29 all ok · pg_net 7 NULL, 0 ≥400 · PostgREST 24 h 0 5xx (1×409) · hato tick 8/8 ok, 181 animals · mean ms monitoreos 235,9 / fin_gastos 210,4 / registros_trabajo 177,9 (+3–4 %/week, watch). [corrida: 2026-11-30-lunes]

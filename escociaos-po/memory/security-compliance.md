@@ -442,3 +442,12 @@ usuario, y por eso tiene usuario propio a proposito** — es lo que hace que sus
 - Navigation: edge_logs has no function paths; use source='function_edge_logs' and regexp_extract(log_attributes['request.url'],'functions/v1/([a-z0-9-]+/?[a-z_/-]*)'). get_advisors('security') via Supabase_Escritura is readable whole (69 lints). [corrida: 2026-11-23-lunes]
 - Privacy trap: split_part(key,':',1) on telegram_sessions returns raw chat ids — group by prefix without printing keys. [corrida: 2026-11-23-lunes]
 - Note: 0 SQL chat turns since 2026-11-14; the P6 surface has had no live traffic. [corrida: 2026-11-23-lunes]
+
+## Corrida 2026-11-30-lunes
+
+- sin_hallazgos. Baselines: 119/119 RLS, 327 policies, 17 SECURITY DEFINER (+`fn_hato_commit_chequeo_agregar`), 0 unpinned. Security advisors 75 lints / 4 categories; `rls_enabled_no_policy` 66 (+backup_198 ×4, +backup_199 ×2). Roster 6G+4A, 0 inactive; auth.users 10. Always-true write sweep 0 (13th run). npm audit same 9 packages. 0 secrets in 34 commits. [corrida: 2026-11-30-lunes]
+- Accepted: `fn_hato_commit_chequeo_agregar` (202) SECURITY DEFINER, `search_path=public, pg_temp`, ACL {postgres, service_role}; only caller `/hato/chequeo/agregar` via `procesarCommitChequeo` → `verificarAcceso()` (hato-chequeo-commit.ts:220-230). `fn_hato_commit_chequeo` md5 da542ea9 unchanged. Re-sweep only if md5 changes. [corrida: 2026-11-30-lunes]
+- Accepted: `v_esco_monitoreo` (203) security_invoker=true, anon no grants, authenticated default grants inert (view not auto-updatable). `set_gan_movimiento_created_by` (197) INVOKER, pinned, EXECUTE postgres+service_role. [corrida: 2026-11-30-lunes]
+- Migrations 200 and 201 on main but NOT applied; the 201 DB guard for closed aplicaciones does not exist yet (ESCO-188). Re-check each run. [corrida: 2026-11-30-lunes]
+- Navigation: the timestamp of `globalgap_correcciones`/`hato_correcciones` is NOT `creado_en` (42703) — look up the column first. [corrida: 2026-11-30-lunes]
+- Accepted: `respaldos.backup_20260908_martha_dup` and `backup_20260909_cuca_cuna_fechas` have RLS off but 0 browser grants in an unexposed schema. Not a finding. [corrida: 2026-11-30-lunes]

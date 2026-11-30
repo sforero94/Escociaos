@@ -898,3 +898,11 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - BUG_REPORT 3b still open; code moved to fetchDatosReporteSemanal.ts:533-538; only Calculada application still Aplicacion Enmienda with 0 compras. [corrida: 2026-11-23-lunes]
 
 - Telegram Esco SQL lost-context codes (`ESCO_SQL_CONVERSATION_UNAVAILABLE`, `ESCO_SQL_CONTEXT_INVALID`) now reply with a /esco_nueva hint (PR #495). Pinned by `escoSqlContextoPerdido.test.ts`. `exigirDueno` also maps transient query errors to `CONVERSATION_UNAVAILABLE`, a known minor imprecision that is not a bug. [corrida: 2026-11-27-viernes]
+
+## Corrida 2026-11-30-lunes
+
+- Baseline main@b744fab GREEN: vitest 454 files / 9.249 tests, tsc 0, lint 0 errors / 874 warnings. [corrida: 2026-11-30-lunes]
+- ESCO-188 app guard verified by data: 0 `globalgap_correcciones` on Cerrada aplicaciones after the 2026-11-26 16:35Z merge. `unidad_dosis` has no CHECK, so 'unidades' saves. 201 still not applied. [corrida: 2026-11-30-lunes]
+- Accepted: `conservarDatosGuardados` (#497) fills only normalized columns; raw keeps the empty OCR cell by design, and the commit trusts echoed normalized rows. Do not file. [corrida: 2026-11-30-lunes]
+- Navigation: `query_logs` timed out twice on a full past-day window with OR on `event_message LIKE`; ClickHouse re2 rejects `\\?`. Use `substring(event_message,1,N)` and narrower windows. make-server deploys are visible in `scripts/deploy-drift-state/make-server-1ccce916.json`. [corrida: 2026-11-30-lunes]
+- BUG_REPORT.md unchanged: 1/2/4/5/7 fixed, 6 not reproducible, 3b open (Santiago's decision). [corrida: 2026-11-30-lunes]
