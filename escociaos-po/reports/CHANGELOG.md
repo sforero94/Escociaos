@@ -23,6 +23,37 @@ per run is needed. **Do not invent a fourth outlet.**
 
 ---
 
+## 2026-11-30 — corrida lunes (window 2026-11-23 → 2026-11-30)
+
+### Hato Lechero
+- A chequeo planilla of several pages can now be approved page by page with «Agregar al chequeo existente»; the second page no longer erases the first. (ac01ff2, #493; migration 202 applied 2026-11-26)
+- Chequeo by photo: the user can pick a photo already taken, sees one card per cow on the phone, can set fecha/veterinario on the phone, gets the Agregar/Reemplazar warning early and sees why Aprobar is disabled. (74bf95f #496, 3151e59 #499, e5245b4 #498)
+- An empty OCR cell no longer erases a value already saved in the chequeo. (16b1077, #497)
+- Selling a calf from the mother's Hoja de Vida no longer marks the mother as sold; GALLEGA #148 reactivated. (90b4308, #489; migration 199 applied 2026-11-25)
+- Deleting a parto now also deletes the automatic calf record it created. (f701de2, #490) The cleanup of the existing VENUS #151 ghost record (migration 200) is NOT applied.
+
+### Aguacate · Aplicaciones
+- A closed aplicación can no longer be edited from the calculadora, so its plan cannot be rewritten after cierre. (4b8e3c6, #491) The database trigger for the same rule (migration 201) is NOT applied.
+- Evergreen pro consumption corrected ×100 in two closed fumigations; stock and costs follow. (3920dec, #488; migration 198 applied 2026-11-23)
+
+### Aguacate · Monitoreo
+- Scouting priority and Esco show the current state per lote, using each lote's latest reading within 14 days, so lotes visited in an earlier round are no longer hidden. (31e30cb, #492; migration 203 applied 2026-11-27)
+
+### Telegram / Esco
+- The Telegram webhook answers 200 on a failing update, so one bad update can no longer block the bot's queue for hours. (3ee4db7, #487; make-server v306)
+- When an Esco SQL conversation was deleted, Telegram now tells the user to send /esco_nueva instead of failing silently. (15fa4a3, #495; make-server v306)
+
+### Interno
+- Migration 196 documented as applied; two stale comments fixed. (5125385, #486)
+- Drift-state files and PO run reports. (b744fab, 23a8503, a189c5b, 39e0d15, 4a4cc4c, 1da977d, 2af261a)
+
+### Caution zones
+- Edge functions: make-server v304 → v306 and esco-consultas v21 → v23 on 2026-11-29; v306 ezbr `2209985b…` matches the drift-state of 15fa4a3. Both match `main`.
+- Migrations applied this window: 198, 199, 202, 203. On `main` but not applied: 200 (VENUS ghost), 201 (aplicaciones trigger).
+- Vercel production = b744fab = `main` HEAD.
+
+---
+
 ## 2026-11-23 — corrida lunes (window 2026-11-16 → 2026-11-23)
 
 ### Esco

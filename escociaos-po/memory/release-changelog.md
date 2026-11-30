@@ -660,3 +660,9 @@ mensual sigue siendo la unica legible.**
 - Accepted state: root CLAUDE.md records make-server v303 / esco-consultas v20, live is v304 / v21 with identical ezbr hashes — benign redeploy, not drift, not a doc finding. [corrida: 2026-11-23-lunes]
 - Both Esco SQL flags on (web since 2026-11-10, Telegram since 2026-11-17). P6 two-week campaign ends ~2026-12-01; check then for an acceptance or rollback commit. [corrida: 2026-11-23-lunes]
 - Next monthly cadence signal: Monday 2026-12-07. [corrida: 2026-11-23-lunes]
+
+## Corrida 2026-11-30-lunes
+
+- Baseline: HEAD b744fab · make-server v306 ezbr `2209985b…` = drift-state 15fa4a3 · esco-consultas v23 ezbr `e717518a…` · migrations applied up to 203 (200, 201 on main, unapplied) · Vercel prod = HEAD · open PRs #494 (draft, ESCO-187), #324. 12 PRs merged in the window, all in production. [corrida: 2026-11-30-lunes]
+- Navigation: per-route edge traffic is in `source='function_edge_logs'` (event_message `METHOD | status | url`); `edge_logs` request.path does not show `/functions/` paths. Use it to see whether the Telegram webhook receives calls. Telegram traffic is sparse (pesaje days, e.g. 11-17 and 11-28), so 0 calls over a weekend is normal. [corrida: 2026-11-30-lunes]
+- Closed this run: ESCO-181, 184, 185, 190 (Arreglado). Follow-ups: ESCO-182 closes after one webhook 200 on v306; ESCO-186 and ESCO-188 close after migrations 200 and 201; ESCO-189 waits on whether GALLEGA #148 is on the paper planilla. P6 Esco SQL campaign ends ~2026-12-01: look for an acceptance/rollback commit next Monday (first Monday of December, also the cadence signal). [corrida: 2026-11-30-lunes]
