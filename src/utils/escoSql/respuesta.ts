@@ -83,6 +83,8 @@ export function leerRespuestaFinal(bruto: string): RespuestaFinal {
       const a = r.aclaracion;
       if (typeof a.pregunta === 'string' && a.pregunta.trim().length > 0 && a.pregunta.length <= 160) salida.aclaracion = { pregunta: a.pregunta.trim(), opciones: opciones(a.opciones) };
     }
+    // Una aclaración con el texto vacío: la pregunta ES la respuesta (si no, el usuario ve «No pude armar una respuesta»).
+    if (!salida.texto && salida.aclaracion) salida.texto = salida.aclaracion.pregunta;
     return salida;
   }
   // Sin objeto válido. Un JSON roto nunca se muestra como prosa: se queda la prosa que lo precede

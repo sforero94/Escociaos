@@ -48,6 +48,11 @@ describe('leerRespuestaFinal — prosa y luego JSON (la fuga vista en producció
     const r = leerRespuestaFinal(`${json('Primero')}\n${json('Segundo', ['Ver detalle'])}`);
     expect(r).toEqual({ texto: 'Segundo', sugerencias: ['Ver detalle'] });
   });
+  it('una aclaración con el texto vacío usa la pregunta como texto', () => {
+    const r = leerRespuestaFinal(JSON.stringify({ texto: '', sugerencias: [], aclaracion: { pregunta: '¿De qué período?', opciones: ['Este mes'] } }));
+    expect(r.texto).toBe('¿De qué período?');
+    expect(r.aclaracion).toEqual({ pregunta: '¿De qué período?', opciones: ['Este mes'] });
+  });
   it('lee la aclaración del objeto final', () => {
     const r = leerRespuestaFinal(`Necesito un dato.\n${JSON.stringify({ texto: '¿De qué período?', sugerencias: [], aclaracion: { pregunta: '¿De qué período?', opciones: ['Este mes', 'Este año'] } })}`);
     expect(r.aclaracion).toEqual({ pregunta: '¿De qué período?', opciones: ['Este mes', 'Este año'] });
