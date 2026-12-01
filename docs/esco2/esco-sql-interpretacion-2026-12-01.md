@@ -79,28 +79,28 @@ antes del cambio: es el arreglo del lector, no del modelo.
 
 ## Resultado — `dev` (regresión)
 
+Medido con el juez que ve los visuales (tablas, gráficas, tarjetas), antes y después, 2 corridas de las 73 preguntas:
+
 | Config | Código | Corridas `dev` | Correcta | Parcial | Incorrecta | Mediana | USD/turno |
 |---|---|---|---|---|---|---|---|
-| luna / none | antes | 146 | 82,2 % | 5,5 % | 12,3 % | 3,9 s | 0,0003 |
-| luna / none | después | 146 | 76,0 % | 13,0 % | 11,0 % | 4,9 s | 0,0003 |
+| luna / none | antes | 146 | 85,6 % | 4,1 % | 10,3 % | 4,0 s | 0,0003 |
+| luna / none | después | 146 | 82,9 % | 6,2 % | 11,0 % | 4,5 s | 0,0003 |
 
-**La caída es sobre todo un artefacto del juez, pero no toda.** El juez de `dev` solo veía `texto`. El contrato nuevo
-manda las tablas a un visual («El detalle está en la tabla»), y el juez, sin ver el visual, marcaba la respuesta como
-incompleta: los fallos «faltante» pasaron de 7 a 17. Con el presupuesto restante se volvieron a correr, 1 vez antes y
-1 vez después, **solo las 15 preguntas de `dev` que cambiaron**, con el juez ya mostrando los visuales:
+Diferencia: −2,7 pp en total; **−0,9 pp** en las 53 preguntas cuya verdad no cambió desde el baseline. Mejoran 3
+preguntas y empeoran 6. Fuga de JSON en `dev`: 3,4 % → 0 %.
 
-| Subconjunto de 15 preguntas que cambiaron (juez con visuales, 1 corrida) | Correctas |
-|---|---|
-| antes | 11 de 14 ² |
-| después | 7 de 13 ² |
+De las 6 que empeoran, **3 vienen de las reglas nuevas**:
 
-² Faltan 1 y 2 corridas: el tope de gasto de la corrida las omitió. No se repitieron.
+- La regla 2 («responde con los valores más cercanos») hizo que, sin lecturas de una plaga en la última ronda, Esco
+  contestara con una ronda anterior en vez de decir que no hay dato.
+- La regla de actuar hizo que un cruce enorme se presentara agregado como si fuera el detalle completo, sin avisar del volumen.
+- Una etiqueta de columna dice «millones» sobre una columna de moneda que la pantalla ya abrevia.
 
-De los 6 fallos de «después»: 2 son artefactos de esa primera vista del juez (cortaba las tablas en 15 filas y mostraba
-pesos sin formato; corregido en `run.mts`, sin volver a correr), 2 también fallaban antes (redondeo, criterio de conteo) y
-**2 son reales**: una tabla con filas sueltas en vez de la incidencia agregada por lote y ronda, y un conteo de cabezas que
-miró un solo negocio. Este subconjunto está sesgado (se eligió porque cambió) y es de 1 corrida: **no alcanza para
-afirmar que `dev` no baja.**
+Las otras 3 son variación entre corridas (redondeo y criterio en producción, gasto y lluvia) que también aparece en
+las preguntas que mejoran.
+
+Una primera medición con el juez viejo, que no veía los visuales, daba 82,2 % → 76,0 %: la mayor parte de esa caída
+era el juez. Esos números no se usan para decidir.
 
 ## Decisión de modelo
 
@@ -108,10 +108,9 @@ Se queda **luna / none**. Razones:
 
 - Con el prompt y el lector nuevos, luna / none pasa de 44 % a 58 % en el replay, el mismo nivel que sol / low tenía
   antes, a 1/13 del costo por turno.
-- En `dev` la caída medida (82,2 % → 76,0 %) es en gran parte del juez, pero quedan 2 regresiones reales y no se pudo
-  volver a medir completo dentro del tope de USD 3. **Antes de desplegar hay que correr `dev` completo con el juez nuevo,
-  antes y después (unos USD 1).** Si confirma una caída, se ajusta la regla de tablas (agregar al nivel pedido) antes de
-  desplegar.
+- En `dev`, con el juez que ve los visuales, baja 2,7 pp (0,9 pp en las preguntas de verdad intacta). Tres de esas
+  caídas vienen de reglas nuevas y tienen arreglo de una línea en el prompt (ver «Lo que sigue»). **Recomendación: no
+  desplegar hasta aplicar esos tres ajustes y repetir `dev`.**
 - luna / low no mejora a luna / none en ninguna medición.
 - sol / low después del cambio resuelve más (83 % en una repetición), sobre todo en A y B, pero cuesta ~27 veces más por
   turno y suma ~4,5 s de mediana. A ~35 turnos por mes el costo en dinero es pequeño (del orden de USD 1 al mes), así que
@@ -120,7 +119,11 @@ Se queda **luna / none**. Razones:
 
 ## Lo que sigue sin resolver
 
-- **Antes de desplegar:** `dev` completo con el juez que ve los visuales, antes y después, 2 corridas.
+- **Antes de desplegar**, tres ajustes al prompt y repetir `dev`:
+  - Regla 2: «los más cercanos» se refiere al **texto** pedido (otro nombre), nunca a otro período ni otra ronda; si el
+    período no tiene datos, se dice «no hay dato».
+  - Regla 16: actuar no quita avisar del volumen; si el detalle no cabe, decirlo y dar el agregado como agregado.
+  - Etiquetas de columnas sin escala ni unidad («millones»): el formato ya la pone.
 - Una tabla en un visual a veces trae filas sueltas en vez del agregado pedido (incidencia por lote y ronda).
 - El lector nuevo también corrige un caso que el prompt nuevo hacía más frecuente: una aclaración con `texto` vacío
   mostraba «No pude armar una respuesta»; ahora el texto es la pregunta de aclaración.
@@ -135,6 +138,6 @@ Se queda **luna / none**. Razones:
 
 ## Gasto de la medición
 
-Unos USD 3,00 en total (modelo de Esco + juez): replay USD 1,95, `dev` USD 0,94, subconjunto re-juzgado USD 0,12.
-Se llegó al tope de USD 3 de la tarea; por eso sol / low después del cambio quedó parcial y el `dev` completo con el
-juez nuevo queda pendiente.
+Unos USD 4,10 en total (modelo de Esco + juez): replay USD 1,95, `dev` con juez viejo USD 0,94, subconjunto re-juzgado
+USD 0,12 y `dev` con juez nuevo USD 1,10 (aprobado aparte, después de llegar al tope inicial de USD 3). sol / low
+después del cambio quedó parcial.
