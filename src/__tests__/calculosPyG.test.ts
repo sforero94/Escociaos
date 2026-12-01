@@ -260,7 +260,8 @@ describe('P&G de Ganado', () => {
   it('reporta el margen por cabeza vendida', () => {
     const indicador = reporte.lineas.find((l) => l.id === 'ind_costo');
     expect(indicador?.etiqueta).toBe('Margen por cabeza vendida');
-    expect(indicador?.valores[0]).toBe(2_000_000); // (50M − 30M) / 10
+    // Decisión 1-dic-2026: ingreso − costo total (compra del animal + engorde).
+    expect(indicador?.valores[0]).toBe(2_000_000); // (50M − 30M − 0 de engorde) / 10
   });
 
   it('valoriza el inventario que queda caminando', () => {

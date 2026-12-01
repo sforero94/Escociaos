@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useState, useCallback } from 'react';
+import { GlosarioUnidadesSheet } from '@/components/finanzas/reportes/GlosarioUnidadesSheet';
 import {
   BarChart,
   Bar,
@@ -20,7 +21,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts';
-import { DollarSign, Info, AlertCircle, TrendingDown, TrendingUp } from 'lucide-react';
+import { BookOpen, DollarSign, Info, AlertCircle, TrendingDown, TrendingUp } from 'lucide-react';
 import { useCostoKg, ANO_MIN_LOTE } from '../hooks/useCostoKg';
 import { getSupabase } from '@/utils/supabase/client';
 import { formatNumber, formatCompact } from '@/utils/format';
@@ -133,7 +134,7 @@ function DisclaimersPanel() {
         <Info className="w-4 h-4 flex-shrink-0" />
         Notas metodologicas
       </div>
-      <p>• Costo/kg por lote disponible desde 2026 (mano de obra desde oct-2025, aplicaciones desde dic-2025).</p>
+      <p>• Costo por kilo cosechado (por lote) disponible desde 2026 (mano de obra desde oct-2025, aplicaciones desde dic-2025).</p>
       <p>• Distribucion por cosecha proporcional a los kilos registrados en cada tipo (Principal / Traviesa).</p>
       <p>• Gastos generales (overhead) distribuidos por arboles × dias activos del lote en el año: un lote erradicado solo carga los dias anteriores a su fecha de erradicacion.</p>
       <p>• Lotes con 0 arboles registrados se excluyen del calculo de overhead.</p>
@@ -151,7 +152,7 @@ function FallbackHistorico({ fallbacks }: { fallbacks: CostoKgFarmFallback[] }) 
           <DollarSign className="w-5 h-5 text-gray-600" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">Costo/kg historico nivel finca</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Costo por kilo cosechado (nivel finca)</h3>
           <p className="text-sm text-gray-500">2023–2025 — sin desglose por lote</p>
         </div>
       </div>
@@ -162,7 +163,7 @@ function FallbackHistorico({ fallbacks }: { fallbacks: CostoKgFarmFallback[] }) 
               <th className="text-left py-2 pr-4 font-medium text-gray-600">Año</th>
               <th className="text-right py-2 pr-4 font-medium text-gray-600">Kg totales</th>
               <th className="text-right py-2 pr-4 font-medium text-gray-600">Gasto total</th>
-              <th className="text-right py-2 font-medium text-gray-600">Costo/kg</th>
+              <th className="text-right py-2 font-medium text-gray-600">Costo por kilo cosechado</th>
             </tr>
           </thead>
           <tbody>
@@ -424,7 +425,7 @@ function TablaRentabilidadConDesglose({
               <TrendingUp className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">Estructura de costo/kg por lote</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Costo por kilo cosechado (por lote)</h3>
               <p className="text-sm text-gray-500">Directo + overhead vs precio de venta (linea verde)</p>
             </div>
           </div>
@@ -481,7 +482,7 @@ function TablaRentabilidadConDesglose({
                 <th className="text-right py-3 px-4 font-medium text-gray-600">Kg</th>
                 <th className="text-right py-3 px-4 font-medium text-gray-600">Directo/kg</th>
                 <th className="text-right py-3 px-4 font-medium text-gray-600">Overhead/kg</th>
-                <th className="text-right py-3 px-4 font-medium text-gray-600 bg-gray-100">Costo/kg</th>
+                <th className="text-right py-3 px-4 font-medium text-gray-600 bg-gray-100">Costo por kilo cosechado (por lote)</th>
                 <th className="text-right py-3 px-4 font-medium text-gray-600">Precio venta/kg</th>
                 <th className="text-right py-3 px-4 font-medium text-gray-600">Margen/kg</th>
               </tr>
@@ -555,6 +556,7 @@ export function RentabilidadTab({ filtros }: RentabilidadTabProps) {
   const { calcular, loading: loadingCosto } = useCostoKg();
   const [fallbacks, setFallbacks] = useState<CostoKgFarmFallback[]>([]);
   const [anosConDatos, setAnosConDatos] = useState<number[]>([]);
+  const [glosarioAbierto, setGlosarioAbierto] = useState(false);
 
   // Obtener el año más alto seleccionado >= 2026 para el precio de venta
   const anoRef2026 = filtros.anos.filter((a) => a >= ANO_MIN_LOTE).sort().at(-1) ?? 0;
@@ -596,6 +598,25 @@ export function RentabilidadTab({ filtros }: RentabilidadTabProps) {
 
   return (
     <div className="space-y-6">
+      {/* Brecha B4 del PRD de Unidades: este número no es el «Costo por kilo
+          vendido» de Finanzas. Mismo glosario que /finanzas/reportes. */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+        <Info className="w-5 h-5 text-blue-600 flex-shrink-0" />
+        <p className="flex-1">
+          Este número no es el «Costo por kilo vendido» de Finanzas. Aquí el denominador son los kilos cosechados
+          del lote y el gasto general se reparte por árbol-día. Por eso los dos números no coinciden.
+        </p>
+        <button
+          type="button"
+          onClick={() => setGlosarioAbierto(true)}
+          className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg border border-blue-200 bg-white px-3 h-9 font-medium"
+        >
+          <BookOpen className="w-4 h-4 text-blue-600" />
+          Glosario
+        </button>
+      </div>
+      <GlosarioUnidadesSheet abierto={glosarioAbierto} onCerrar={() => setGlosarioAbierto(false)} />
+
       <DisclaimersPanel />
 
       {/* Fallback histórico 2023-2025 */}

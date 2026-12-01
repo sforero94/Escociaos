@@ -89,7 +89,7 @@ class Acumulador {
 
 // ── Selección de filas por período ──────────────────────────────────────────
 
-function seleccionarIngresos(ingresos: IngresoCrudo[], periodo: PeriodoDef): IngresoCrudo[] {
+export function seleccionarIngresos(ingresos: IngresoCrudo[], periodo: PeriodoDef): IngresoCrudo[] {
   if (periodo.ingresos.modo === 'cosecha') {
     return ingresos.filter((i) => i.cosecha === periodo.ingresos.etiqueta);
   }
@@ -97,7 +97,7 @@ function seleccionarIngresos(ingresos: IngresoCrudo[], periodo: PeriodoDef): Ing
   return ingresos.filter((i) => fechaEnRango(i.fecha, desde, hasta));
 }
 
-function seleccionarGastos(gastos: GastoCrudo[], periodo: PeriodoDef): GastoCrudo[] {
+export function seleccionarGastos(gastos: GastoCrudo[], periodo: PeriodoDef): GastoCrudo[] {
   return gastos.filter((g) => fechaEnRango(g.fecha, periodo.egresos.desde, periodo.egresos.hasta));
 }
 
@@ -276,7 +276,9 @@ export function construirPyG(
             id: 'dir_cogs_ganado',
             nivel: 1,
             tipo: 'detalle',
-            etiqueta: 'Costo de venta de ganado',
+            // Decisión del dueño (1-dic-2026): el costo total de Ganado se separa
+            // en compra del animal y engorde; esta línea es la compra.
+            etiqueta: 'Costo de compra del animal',
             esResta: true,
             formato: 'moneda',
             origen: { fuente: 'derivado' },
@@ -461,9 +463,12 @@ function construirIndicadores(
       precio: 'Precio promedio por litro',
       costo: 'Costo por litro',
     },
+    // Ganado tiene su propio vocabulario (decisión del dueño, 1-dic-2026):
+    // el precio es por kilo VENDIDO (kilo pagado) y el margen por cabeza es
+    // ingreso − costo total (compra del animal + engorde).
     ganado: {
       unidad: 'Cabezas vendidas',
-      precio: 'Precio promedio por kilo',
+      precio: 'Precio promedio por kilo vendido',
       costo: 'Margen por cabeza vendida',
     },
   };
@@ -514,7 +519,7 @@ function construirIndicadores(
     etiqueta: et.costo,
     valores: periodos.map((_, i) =>
       vista === 'ganado'
-        ? Math.round(seguro(totales.margen_contribucion[i], unidades[i]))
+        ? Math.round(seguro(totales.utilidad_operativa[i], unidades[i]))
         : Math.round(
             seguro(totales.costos_directos[i] + totales.gastos_indirectos[i], unidades[i])
           )

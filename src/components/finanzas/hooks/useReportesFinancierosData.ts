@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSupabase } from '@/utils/supabase/client';
 import { fetchAll } from '@/utils/supabase/fetchAll';
+import { obtenerFechaHoy } from '@/utils/fechas';
 import type {
   DatosCrudosReportes,
   GastoCrudo,
@@ -32,6 +33,8 @@ interface FilaGasto {
   estado: string | null;
   categoria_id: string | null;
   concepto_id: string | null;
+  nombre: string | null;
+  proveedor_id: string | null;
 }
 
 interface FilaIngreso {
@@ -42,6 +45,9 @@ interface FilaIngreso {
   categoria_id: string | null;
   cosecha: string | null;
   cantidad: number | string | null;
+  nombre: string | null;
+  comprador_id: string | null;
+  cliente: string | null;
 }
 
 interface FilaGanado {
@@ -51,6 +57,8 @@ interface FilaGanado {
   cantidad_cabezas: number | string;
   kilos_pagados: number | string | null;
   valor_total: number | string;
+  cliente_proveedor: string | null;
+  finca: string | null;
 }
 
 interface FilaParametro {
@@ -124,6 +132,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           ingresosRes,
           ganadoRes,
           parametrosRes,
+          proveedoresRes,
+          compradoresRes,
         ] = await Promise.all([
           supabase.from('fin_negocios').select('id, nombre').order('nombre'),
           // `tipo_costo` viene de la migración 051 y no está en database.ts.
@@ -133,7 +143,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           fetchAll<FilaGasto>((desde, hasta) =>
             supabase
               .from('fin_gastos')
-              .select('id, fecha, negocio_id, valor, estado, categoria_id, concepto_id')
+              .select('id, fecha, negocio_id, valor, estado, categoria_id, concepto_id, nombre, proveedor_id')
               .gte('fecha', desdeGastos)
               .lte('fecha', hastaGastos)
               .order('id')
@@ -144,7 +154,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           fetchAll<FilaIngreso>((desde, hasta) =>
             supabase
               .from('fin_ingresos')
-              .select('id, fecha, negocio_id, valor, categoria_id, cosecha, cantidad')
+              .select('id, fecha, negocio_id, valor, categoria_id, cosecha, cantidad, nombre, comprador_id, cliente')
               .order('id')
               .range(desde, hasta)
           ),
@@ -156,12 +166,15 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           // COGS. Ver CLAUDE.md raíz, SOW 0 de `docs/plan_hato_produccion_rework.md`.
           fetchAll<FilaGanado>((desde, hasta) =>
             (supabase.from('fin_transacciones_ganado') as any)
-              .select('id, fecha, tipo, cantidad_cabezas, kilos_pagados, valor_total')
+              .select('id, fecha, tipo, cantidad_cabezas, kilos_pagados, valor_total, cliente_proveedor, finca')
               .eq('es_hato', false)
               .order('id')
               .range(desde, hasta)
           ),
           (supabase.from('fin_parametros' as any) as any).select('clave, anio, negocio_id, valor'),
+          // Solo para nombrar la contraparte en el detalle por cifra de Unidades.
+          supabase.from('fin_proveedores').select('id, nombre'),
+          supabase.from('fin_compradores').select('id, nombre'),
         ]);
 
         if (cancelado) return;
@@ -172,6 +185,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           conceptosRes.error,
           categoriasIngresoRes.error,
           parametrosRes.error,
+          proveedoresRes.error,
+          compradoresRes.error,
         ].filter(Boolean);
         if (errores.length > 0) throw new Error(errores[0]!.message);
 
@@ -183,6 +198,13 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
         );
         const catIngresos = new Map<string, FilaCatalogo>(
           ((categoriasIngresoRes.data ?? []) as FilaCatalogo[]).map((c) => [c.id, c])
+        );
+
+        const proveedores = new Map<string, string>(
+          ((proveedoresRes.data ?? []) as FilaCatalogo[]).map((c) => [c.id, c.nombre])
+        );
+        const compradores = new Map<string, string>(
+          ((compradoresRes.data ?? []) as FilaCatalogo[]).map((c) => [c.id, c.nombre])
         );
 
         const gastos: GastoCrudo[] = gastosRes.filas.map((g) => {
@@ -200,6 +222,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
             concepto_id: g.concepto_id,
             concepto_nombre: con?.nombre ?? null,
             concepto_tipo_costo: comoTipoCosto(con?.tipo_costo),
+            nombre: g.nombre,
+            contraparte: g.proveedor_id ? proveedores.get(g.proveedor_id) ?? null : null,
           };
         });
 
@@ -212,6 +236,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           categoria_nombre: i.categoria_id ? catIngresos.get(i.categoria_id)?.nombre ?? null : null,
           cosecha: i.cosecha,
           cantidad: numONull(i.cantidad),
+          nombre: i.nombre,
+          contraparte: (i.comprador_id ? compradores.get(i.comprador_id) : null) ?? i.cliente ?? null,
         }));
 
         const ganado: TransaccionGanadoCruda[] = ganadoRes.filas
@@ -223,6 +249,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
             cantidad_cabezas: num(t.cantidad_cabezas),
             kilos_pagados: numONull(t.kilos_pagados),
             valor_total: num(t.valor_total),
+            contraparte: t.cliente_proveedor,
+            finca: t.finca,
           }));
 
         const parametros: ParametroFinanciero[] = ((parametrosRes.data ?? []) as FilaParametro[]).map(
@@ -242,6 +270,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           ganado,
           parametros,
           truncado: gastosRes.truncado || ingresosRes.truncado || ganadoRes.truncado,
+          leido_en: obtenerFechaHoy(),
         });
       } catch (e) {
         if (!cancelado) {

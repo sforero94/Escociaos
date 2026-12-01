@@ -1,13 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Button } from '../ui/button';
-import { FileSpreadsheet, FileText, Loader2, TrendingUp, Wallet } from 'lucide-react';
+import { Calculator, FileSpreadsheet, FileText, Loader2, TrendingUp, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { RoleGuard } from '../auth/RoleGuard';
 import { ReportesControls } from './reportes/ReportesControls';
 import { TablaPyG } from './reportes/TablaPyG';
 import { TablaFlujoCaja } from './reportes/TablaFlujoCaja';
 import { AdvertenciasReporte } from './reportes/AdvertenciasReporte';
+import { TablaUnidades } from './reportes/TablaUnidades';
+import { TablaUnidadesGlobal } from './reportes/TablaUnidadesGlobal';
+import { InventarioAlCorteCard } from './reportes/InventarioAlCorteCard';
+import { DetalleCifraSheet, type SeleccionCifra } from './reportes/DetalleCifraSheet';
+import { GlosarioUnidadesSheet } from './reportes/GlosarioUnidadesSheet';
+import { construirUnidades } from '../../utils/calculosUnidades';
+import { obtenerFechaHoy } from '../../utils/fechas';
 import { useReportesFinancierosData } from './hooks/useReportesFinancierosData';
 import { construirPeriodos } from '../../utils/periodosReporte';
 import { construirPyG } from '../../utils/calculosPyG';
@@ -49,6 +56,8 @@ function ReportesContenido() {
   const [modo, setModo] = useState<ModoReporte>('trimestres');
   const [tab, setTab] = useState('pyg');
   const [exportando, setExportando] = useState(false);
+  const [seleccion, setSeleccion] = useState<SeleccionCifra | null>(null);
+  const [glosarioAbierto, setGlosarioAbierto] = useState(false);
 
   // El modo cosecha solo tiene sentido en aguacate: es su ciclo productivo.
   const permiteModoCosecha = vista === 'aguacate';
@@ -59,7 +68,7 @@ function ReportesContenido() {
   // ofrece también el año que viene. Fuera de ese modo el año queda acotado
   // al actual: un trimestre o un flujo de caja del año que viene es vacío.
   const anioActual = anios[0];
-  const permiteAnioSiguiente = modoEfectivo === 'cosecha' && tab === 'pyg';
+  const permiteAnioSiguiente = modoEfectivo === 'cosecha' && (tab === 'pyg' || tab === 'unidades');
   const aniosVisibles = useMemo(
     () => (permiteAnioSiguiente ? [anioActual + 1, ...anios] : anios),
     [permiteAnioSiguiente, anioActual, anios],
@@ -75,6 +84,19 @@ function ReportesContenido() {
       modo: modoEfectivo,
     });
   }, [datos, anioEfectivo, vista, modoEfectivo]);
+
+  // La vista Unidades consume la salida del P&G: nunca recalcula los totales.
+  const unidades = useMemo(() => {
+    if (!datos || !pyg || vista === 'global') return null;
+    return construirUnidades(datos, pyg.periodos, { vista, modo: modoEfectivo }, pyg);
+  }, [datos, pyg, vista, modoEfectivo]);
+
+  // Fecha de corte por defecto del inventario: fin de la última columna, sin pasar de hoy.
+  const corteInventario = useMemo(() => {
+    const hoy = obtenerFechaHoy();
+    const fin = pyg?.periodos[pyg.periodos.length - 1]?.egresos.hasta ?? hoy;
+    return fin > hoy ? hoy : fin;
+  }, [pyg]);
 
   const flujo = useMemo(() => {
     if (!datos) return null;
@@ -178,7 +200,7 @@ function ReportesContenido() {
           <AdvertenciasReporte advertencias={advertencias} />
 
           <Tabs value={tab} onValueChange={setTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="pyg" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 P&amp;G
@@ -187,16 +209,49 @@ function ReportesContenido() {
                 <Wallet className="w-4 h-4" />
                 Flujo de Caja
               </TabsTrigger>
+              <TabsTrigger value="unidades" className="flex items-center gap-2">
+                <Calculator className="w-4 h-4" />
+                Unidades
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="pyg" className="mt-6">
-              <TablaPyG reporte={pyg} />
+              <TablaPyG reporte={pyg} onVerUnidades={() => setTab('unidades')} />
             </TabsContent>
 
             <TabsContent value="flujo" className="mt-6">
               <TablaFlujoCaja reporte={flujo} />
             </TabsContent>
+
+            <TabsContent value="unidades" className="mt-6 space-y-6">
+              {vista === 'global' && datos ? (
+                <TablaUnidadesGlobal
+                  datos={datos}
+                  periodos={pyg.periodos}
+                  onAbrir={setSeleccion}
+                  onGlosario={() => setGlosarioAbierto(true)}
+                />
+              ) : (
+                unidades &&
+                datos && (
+                  <TablaUnidades
+                    datos={datos}
+                    reporte={unidades}
+                    onAbrir={setSeleccion}
+                    onGlosario={() => setGlosarioAbierto(true)}
+                  />
+                )
+              )}
+              {vista === 'ganado' && datos && (
+                <InventarioAlCorteCard key={corteInventario} datos={datos} fechaInicial={corteInventario} />
+              )}
+            </TabsContent>
           </Tabs>
+
+          {datos && (
+            <DetalleCifraSheet datos={datos} seleccion={seleccion} onCerrar={() => setSeleccion(null)} />
+          )}
+          <GlosarioUnidadesSheet abierto={glosarioAbierto} onCerrar={() => setGlosarioAbierto(false)} />
         </>
       )}
     </div>

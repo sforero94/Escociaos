@@ -505,7 +505,7 @@ export function construirResumenPyG(
         if (fechaEnRango(v.fecha, periodo.egresos.desde, periodo.egresos.hasta)) cogs += v.cogs;
       }
       if (cogs > 0) {
-        acumular(mapaDirectos, 'Costo de venta de ganado', idx, n, cogs);
+        acumular(mapaDirectos, 'Costo de compra del animal', idx, n, cogs);
         totales.costos_directos[idx] += cogs;
       }
     }
@@ -554,12 +554,13 @@ export function construirResumenPyG(
   } else if (vista === 'ganado') {
     indicadores.push({ etiqueta: 'Cabezas vendidas', valores: cabezasVendidas.map((c) => Math.round(c)) });
     indicadores.push({
-      etiqueta: 'Precio promedio por kilo',
+      etiqueta: 'Precio promedio por kilo vendido',
       valores: periodos.map((_, i) => seguro(totales.ingresos[i], kilosGanado[i])),
     });
     indicadores.push({
+      // Decisión del dueño (1-dic-2026): ingreso − costo total, por cabeza.
       etiqueta: 'Margen por cabeza vendida',
-      valores: periodos.map((_, i) => seguro(totales.margen_contribucion[i], cabezasVendidas[i])),
+      valores: periodos.map((_, i) => seguro(totales.utilidad_operativa[i], cabezasVendidas[i])),
     });
     if (costeo) {
       indicadores.push({
