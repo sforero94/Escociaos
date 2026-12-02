@@ -139,8 +139,7 @@ era el juez. Esos números no se usan para decidir.
 
 Se queda **luna / none**. Razones:
 
-- Con el prompt y el lector nuevos, luna / none pasa de 44 % a 58 % en el replay, el mismo nivel que sol / low tenía
-  antes, a 1/13 del costo por turno.
+- Con el lector nuevo, luna / none elimina la fuga de JSON y las ofertas, a 1/13 del costo por turno de sol / low.
 - En `dev`, con el juez que ve los visuales y la versión final del prompt, no hay regresión clara: −1,4 pp en total,
   +0,9 pp en las preguntas de verdad intacta y menos incorrectas.
 - Con el prompt final, luna resuelve 48 % del replay (44 % antes): mejora poco en interpretación. El formato sí queda
