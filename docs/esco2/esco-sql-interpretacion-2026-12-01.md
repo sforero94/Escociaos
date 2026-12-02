@@ -62,9 +62,15 @@ banco del eval viven fuera del repo (el repo es público).
 | **luna / none** | **después** | 48 | **58 %** | 50 % | 43 % | 100 % | 67 % | 67 % | **0 %** | 7,2 s | 0,0011 |
 | luna / low | después | 48 | 50 % | 0 % | 38 % | 100 % | 50 % | 78 % | 0 % | 8,1 s | 0,0009 |
 | sol / low | después | 18 ¹ | 83 % ¹ | 100 % | 71 % | 50 % | 100 % | 100 % | 0 % | 11,7 s | 0,0296 |
+| luna / none | final ² | 48 | 48 % | 50 % | 33 % | 67 % | 50 % | 67 % | 0 % | 9,6 s | 0,0010 |
+| DeepSeek V4 Pro / medium | final ² | 32 ³ | 44 % | 50 % | 29 % | 100 % | 25 % | 50 % | 0 % | 37,6 s | 0,0220 |
+| DeepSeek V4 Flash / medium | final ² | 48 | 54 % | 17 % | 33 % | 83 % | 83 % | 89 % | 0 % | 23,1 s | 0,0021 |
 
 ¹ Parcial: una repetición de los 16 casos más dos de la segunda. Se detuvo por el tope de gasto de la corrida y no se
 completó para no pasar el tope de USD 3 de la tarea. No se mezcla con otra corrida.
+
+² Versión final del prompt (la que va en el PR). Las filas «después» se midieron con la 1.ª versión.
+³ Dos repeticiones de los 16 casos, por costo y tiempo.
 
 Otras señales del replay con luna / none:
 
@@ -78,6 +84,25 @@ Otras señales del replay con luna / none:
 
 La fuga de JSON baja a 0 % en **todas** las configuraciones con el lector nuevo, aun releyendo las salidas crudas de
 antes del cambio: es el arreglo del lector, no del modelo.
+
+### DeepSeek con razonamiento (2026-12-02)
+
+Santiago pidió probar DeepSeek con razonamiento en vez de luna. Se midieron `deepseek/deepseek-v4-pro` y
+`deepseek/deepseek-v4-flash` con esfuerzo `medium`, sobre el mismo replay y con el prompt final. Ninguno mejora a luna:
+
+- **V4 Pro** resuelve 44 % (luna 48 %), con una mediana de 37,6 s (p90 98,6 s) y ~22 veces el costo por turno.
+  Escribe prosa antes del JSON en 44 % de las salidas y tablas markdown en el texto en 13 %.
+- **V4 Flash** resuelve 54 %, dentro de la variación de luna, pero tarda 23,1 s de mediana (p90 56,8 s) y pone
+  tablas markdown en el texto en 31 % de las respuestas. Falla más en A (ejemplo tomado como filtro).
+- El patrón B (partes omitidas) queda en 29–33 % con los dos, igual que luna: el razonamiento no lo arregla.
+
+No se midió `dev` con DeepSeek: con una mediana de 23–38 s frente a ~7 s, no es candidato aunque igualara la calidad.
+
+**Luna con el prompt final.** Resuelve 48 %, no 58 %. La diferencia con la 1.ª versión está en tres casos (5 corridas
+de 48) y cabe en la variación entre corridas, pero el resultado honesto es que, con el prompt final, la mejora de
+interpretación de luna en el replay es pequeña (44 % → 48 %). Lo que sí se sostiene es el formato: 0 % de fuga de
+JSON y 0 % de sugerencias en voz de Esco. Un fallo nuevo que vale atacar en código: en el caso «el usuario envía una
+sugerencia», luna a veces cierra el turno anunciando «reviso…» sin consultar (2 de 3 corridas).
 
 ## Resultado — `dev` (regresión)
 
@@ -118,8 +143,9 @@ Se queda **luna / none**. Razones:
   antes, a 1/13 del costo por turno.
 - En `dev`, con el juez que ve los visuales y la versión final del prompt, no hay regresión clara: −1,4 pp en total,
   +0,9 pp en las preguntas de verdad intacta y menos incorrectas.
-- El replay se midió con la 1.ª versión del prompt; los ajustes finales son acotados (regla 2, regla 16, etiquetas) y
-  no se volvió a correr el replay.
+- Con el prompt final, luna resuelve 48 % del replay (44 % antes): mejora poco en interpretación. El formato sí queda
+  resuelto.
+- DeepSeek V4 Pro y V4 Flash con razonamiento no mejoran a luna y tardan 3 a 5 veces más (ver arriba).
 - luna / low no mejora a luna / none en ninguna medición.
 - sol / low después del cambio resuelve más (83 % en una repetición), sobre todo en A y B, pero cuesta ~27 veces más por
   turno y suma ~4,5 s de mediana. A ~35 turnos por mes el costo en dinero es pequeño (del orden de USD 1 al mes), así que
@@ -144,6 +170,6 @@ Se queda **luna / none**. Razones:
 
 ## Gasto de la medición
 
-Unos USD 4,67 en total (modelo de Esco + juez): replay USD 1,95, `dev` con juez viejo USD 0,94, subconjunto re-juzgado
+Unos USD 5,92 en total (modelo de Esco + juez): replay USD 1,95, DeepSeek y luna final USD 1,25 (2026-12-02), `dev` con juez viejo USD 0,94, subconjunto re-juzgado
 USD 0,12, `dev` con juez nuevo USD 1,10 y `dev` de la versión final USD 0,57. Las dos últimas se aprobaron aparte,
 después de llegar al tope inicial de USD 3. sol / low después del cambio quedó parcial.
