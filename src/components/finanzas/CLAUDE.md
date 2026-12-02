@@ -15,6 +15,17 @@ load for sessions that never open this directory. Read them there before changin
 - The PDF/Excel exporters reuse `formatearCelda`/`formatearCeldaFlujo` from the table components. Do **not** switch them to `formatearMoneda` (used by the older PDF generators): it renders the COP symbol and the PDF would stop matching the screen.
 - Financial tables are laid out by real CSS, not by utilities: the `.tabla-financiera` / `.celda-num` / `.col-etiqueta` rules live in `globals.css`, and `.tabla-financiera .col-etiqueta` must keep its specificity above `.tabla-financiera td`, or long labels overflow onto the first figure. They were originally written because `table-fixed`/`tabular-nums`/`border-collapse` were missing from the frozen build; **that reason is gone — Tailwind compiles now and those utilities work** — but the rules stay, because column widths and the sticky label column are structural, not a missing-class workaround.
 
+## Vista «Unidades» (`/finanzas/reportes`, tercera pestaña)
+
+PRD «Costo de producción por unidad» (Notion), decisiones del dueño del 1-dic-2026. Componentes en `reportes/`: `TablaUnidades` (Aguacate, Ganado, Hato), `TablaUnidadesGlobal` (una fila por negocio, selector de período), `DetalleCifraSheet` (detalle por cifra con suma de control), `GlosarioUnidadesSheet` (también lo abre Producción → Rentabilidad), `InventarioAlCorteCard` (solo Ganado). Contratos:
+
+- La vista **consume** el `ReportePyG` que ya calcula `ReportesView` (se pasa como `pygPrevio`); nunca suma costos por su cuenta.
+- Cada cifra con `detalle` se abre. El pie del detalle muestra el valor **exacto al peso** como cifra principal y la versión abreviada debajo (es un control); el resto de la vista abrevia a millones.
+- `TablaUnidades` corre el control de cierre por numerador y período: si el detalle no cuadra, la celda se marca en rojo con «detalle ≠ agregado».
+- Las fotos de inventario (cabezas, valor, costo promedio) no se abren: son el resultado del motor de costo, no una suma de transacciones.
+- La marca «≈ sobre estimación» sale de `costeo.cabezasSinRespaldo > 0` para toda la serie, no por período.
+- Una cifra sin denominador es `null`: «—», o «No disponible» para un porcentaje. Nunca 0.
+
 ## Ganado ↔ Finance Integration
 
 Cattle buy/sell transactions live in `fin_transacciones_ganado` (not in `fin_gastos`/`fin_ingresos`). The Gastos and Ingresos historial views merge ganado records alongside regular records using a `UnifiedFinanceItem` discriminated union. Ganado items display with an amber `[Ganado]` badge and route to `TransaccionGanadoForm` for editing (not `GastoForm`/`IngresoForm`).

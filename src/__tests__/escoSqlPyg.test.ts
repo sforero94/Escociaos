@@ -94,7 +94,7 @@ describe('ESCO-180 — consultar_pyg = Esco clásico = /finanzas/reportes', () =
     expect(r.totales.utilidad_operativa[anio]).toBeLessThan(ingresosMenosGastos);
     // 35 cabezas al promedio ponderado (276.757.500 / 86 cabezas) entran como costo directo.
     expect(r.totales.costos_directos[anio]).toBeGreaterThan(38891076 + 100_000_000);
-    expect(r.lineas.some((l) => l.etiqueta === 'Costo de venta de ganado')).toBe(true);
+    expect(r.lineas.some((l) => l.etiqueta === 'Costo de compra del animal')).toBe(true);
   });
 
   it('el hato y los movimientos que no son compra/venta no entran al costeo de la ceba', () => {
@@ -157,7 +157,7 @@ describe('ESCO-180 — loop y prompt', () => {
     expect(r.bloques).toHaveLength(1);
     const tool = solicitudes[1].mensajes.find((m) => m.role === 'tool');
     expect(String(tool?.content)).toContain('P&G oficial de Ganado 2026');
-    expect(String(tool?.content)).toContain('Costo de venta de ganado');
+    expect(String(tool?.content)).toContain('Costo de compra del animal');
   });
 
   it('sin ejecutor no ofrece consultar_pyg y una llamada a ella no se ejecuta', async () => {

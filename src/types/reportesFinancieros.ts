@@ -182,6 +182,10 @@ export interface IngresoCrudo {
   categoria_nombre: string | null;
   cosecha: string | null;
   cantidad: number | null;
+  /** Texto del registro. Solo lo usa el detalle por cifra de Unidades. */
+  nombre?: string | null;
+  /** Comprador del catálogo o cliente en texto libre. Solo para el detalle por cifra. */
+  contraparte?: string | null;
 }
 
 export interface GastoCrudo {
@@ -196,6 +200,10 @@ export interface GastoCrudo {
   concepto_id: string | null;
   concepto_nombre: string | null;
   concepto_tipo_costo: TipoCosto | null;
+  /** Texto del registro. Solo lo usa el detalle por cifra de Unidades. */
+  nombre?: string | null;
+  /** Proveedor del catálogo. Solo para el detalle por cifra. */
+  contraparte?: string | null;
 }
 
 export interface TransaccionGanadoCruda {
@@ -205,6 +213,10 @@ export interface TransaccionGanadoCruda {
   cantidad_cabezas: number;
   kilos_pagados: number | null;
   valor_total: number;
+  /** Texto libre `cliente_proveedor`. Solo para el detalle por cifra. */
+  contraparte?: string | null;
+  /** Texto libre: no se agrega por finca (precisión falsa). Solo para mostrar. */
+  finca?: string | null;
 }
 
 export interface ParametroFinanciero {
@@ -224,6 +236,8 @@ export interface DatosCrudosReportes {
   parametros: ParametroFinanciero[];
   /** true si alguna consulta llegó al tope de páginas y se cortó. */
   truncado: boolean;
+  /** Día local en que se leyeron los datos ('YYYY-MM-DD'). Se muestra como «Datos al corte: {fecha}». */
+  leido_en?: string;
 }
 
 // ── Nombres canónicos de los negocios con vista propia ──────────────────────
