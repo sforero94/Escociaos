@@ -101,6 +101,11 @@ export interface EntradaPregunta {
   ejecutarPyg?: (args: ArgumentosPyG) => Promise<ReportePyG>;
   /** Fecha de hoy en Bogotá, AAAA-MM-DD. */
   hoy: string;
+  /**
+   * Contexto del grafo (pasos 1 y 2): lo que debe cubrir la respuesta y cómo se resolvió cada término.
+   * Va al final del mensaje del sistema. Es guía, no plan: el SQL conserva su libertad.
+   */
+  contextoExtra?: string;
   config?: { modelo: string; esfuerzo: Esfuerzo };
   ahora?: () => number;
   /** Solo códigos cerrados, nunca especificaciones ni datos de la finca. */
@@ -192,7 +197,8 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
   let rondas = 0;
   let numeroLlamada = 0;
 
-  const mensajes: MensajeLLM[] = [{ role: 'system', content: construirPrompt(entrada.hoy, { pyg: Boolean(entrada.ejecutarPyg) }) }];
+  const sistema = construirPrompt(entrada.hoy, { pyg: Boolean(entrada.ejecutarPyg) });
+  const mensajes: MensajeLLM[] = [{ role: 'system', content: entrada.contextoExtra ? `${sistema}\n\n${entrada.contextoExtra}` : sistema }];
   for (const m of normalizarHistorialEfectivoSql(entrada.historial ?? [])) {
     mensajes.push({ role: m.rol === 'assistant' ? 'assistant' : 'user', content: m.texto });
   }

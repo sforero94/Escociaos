@@ -3,7 +3,10 @@
 // verdad escrita a mano (SQL sobre las tablas base).
 //
 //   node scripts/esco-sql-eval/run.mts --dir <carpeta con banco.json y verdad.json> --tag <nombre>
-//        [--split dev|held|all] [--reps 3] [--conc 4] [--max-usd 3] [--ids 1,2,3] [--sombra <migración.sql>]
+//        [--split dev|held|all] [--reps 3] [--conc 4] [--max-usd 3] [--ids 1,2,3] [--sombra <migración.sql>] [--motor loop|grafo]
+//
+// --motor grafo: corre el grafo F1 (interpretación → resolución → bucle SQL) con el glosario de la semilla en
+//   memoria (la migración 209 no tiene que estar aplicada). La respuesta que ve el juez lleva la línea «Entendí».
 //
 // --sombra: evalúa una migración de vistas ANTES de aplicarla. Cada `CREATE VIEW public.v_esco_* … AS <cuerpo>`
 //   del archivo se inyecta como CTE con el mismo nombre delante de la consulta del modelo, así que la consulta
@@ -25,6 +28,9 @@ import { join, resolve } from 'node:path';
 const REPO = resolve(import.meta.dirname, '..', '..');
 const { responderPregunta, ErrorSql, textoHistorialSql } = await import(`${REPO}/src/utils/escoSql/loop.ts`);
 const { crearClienteOpenRouter } = await import(`${REPO}/src/utils/esco2/llm.ts`);
+const MOTOR = process.argv.includes('--motor') ? process.argv[process.argv.indexOf('--motor') + 1] : 'loop';
+if (MOTOR !== 'loop' && MOTOR !== 'grafo') throw new Error('--motor debe ser loop o grafo');
+const grafo = MOTOR === 'grafo' ? await import(`${REPO}/src/utils/escoSql/grafo/grafo.ts`) : null;
 const sh = promisify(execFile);
 
 function arg(nombre: string, defecto?: string): string | undefined {
@@ -195,7 +201,9 @@ async function correr(rep: number, q: Pregunta): Promise<any> {
   const t0 = Date.now();
   let reg: any;
   try {
-    const r = await responderPregunta({ pregunta: q.pregunta, historial, llm, ejecutarSql, hoy: HOY });
+    const entradaMotor = { pregunta: q.pregunta, historial, llm, ejecutarSql, hoy: HOY };
+    const r = grafo ? await grafo.responderConGrafo(entradaMotor) : await responderPregunta(entradaMotor);
+    if (grafo && r.entendi) r.respuesta = `${r.entendi}\n\n${r.respuesta}`;
     gasto += r.uso.costoUsd ?? 0;
     const consultas = r.consultas.map((c: any) => ({ sql: c.sql, proposito: c.proposito, n_filas: c.n_filas, truncado: c.truncado, error: c.error }));
     const juicio = await juzgar(q, r.respuesta, consultas, r.bloques);
