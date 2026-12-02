@@ -223,6 +223,10 @@ describe('F12 — el punto y coma dentro de un texto', () => {
 });
 
 describe('el prompt sigue completo y numerado', () => {
+  it('no crece sin límite: 24.114 caracteres antes de las reglas de interpretación (2026-12-01)', () => {
+    // Las reglas nuevas entraron recortando texto duplicado. Una regla más tiene que pagar su espacio.
+    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(24150);
+  });
   it('trae las 16 reglas en orden, sin saltos', () => {
     const numeros = [...REGLAS.matchAll(/\n(\d+)\. /g)].map((m) => Number(m[1]));
     expect(numeros).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));

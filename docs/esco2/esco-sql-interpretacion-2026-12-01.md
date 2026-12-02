@@ -21,15 +21,17 @@ banco del eval viven fuera del repo (el repo es público).
    aunque venga después de prosa o dentro de una cerca de código. Si el JSON trae el texto vacío, usa la prosa. Un JSON
    cortado nunca se muestra: queda la prosa que lo precede o lo que alcanzó a escribirse en `texto`. Descarta las
    sugerencias en voz de Esco («¿Quieres…?», «¿Te muestro…?»). 18 pruebas nuevas en `escoSqlRespuestaFinal.test.ts`.
-2. **Prompt** (`src/utils/escoSql/prompt.ts`), mismo tamaño que antes (24.113 caracteres contra 24.114):
+2. **Prompt** (`src/utils/escoSql/prompt.ts`), mismo tamaño que antes (24.111 caracteres contra 24.114; una prueba fija el tope):
    - El último mensaje es solo el JSON, sin prosa ni tablas markdown; las sugerencias van en la voz del usuario.
    - Regla 2: con cero filas tras filtrar por un texto, consultar los valores reales (`SELECT DISTINCT`), responder con los
-     más cercanos y decir cuáles se usaron.
+     más cercanos y decir cuáles se usaron; nunca cambiar de período ni de ronda.
    - Regla 3: un ejemplo entre paréntesis es una pista, no un filtro.
    - Regla 5: cubrir todas las partes, dimensiones y desgloses pedidos.
    - Regla 4: una serie «por mes» sin período usa el año en curso y lo dice.
    - Regla 15: ante PyG, utilidad o margen, `consultar_pyg` primero, una vez por negocio.
-   - Regla 16 (nueva): actuar en vez de ofrecer; si el usuario envía una sugerencia o dice «dale», ejecutarla.
+   - Regla 16 (nueva): actuar en vez de ofrecer; si el usuario envía una sugerencia o dice «dale», ejecutarla; lo que no
+     cabe se dice y se rotula.
+   - Etiquetas de columna sin escala ni unidad: el formato la pone.
    - Gráficas: para comparar categorías, pivotear a lo ancho (una columna por categoría); si pasa de 60 filas, una tabla.
    - Para no crecer se recortó texto duplicado (detalle de la regla 12, lista de tipos del parser, explicación de lluvia
      repetida en la regla 8).
@@ -84,20 +86,26 @@ Medido con el juez que ve los visuales (tablas, gráficas, tarjetas), antes y de
 | Config | Código | Corridas `dev` | Correcta | Parcial | Incorrecta | Mediana | USD/turno |
 |---|---|---|---|---|---|---|---|
 | luna / none | antes | 146 | 85,6 % | 4,1 % | 10,3 % | 4,0 s | 0,0003 |
-| luna / none | después | 146 | 82,9 % | 6,2 % | 11,0 % | 4,5 s | 0,0003 |
+| luna / none | después, 1.ª versión | 146 | 82,9 % | 6,2 % | 11,0 % | 4,5 s | 0,0003 |
+| **luna / none** | **después, versión final** | 146 | **84,2 %** | 8,2 % | **7,5 %** | 4,7 s | 0,0003 |
 
-Diferencia: −2,7 pp en total; **−0,9 pp** en las 53 preguntas cuya verdad no cambió desde el baseline. Mejoran 3
-preguntas y empeoran 6. Fuga de JSON en `dev`: 3,4 % → 0 %.
+Versión final contra antes: −1,4 pp en total, **+0,9 pp** en las 53 preguntas cuya verdad no cambió desde el baseline,
+incorrectas 10,3 % → 7,5 %. Mejoran 6 preguntas y empeoran 6: dentro de la variación entre corridas. Fuga de JSON en
+`dev`: 3,4 % → 0 %.
 
-De las 6 que empeoran, **3 vienen de las reglas nuevas**:
+**1.ª versión.** −2,7 pp en total y −0,9 pp en las de verdad intacta. De las 6 preguntas que empeoraban, 3 venían de las reglas nuevas:
 
 - La regla 2 («responde con los valores más cercanos») hizo que, sin lecturas de una plaga en la última ronda, Esco
   contestara con una ronda anterior en vez de decir que no hay dato.
 - La regla de actuar hizo que un cruce enorme se presentara agregado como si fuera el detalle completo, sin avisar del volumen.
 - Una etiqueta de columna dice «millones» sobre una columna de moneda que la pantalla ya abrevia.
 
-Las otras 3 son variación entre corridas (redondeo y criterio en producción, gasto y lluvia) que también aparece en
-las preguntas que mejoran.
+Las otras 3 eran variación entre corridas. **Versión final:** la regla 2 dice ahora «los nombres más cercanos» y «nunca
+cambies de período ni de ronda»; la regla 16 pide rotular lo que no cabe; las etiquetas de columna van sin escala ni
+unidad. Resultado: el caso de la ronda anterior pasa a correcto en las 2 corridas; el del cruce enorme sigue parcial
+(no avisa del volumen), y el de la etiqueta sigue parcial ante el juez, que ve los valores crudos en pesos mientras la
+pantalla los muestra abreviados. Las reglas nuevas entraron sin crecer el prompt (24.111 caracteres) y una prueba fija
+el tope.
 
 Una primera medición con el juez viejo, que no veía los visuales, daba 82,2 % → 76,0 %: la mayor parte de esa caída
 era el juez. Esos números no se usan para decidir.
@@ -108,9 +116,10 @@ Se queda **luna / none**. Razones:
 
 - Con el prompt y el lector nuevos, luna / none pasa de 44 % a 58 % en el replay, el mismo nivel que sol / low tenía
   antes, a 1/13 del costo por turno.
-- En `dev`, con el juez que ve los visuales, baja 2,7 pp (0,9 pp en las preguntas de verdad intacta). Tres de esas
-  caídas vienen de reglas nuevas y tienen arreglo de una línea en el prompt (ver «Lo que sigue»). **Recomendación: no
-  desplegar hasta aplicar esos tres ajustes y repetir `dev`.**
+- En `dev`, con el juez que ve los visuales y la versión final del prompt, no hay regresión clara: −1,4 pp en total,
+  +0,9 pp en las preguntas de verdad intacta y menos incorrectas.
+- El replay se midió con la 1.ª versión del prompt; los ajustes finales son acotados (regla 2, regla 16, etiquetas) y
+  no se volvió a correr el replay.
 - luna / low no mejora a luna / none en ninguna medición.
 - sol / low después del cambio resuelve más (83 % en una repetición), sobre todo en A y B, pero cuesta ~27 veces más por
   turno y suma ~4,5 s de mediana. A ~35 turnos por mes el costo en dinero es pequeño (del orden de USD 1 al mes), así que
@@ -119,11 +128,8 @@ Se queda **luna / none**. Razones:
 
 ## Lo que sigue sin resolver
 
-- **Antes de desplegar**, tres ajustes al prompt y repetir `dev`:
-  - Regla 2: «los más cercanos» se refiere al **texto** pedido (otro nombre), nunca a otro período ni otra ronda; si el
-    período no tiene datos, se dice «no hay dato».
-  - Regla 16: actuar no quita avisar del volumen; si el detalle no cabe, decirlo y dar el agregado como agregado.
-  - Etiquetas de columnas sin escala ni unidad («millones»): el formato ya la pone.
+- Un cruce enorme se sigue presentando agregado sin avisar del volumen.
+- El juez del eval ve los valores de un visual crudos; podría verlos con el mismo formato de la pantalla.
 - Una tabla en un visual a veces trae filas sueltas en vez del agregado pedido (incidencia por lote y ronda).
 - El lector nuevo también corrige un caso que el prompt nuevo hacía más frecuente: una aclaración con `texto` vacío
   mostraba «No pude armar una respuesta»; ahora el texto es la pregunta de aclaración.
@@ -138,6 +144,6 @@ Se queda **luna / none**. Razones:
 
 ## Gasto de la medición
 
-Unos USD 4,10 en total (modelo de Esco + juez): replay USD 1,95, `dev` con juez viejo USD 0,94, subconjunto re-juzgado
-USD 0,12 y `dev` con juez nuevo USD 1,10 (aprobado aparte, después de llegar al tope inicial de USD 3). sol / low
-después del cambio quedó parcial.
+Unos USD 4,67 en total (modelo de Esco + juez): replay USD 1,95, `dev` con juez viejo USD 0,94, subconjunto re-juzgado
+USD 0,12, `dev` con juez nuevo USD 1,10 y `dev` de la versión final USD 0,57. Las dos últimas se aprobaron aparte,
+después de llegar al tope inicial de USD 3. sol / low después del cambio quedó parcial.
