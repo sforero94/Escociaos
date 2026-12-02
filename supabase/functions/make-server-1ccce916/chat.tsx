@@ -3305,7 +3305,7 @@ async function execPygFlujoCaja(args: Record<string, unknown>): Promise<string> 
   const desdeGastos = `${anio - 1}-01-01`;
   const hastaGastos = `${anio}-12-31`;
 
-  const [negocios, catGastos, conceptos, catIngresos, gastosRaw, ingresosRaw, ganadoRaw, parametros] =
+  const [negocios, catGastos, conceptos, catIngresos, gastosRaw, ingresosRaw, ganadoRaw, parametros, inventarioGanadoRaw] =
     await Promise.all([
       supabaseQuery('fin_negocios', 'select=id,nombre'),
       supabaseQuery('fin_categorias_gastos', 'select=id,nombre,tipo_costo'),
@@ -3316,14 +3316,20 @@ async function execPygFlujoCaja(args: Record<string, unknown>): Promise<string> 
         `select=id,fecha,negocio_id,valor,estado,categoria_id,concepto_id&fecha=gte.${e(desdeGastos)}&fecha=lte.${e(hastaGastos)}&order=id`
       ),
       supabaseQueryAll('fin_ingresos', 'select=id,fecha,negocio_id,valor,categoria_id,cosecha,cantidad&order=id'),
-      // Histórico COMPLETO: el costo promedio móvil del ganado es path-dependent.
+      // Histórico COMPLETO: el costeo PEPS por finca del ganado es path-dependent.
       // es_hato=eq.false: excluye las transacciones del Hato Lechero
       // (migración 059) de la costeo de ventas de ganado -- una vaca del
       // hato nunca se compró, así que costearla al promedio ponderado de
       // compra de la ceba infla el COGS. Ver SOW 0 de
       // docs/plan_hato_produccion_rework.md.
-      supabaseQueryAll('fin_transacciones_ganado', 'select=id,fecha,tipo,cantidad_cabezas,kilos_pagados,valor_total&es_hato=eq.false&order=id'),
+      supabaseQueryAll('fin_transacciones_ganado', 'select=id,fecha,tipo,cantidad_cabezas,kilos_pagados,valor_total,finca&es_hato=eq.false&order=id'),
       supabaseQuery('fin_parametros', 'select=clave,anio,valor'),
+      // Aperturas por finca, traslados y ajustes (migración 208). Si la tabla
+      // todavía no existe, el costeo cae al modo anterior en vez de romper.
+      (supabaseQuery(
+        'fin_inventario_ganado_movimientos',
+        'select=id,fecha,tipo,finca,finca_destino,cabezas,costo_cabeza&order=fecha'
+      ) as Promise<unknown[]>).catch(() => [] as unknown[]),
     ]);
 
   const mapaCatGastos = new Map(
@@ -3385,11 +3391,21 @@ async function execPygFlujoCaja(args: Record<string, unknown>): Promise<string> 
         cantidad_cabezas: num(t.cantidad_cabezas),
         kilos_pagados: numONull(t.kilos_pagados),
         valor_total: num(t.valor_total),
+        finca: t.finca == null ? null : String(t.finca),
       })),
     parametros: (parametros as Record<string, unknown>[]).map((p) => ({
       clave: String(p.clave),
       anio: p.anio == null ? null : Number(p.anio),
       valor: num(p.valor),
+    })),
+    inventario_ganado: ((inventarioGanadoRaw ?? []) as Record<string, unknown>[]).map((m) => ({
+      id: String(m.id),
+      fecha: String(m.fecha),
+      tipo: m.tipo as 'apertura' | 'traslado' | 'muerte' | 'faltante' | 'sobrante' | 'revisado',
+      finca: String(m.finca),
+      finca_destino: m.finca_destino == null ? null : String(m.finca_destino),
+      cabezas: num(m.cabezas),
+      costo_cabeza: numONull(m.costo_cabeza),
     })),
   };
 
@@ -3916,7 +3932,7 @@ DOMINIOS DE DATOS DISPONIBLES:
 - P&G y flujo de caja (get_pyg_flujo_caja): estado de resultados por negocio (global, aguacate, ganado, hato) con Ingresos → Costos directos → Margen de contribucion → Gastos indirectos → Utilidad operativa, en trimestres acumulados o por cosecha (aguacate), mas indicadores unitarios (costo por kilo, $/litro, margen por cabeza) y flujo de caja mensual opcional. USA ESTE TOOL para toda pregunta de rentabilidad, utilidad, margen o "cuanto gano/perdio X"; usa get_financial_summary solo para listar o desglosar gastos e ingresos por categoria, proveedor o comprador.
   REGLAS CONTABLES que debes respetar al interpretar sus cifras, porque son la razon de que no coincidan con una simple resta de ingresos menos gastos:
   · Solo cuentan gastos Confirmados; los Pendientes salen listados en advertencias y NO estan sumados.
-  · Comprar ganado NO es un gasto: es inventario. Solo el costo de las cabezas VENDIDAS entra al P&G, a promedio ponderado por cabeza. En el flujo de caja la compra SI aparece como salida. Si el usuario se extraña de que un mes con compra grande no golpee la utilidad, esa es la razon.
+  · Comprar ganado NO es un gasto: es inventario. Solo el costo de las cabezas VENDIDAS (y las muertas o faltantes) entra al P&G, por PEPS por finca: cada venta toma los lotes mas viejos de su finca, a su precio de compra real. En el flujo de caja la compra SI aparece como salida. Si el usuario se extraña de que un mes con compra grande no golpee la utilidad, esa es la razon.
   · Un periodo de ganado sin ventas da margen negativo y es correcto: es el costo de sostener el hato mientras engorda.
   · En modo cosecha, cada cosecha carga los gastos del semestre en que se trabajo esa fruta (Principal 2026 ← jul-dic 2025), asi que mezcla dos años calendario a proposito.
   · No hay prorrateo entre negocios: los gastos de Oficina Central no los carga ningun negocio y solo aparecen en la vista global. Al comparar utilidades por negocio, mencionalo si es relevante.

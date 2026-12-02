@@ -23,7 +23,8 @@ PRD «Costo de producción por unidad» (Notion), decisiones del dueño del 1-di
 - Cada cifra con `detalle` se abre. El pie del detalle muestra el valor **exacto al peso** como cifra principal y la versión abreviada debajo (es un control); el resto de la vista abrevia a millones.
 - `TablaUnidades` corre el control de cierre por numerador y período: si el detalle no cuadra, la celda se marca en rojo con «detalle ≠ agregado».
 - Las fotos de inventario (cabezas, valor, costo promedio) no se abren: son el resultado del motor de costo, no una suma de transacciones.
-- La marca «≈ sobre estimación» sale de `costeo.cabezasSinRespaldo > 0` para toda la serie, no por período.
+- La marca «≈ sobre estimación» sale de `costeo.cabezasSinRespaldo > 0` para toda la serie, no por período. Con las aperturas por finca de la migración 208 el faltante es cero.
+- `InventarioAlCorteCard` (Ganado) trae la **conciliación mensual**: Finanzas por finca (PEPS) contra el conteo físico de `gan_movimientos` (hook `useInventarioFisicoGanado`, solo lectura), y la lista de movimientos de Ganado sin dinero posteriores al 17-ago-2026 que Finanzas no registró. Cada uno se registra con su tipo (muerte, faltante, sobrante, traslado) o se marca «No registrar» (`revisado`, con motivo obligatorio). El insert va directo desde el navegador a `fin_inventario_ganado_movimientos` (RLS Gerencia) y después se recargan los datos del reporte. Antes del ancla el físico es «—», nunca 0.
 - Una cifra sin denominador es `null`: «—», o «No disponible» para un porcentaje. Nunca 0.
 
 ## Ganado ↔ Finance Integration

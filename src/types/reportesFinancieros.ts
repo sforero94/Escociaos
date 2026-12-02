@@ -215,8 +215,33 @@ export interface TransaccionGanadoCruda {
   valor_total: number;
   /** Texto libre `cliente_proveedor`. Solo para el detalle por cifra. */
   contraparte?: string | null;
-  /** Texto libre: no se agrega por finca (precisión falsa). Solo para mostrar. */
+  /**
+   * Texto libre `finca`. El costeo PEPS lo agrupa por finca con
+   * `fincaCanonica()` (costoVentaGanado.ts), que une los nombres viejos
+   * (Carrizal, Andalucía, «aumento emilio») a la finca de hoy.
+   */
   finca?: string | null;
+}
+
+/**
+ * Movimiento de inventario de ganado SIN dinero (migración 208):
+ * apertura por finca, traslado entre fincas propias, muerte, faltante o
+ * sobrante. Alimenta el costeo PEPS por finca. 'revisado' marca un
+ * movimiento de Ganado que la conciliación revisó y decidió no registrar
+ * (no mueve el inventario de Finanzas).
+ */
+export interface MovimientoInventarioGanadoCrudo {
+  id: string;
+  fecha: string;
+  tipo: 'apertura' | 'traslado' | 'muerte' | 'faltante' | 'sobrante' | 'revisado';
+  finca: string;
+  finca_destino: string | null;
+  cabezas: number;
+  /** Solo apertura (obligatorio) y sobrante (opcional). */
+  costo_cabeza: number | null;
+  observaciones?: string | null;
+  gan_movimiento_id?: string | null;
+  gan_grupo_id?: string | null;
 }
 
 export interface ParametroFinanciero {
@@ -231,9 +256,11 @@ export interface DatosCrudosReportes {
   negocios: NegocioCrudo[];
   ingresos: IngresoCrudo[];
   gastos: GastoCrudo[];
-  /** Histórico COMPLETO, no solo el año: el costo promedio móvil depende de la serie entera. */
+  /** Histórico COMPLETO, no solo el año: el costeo PEPS depende de la serie entera. */
   ganado: TransaccionGanadoCruda[];
   parametros: ParametroFinanciero[];
+  /** Movimientos de inventario de ganado sin dinero (migración 208). Vacío si la tabla no existe todavía. */
+  inventario_ganado?: MovimientoInventarioGanadoCrudo[];
   /** true si alguna consulta llegó al tope de páginas y se cortó. */
   truncado: boolean;
   /** Día local en que se leyeron los datos ('YYYY-MM-DD'). Se muestra como «Datos al corte: {fecha}». */
