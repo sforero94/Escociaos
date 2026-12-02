@@ -250,11 +250,9 @@ Reglas de control:
 - Un reintento del paso 3 **conserva** las consultas y visuales buenos del primer intento y solo pide lo que falta.
 - Los chips se generan desde `Resolucion.valores` o `Resolucion.reales`, nunca desde texto del modelo.
 
-## 7. Glosario de sinónimos (migración 208, reservada)
+## 7. Glosario de sinónimos (migración 209)
 
-Número **208** reservado el 2026-12-02 tras barrer todas las ramas remotas (la más alta es la 207, en `main` y en el
-ledger), el ledger vivo y el esquema `respaldos`. El fichero de la rama es solo un marcador sin SQL ejecutable. **No
-se aplica** hasta la fase F1 y con aprobación de Santiago.
+Número **209**. La 208 se reservó primero (2026-12-02), pero otra sesión aplicó `208_fin_inventario_ganado_movimientos` ese mismo día (ledger `20261202175423`). Nuevo barrido el 2026-12-02: ramas remotas, ledger vivo y esquema `respaldos` sin 209. **No se aplica** hasta que Santiago lo apruebe.
 
 ### 7.1 Tabla
 
@@ -283,16 +281,17 @@ CREATE UNIQUE INDEX esco_glosario_unico ON public.esco_glosario (tipo, dimension
 - **RLS** (patrón 120/133, predicado envuelto 093): SELECT y escritura solo Gerencia activa vía
   `(SELECT public.es_usuario_gerencia())`. Sin política DELETE: se desactiva con `activo = false` (la historia de
   qué sinónimo existía sirve para auditar respuestas viejas). `REVOKE ALL … FROM anon` (081).
-- **Lectura desde el grafo**: una vista `v_esco_glosario` (`security_invoker`) registrada en el catálogo del
-  compilador (`esco_sql_privado.catalogo()`, migración 194, se reemplaza con su md5 vivo fijado como pre-guarda).
-  Así el paso 2 lee el glosario por la misma puerta que los catálogos, en web y en Telegram, sin otra vía.
+- **Lectura desde el grafo**: dos RPC, `esco_glosario_leer_v1()` (web, JWT del usuario) y
+  `esco_glosario_leer_actor_v1(uuid)` (Telegram, solo `service_role`, mismo patrón de actor que la 194). El modelo
+  **nunca** consulta el glosario: lo lee el código del paso 2. Por eso la 209 no toca el catálogo del compilador
+  (`esco_sql_privado.catalogo()`) ni las vistas `v_esco_*`.
 - **Escritura**: dos RPC, mismo patrón que 194:
   - `esco_glosario_guardar_v1(p jsonb)` — `SECURITY INVOKER`, EXECUTE `authenticated`. La RLS exige Gerencia.
   - `esco_glosario_guardar_actor_v1(p_usuario uuid, p jsonb)` — EXECUTE solo `service_role`; comprueba que el actor
     sea Gerencia activa antes de escribir (igual que `esco_sql_consultar_actor_v1`).
   - Las dos **validan contra el catálogo vivo** que `valor` existe en `vista.columna` antes de insertar. Un chip no
     puede guardar un valor inventado.
-- **Semilla** (dentro de la 208, filas `origen = 'semilla'`): métricas `utilidad`, `p&g`, `pyg`, `margen`,
+- **Semilla** (dentro de la 209, filas `origen = 'semilla'`): métricas `utilidad`, `p&g`, `pyg`, `margen`,
   `estado de resultados` → `fuente_obligatoria = 'consultar_pyg'`. Los sinónimos de términos **no** se siembran por
   migración con datos de la finca: entran por chips o por la pantalla.
 - **Turnos marcados** (para §14): la misma migración crea `public.esco_turnos_marcados` (`id`, `usuario_id`,
@@ -404,7 +403,7 @@ Cada fase termina con una medición de extremo a extremo con el modelo real sobr
 | Fase | Contenido | Por qué en este orden | Mide |
 |---|---|---|---|
 | **F0** | Replay a ≥ 48 casos **ya**: los reales más variantes sintéticas privadas (§14), con su partición | Con 16 casos una corrida mueve ±10 pp, y el uso real da ~12 re-preguntas en 3 semanas: esperar casos reales tomaría meses | Línea base de luna / none en `aceptacion` |
-| **F1** | Paso 1 + paso 2 + migración 208 (glosario, semilla de métricas) + «Entendí» + chips con valores reales y guardado | Ataca el patrón A y el P&G (12 de 19 fallos de la sonda) | Replay A, P&G y total |
+| **F1** | Paso 1 + paso 2 + migración 209 (glosario, semilla de métricas) + «Entendí» + chips con valores reales y guardado | Ataca el patrón A y el P&G (12 de 19 fallos de la sonda) | Replay A, P&G y total |
 | **F2** | Paso 4 (código) + enrutamiento + reintentos acotados; modelo del paso 4 condicional | Ataca el patrón B, que nace en el paso 3 | Replay B y total; latencia |
 | **F3** | Visuales en el servidor: pivote, eje doble, agrupación > 60 puntos | Ataca D y quita al modelo el SQL de pivote | Replay D; paridad de render |
 | **F4** | Pantalla del glosario y limpieza del prompt (reglas que pasaron a código) | Mantenimiento y tamaño del prompt | `dev` sin regresión |

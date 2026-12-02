@@ -1,4 +1,4 @@
--- 208_esco_glosario.sql
+-- 209_esco_glosario.sql
 --
 -- NÚMERO RESERVADO — SIN SQL EJECUTABLE. NO APLICAR.
 --
