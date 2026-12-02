@@ -141,6 +141,17 @@ Algoritmo (puro, probado con datos sintéticos):
    o similitud de bigramas (Dice) ≥ 0,6 → `candidatos` (máx. 5, con puntaje).
 4. Sin nada → `ninguna` y `reales` = DISTINCT de la columna en el período de la lista.
 
+**Límite de la coincidencia de texto.** Los bigramas y la inclusión solo unen variantes de escritura (tildes,
+prefijos, plural, un nombre más largo que contiene al corto). **No unen sinónimos semánticos**: «selección» y
+«Clasificación» casi no comparten bigramas. Un sinónimo semántico sigue esta ruta: certeza `ninguna` → los valores
+DISTINCT reales van al paso 3 → si el paso 3 no puede elegir, chips con valores reales (§6) → la elección del
+usuario se guarda en el glosario → la próxima vez, certeza `glosario`.
+
+**Opción medida, no supuesta: elección por modelo.** Cuando la coincidencia de texto da `ninguna`, el paso 2 puede
+pedir a un modelo corto (luna / none) que elija de la lista DISTINCT el valor que significa lo mismo, o ninguno. El
+resultado entra con certeza `candidatos` (nunca `exacta`), así que la respuesta dice cuál usó. F1 mide esta opción
+contra la ruta sin modelo y la conserva solo si mejora el replay sin subir la latencia por encima del presupuesto.
+
 Catálogos vivos por dimensión (siempre por la **misma puerta segura** que el paso 3: `esco_sql_consultar_v1` en web y
 `esco_sql_consultar_actor_v1` en Telegram, con RLS del usuario; el paso 2 no abre otra vía a la base):
 
@@ -168,8 +179,10 @@ LO QUE DEBE CUBRIR LA RESPUESTA
 - Métrica: jornales (suma). Desgloses obligatorios: lote, mes, tarea.
 - Período: 2026-10-01 a 2026-12-01 (exclusivo).
 - "cosecha" = tipo_tarea 'Cosecha' (exacta).
-- "selección" es solo un ejemplo. Candidatos: tarea 'Clasificación' (0,71), tarea 'Selección de fruta' (0,64).
+- "recolección" es solo un ejemplo. Candidatos (texto): tarea 'Recolección cosecha principal' (contiene).
   Entrega el desglose completo y señala dónde está lo del ejemplo.
+- "deshierbe" (filtro) no coincide con ningún valor. Valores reales de tipo_tarea en el período:
+  'Cosecha', 'Guadaña', 'Plateo', 'Poda', … Elige el que significa lo mismo y di cuál usaste; si ninguno, dilo.
 ```
 
 No hay plan, ni consulta obligatoria, ni comparación campo a campo. El prompt del paso 3 pierde las reglas que pasan
@@ -390,7 +403,7 @@ Cada fase termina con una medición de extremo a extremo con el modelo real sobr
 
 | Fase | Contenido | Por qué en este orden | Mide |
 |---|---|---|---|
-| **F0** | Crecimiento del replay (§14) a ≥ 48 casos, con su partición reservada | Con 16 casos una corrida mueve ±10 pp: sin F0 no se puede aceptar nada | — |
+| **F0** | Replay a ≥ 48 casos **ya**: los reales más variantes sintéticas privadas (§14), con su partición | Con 16 casos una corrida mueve ±10 pp, y el uso real da ~12 re-preguntas en 3 semanas: esperar casos reales tomaría meses | Línea base de luna / none en `aceptacion` |
 | **F1** | Paso 1 + paso 2 + migración 208 (glosario, semilla de métricas) + «Entendí» + chips con valores reales y guardado | Ataca el patrón A y el P&G (12 de 19 fallos de la sonda) | Replay A, P&G y total |
 | **F2** | Paso 4 (código) + enrutamiento + reintentos acotados; modelo del paso 4 condicional | Ataca el patrón B, que nace en el paso 3 | Replay B y total; latencia |
 | **F3** | Visuales en el servidor: pivote, eje doble, agrupación > 60 puntos | Ataca D y quita al modelo el SQL de pivote | Replay D; paridad de render |
@@ -428,11 +441,19 @@ Cada re-pregunta real se vuelve un caso:
 3. **Rúbrica** escrita por quien revisa (Claude en la corrida PO, revisada por Santiago cuando el caso es dudoso):
    qué debía contener la primera respuesta y qué patrón (A–F) es. Es estructural, no de cifras: el replay lee la base
    viva y las cifras cambian.
-4. **Partición**: cada caso nuevo entra por sorteo a `afinar` (2/3) o `aceptacion` (1/3). `aceptacion` no se mira
-   para afinar prompts ni reglas, igual que `held` en el eval.
-5. **Meta de F0**: ≥ 48 casos en total y ≥ 16 en `aceptacion` antes de medir F1. Con 16 casos en aceptación y
-   3 repeticiones, un caso pesa ~2 pp por repetición en vez de 6.
-6. Los agregados por patrón y por paso responsable van al repo; los casos, nunca.
+4. **Variantes sintéticas (F0, ya).** El uso real da ~12 re-preguntas en 3 semanas: esperar casos reales tomaría
+   meses. F0 escribe variantes **privadas** desde los patrones reales A–D: otros términos, períodos y dimensiones,
+   con la misma forma de fallo (un ejemplo entre paréntesis, un sinónimo que el sistema registra con otro nombre,
+   una serie por categoría, un P&G pedido por mes, una sugerencia pulsada, un eje secundario). Cada variante lleva su
+   rúbrica y su `hoy` fijo. Los controles (F) también se varían.
+5. **Partición**: `aceptacion` lleva **todos los casos reales** más una parte de las variantes; `afinar` lleva solo
+   variantes. `aceptacion` no se mira para afinar prompts ni reglas, igual que `held` en el eval. Los casos reales
+   nuevos entran a `aceptacion` a medida que llegan.
+6. **El puntaje de aceptación se informa de dos formas**: solo casos reales, y todos los casos. Si las dos cifras se
+   separan mucho, las variantes no representan el uso real y se reescriben.
+7. **Meta de F0**: ≥ 48 casos en total. Con 40 casos en aceptación y 3 repeticiones, un caso pesa ~0,8 pp por
+   repetición en vez de 6.
+8. Los agregados por patrón y por paso responsable van al repo; los casos, nunca.
 
 ## 15. Riesgos
 
