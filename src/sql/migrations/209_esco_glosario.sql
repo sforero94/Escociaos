@@ -1,0 +1,11 @@
+-- 209_esco_glosario.sql
+--
+-- NÚMERO RESERVADO — SIN SQL EJECUTABLE. NO APLICAR.
+--
+-- Reservado el 2026-12-02 para el glosario de sinónimos de Esco SQL (tabla public.esco_glosario,
+-- vista v_esco_glosario, RPC de guardado web y de actor, tabla public.esco_turnos_marcados).
+-- El diseño está en docs/esco2/esco-sql-grafo-interpretacion-diseno.md §7.
+-- Barrido previo: ramas remotas (la más alta, 207), ledger vivo y esquema respaldos.
+--
+-- Este fichero se reemplaza por la migración real en la fase F1, con su propia revisión
+-- y con la aprobación explícita de Santiago antes de aplicarla.
