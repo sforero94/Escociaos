@@ -34,6 +34,8 @@ import { construirPyG, seleccionarGastos, seleccionarIngresos } from './calculos
 import { esConfirmado, resolverTipoCosto } from './clasificacionCostos.ts';
 import {
   costearVentasGanado,
+  costoCompraAnimalEnRango,
+  inventarioPorFincaAFecha,
   leerInventarioInicial,
   valorInventarioAFecha,
 } from './costoVentaGanado.ts';
@@ -161,16 +163,17 @@ export function unidadesVendidas(
   return { cantidad, kilosGanado, cabezasGanado };
 }
 
-/** Costo de compra del animal (COGS) por período. */
+/** Costeo PEPS por finca con los datos del reporte (aperturas y ajustes de la migración 208). */
+function costeoGanado(datos: DatosCrudosReportes) {
+  return costearVentasGanado(datos.ganado, leerInventarioInicial(datos.parametros), datos.inventario_ganado ?? []);
+}
+
+/** Costo de compra del animal (ventas + muertes/faltantes − sobrantes) por período. */
 function compraAnimalPorPeriodo(datos: DatosCrudosReportes, periodos: PeriodoDef[]) {
-  const costeo = costearVentasGanado(datos.ganado, leerInventarioInicial(datos.parametros));
+  const costeo = costeoGanado(datos);
   return {
     costeo,
-    valores: periodos.map((p) =>
-      costeo.ventas
-        .filter((v) => fechaEnRango(v.fecha, p.egresos.desde, p.egresos.hasta))
-        .reduce((s, v) => s + v.cogs, 0)
-    ),
+    valores: periodos.map((p) => costoCompraAnimalEnRango(costeo, p.egresos.desde, p.egresos.hasta)),
   };
 }
 
@@ -272,9 +275,8 @@ export function construirUnidades(
   const cabezas = uv.map((x) => x.cabezasGanado);
   const { costeo, valores: compra } = compraAnimalPorPeriodo(datos, periodos);
   const engorde = idx.map((i) => costoTotal[i] - compra[i]);
-  const inventarioInicial = leerInventarioInicial(datos.parametros);
   const estimacion = costeo.cabezasSinRespaldo > 0;
-  const inventario = periodos.map((p) => valorInventarioAFecha(costeo, p.egresos.hasta, inventarioInicial));
+  const inventario = periodos.map((p) => valorInventarioAFecha(costeo, p.egresos.hasta));
 
   const porKilo: FilaUnidades[] = [
     {
@@ -373,7 +375,7 @@ export function construirUnidades(
     {
       id: 'compra_cabeza',
       etiqueta: 'Costo de compra del animal por cabeza',
-      ayuda: 'Promedio ponderado móvil por cabeza, serie completa',
+      ayuda: 'PEPS por finca: cada venta consume los lotes más viejos de su finca',
       formato: 'moneda',
       valores: idx.map((i) => redondear(dividir(compra[i], cabezas[i]))),
       estimacion,
@@ -583,23 +585,42 @@ export function construirDetalleCifra(
 
   const filasCompraAnimal = (): FilaDetalle[] => {
     if (!u.incluyeGanado) return [];
-    const costeo = costearVentasGanado(datos.ganado, leerInventarioInicial(datos.parametros));
+    const costeo = costeoGanado(datos);
     const porId = new Map(datos.ganado.map((x) => [x.id, x]));
-    return costeo.ventas
-      .filter((v) => fechaEnRango(v.fecha, periodo.egresos.desde, periodo.egresos.hasta))
+    const enPeriodo = (f: string) => fechaEnRango(f, periodo.egresos.desde, periodo.egresos.hasta);
+    const ventas: FilaDetalle[] = costeo.ventas
+      .filter((v) => enPeriodo(v.fecha))
       .map((v) => ({
         id: `cogs_${v.transaccion_id}`,
         fecha: v.fecha,
         negocioId: null,
         negocio: nombreGanado,
         categoria: 'Compra del animal',
-        concepto: `${v.cabezas} cabezas × $${miles(v.cogs / Math.max(v.cabezas, 1))} promedio`,
+        concepto: `${v.cabezas} cabezas de ${v.finca} × $${miles(v.cogs / Math.max(v.cabezas, 1))} promedio`,
         contraparte: porId.get(v.transaccion_id)?.contraparte ?? '—',
         valor: -v.cogs,
         cantidad: v.cabezas,
         origen: 'calculo' as const,
         grupo: GRUPO.compra,
       }));
+    // Muertes, faltantes y sobrantes (migración 208): sin fila propia en el
+    // P&G, visibles aquí (decisión de Santiago, 2026-12-02).
+    const ajustes: FilaDetalle[] = costeo.ajustes
+      .filter((a) => enPeriodo(a.fecha))
+      .map((a) => ({
+        id: `ajuste_${a.movimiento_id}`,
+        fecha: a.fecha,
+        negocioId: null,
+        negocio: nombreGanado,
+        categoria: `Ajuste de inventario: ${a.tipo}`,
+        concepto: `${a.cabezas} cabezas de ${a.finca}`,
+        contraparte: '—',
+        valor: -a.costo,
+        cantidad: a.cabezas,
+        origen: 'calculo' as const,
+        grupo: GRUPO.compra,
+      }));
+    return [...ventas, ...ajustes];
   };
 
   const engorde = () => filasGastos(() => true, () => GRUPO.engorde);
@@ -782,7 +803,7 @@ export function construirUnidadesGlobal(
     const uv = unidadesVendidas(datos, periodo, v.vista);
     const unidades = v.vista === 'ganado' ? uv.kilosGanado : uv.cantidad;
     const costo = tt.costos_directos[0] + tt.gastos_indirectos[0];
-    const costeo = v.vista === 'ganado' ? costearVentasGanado(datos.ganado, leerInventarioInicial(datos.parametros)) : null;
+    const costeo = v.vista === 'ganado' ? costeoGanado(datos) : null;
     filas.push({
       negocioId,
       negocio: alcance.nombreVista,
@@ -854,13 +875,16 @@ export interface InventarioAlCorte {
   estimacion: boolean;
   cabezasSinRespaldo: number;
   inventarioInicialCargado: boolean;
+  /** Cabezas y valor por finca según Finanzas (PEPS). Vacío en modo global. */
+  porFinca: { finca: string; cabezas: number; valor: number }[];
+  modo: 'finca' | 'global';
 }
 
 /** Foto del inventario a una fecha. No es un promedio del período. */
 export function inventarioSemovientesAlCorte(datos: DatosCrudosReportes, fecha: string): InventarioAlCorte {
-  const inicial = leerInventarioInicial(datos.parametros);
-  const costeo = costearVentasGanado(datos.ganado, inicial);
-  const foto = valorInventarioAFecha(costeo, fecha, inicial);
+  const costeo = costeoGanado(datos);
+  const foto = valorInventarioAFecha(costeo, fecha);
+  const aperturas = (datos.inventario_ganado ?? []).some((m) => m.tipo === 'apertura');
   return {
     fecha,
     cabezas: Math.round(foto.cabezas),
@@ -868,6 +892,11 @@ export function inventarioSemovientesAlCorte(datos: DatosCrudosReportes, fecha: 
     costoPromedio: redondear(dividir(foto.valor, foto.cabezas)),
     estimacion: costeo.cabezasSinRespaldo > 0,
     cabezasSinRespaldo: costeo.cabezasSinRespaldo,
-    inventarioInicialCargado: inicial != null,
+    inventarioInicialCargado: aperturas || leerInventarioInicial(datos.parametros) != null,
+    porFinca:
+      costeo.modo === 'finca'
+        ? inventarioPorFincaAFecha(costeo, fecha).map((f) => ({ ...f, valor: Math.round(f.valor) }))
+        : [],
+    modo: costeo.modo,
   };
 }

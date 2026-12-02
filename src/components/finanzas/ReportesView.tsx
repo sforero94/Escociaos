@@ -75,7 +75,7 @@ function ReportesContenido() {
   );
   const anioEfectivo = !permiteAnioSiguiente && anio > anioActual ? anioActual : anio;
 
-  const { datos, loading, error } = useReportesFinancierosData(anioEfectivo);
+  const { datos, loading, error, recargar } = useReportesFinancierosData(anioEfectivo);
 
   const pyg = useMemo(() => {
     if (!datos) return null;
@@ -243,7 +243,7 @@ function ReportesContenido() {
                 )
               )}
               {vista === 'ganado' && datos && (
-                <InventarioAlCorteCard key={corteInventario} datos={datos} fechaInicial={corteInventario} />
+                <InventarioAlCorteCard key={corteInventario} datos={datos} fechaInicial={corteInventario} onRegistrado={recargar} />
               )}
             </TabsContent>
           </Tabs>

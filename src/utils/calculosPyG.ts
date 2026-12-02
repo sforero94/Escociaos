@@ -30,6 +30,7 @@ import { fechaEnRango } from './periodosReporte.ts';
 import { esConfirmado, gastosSinCategoria, resolverTipoCosto } from './clasificacionCostos.ts';
 import {
   costearVentasGanado,
+  costoCompraAnimalEnRango,
   leerInventarioInicial,
   valorInventarioAFecha,
 } from './costoVentaGanado.ts';
@@ -133,7 +134,7 @@ export function construirPyG(
   // ── Costeo del ganado (una sola pasada sobre el histórico completo) ───────
   const inventarioInicial = leerInventarioInicial(datos.parametros);
   const costeo = alcance.incluyeGanado
-    ? costearVentasGanado(datos.ganado, inventarioInicial)
+    ? costearVentasGanado(datos.ganado, inventarioInicial, datos.inventario_ganado ?? [])
     : null;
   if (costeo) advertencias.push(...costeo.advertencias);
 
@@ -264,13 +265,10 @@ export function construirPyG(
 
     // ── Costo de venta del ganado (dentro de costos directos) ─────────────
     if (costeo) {
-      let cogs = 0;
-      for (const venta of costeo.ventas) {
-        if (fechaEnRango(venta.fecha, periodo.egresos.desde, periodo.egresos.hasta)) {
-          cogs += venta.cogs;
-        }
-      }
-      if (cogs > 0) {
+      // Ventas + muertes/faltantes − sobrantes (migración 208), sin fila propia:
+      // decisión de Santiago, 2026-12-02. El detalle de la cifra los separa.
+      const cogs = costoCompraAnimalEnRango(costeo, periodo.egresos.desde, periodo.egresos.hasta);
+      if (cogs !== 0) {
         acumulador.sumar(
           {
             id: 'dir_cogs_ganado',

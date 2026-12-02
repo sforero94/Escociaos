@@ -14,6 +14,7 @@ import type {
   DatosCrudosReportes,
   GastoCrudo,
   IngresoCrudo,
+  MovimientoInventarioGanadoCrudo,
   ParametroFinanciero,
   TipoCosto,
   TransaccionGanadoCruda,
@@ -59,6 +60,24 @@ interface FilaGanado {
   valor_total: number | string;
   cliente_proveedor: string | null;
   finca: string | null;
+}
+
+interface FilaInventarioGanado {
+  id: string;
+  fecha: string;
+  tipo: MovimientoInventarioGanadoCrudo['tipo'];
+  finca: string;
+  finca_destino: string | null;
+  cabezas: number | string;
+  costo_cabeza: number | string | null;
+  observaciones: string | null;
+  gan_movimiento_id: string | null;
+  gan_grupo_id: string | null;
+}
+
+/** PostgREST responde PGRST205 (o 42P01) cuando la tabla no existe en el esquema. */
+function esTablaInexistente(error: { code?: string } | null | undefined): boolean {
+  return error?.code === 'PGRST205' || error?.code === '42P01';
 }
 
 interface FilaParametro {
@@ -134,6 +153,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           parametrosRes,
           proveedoresRes,
           compradoresRes,
+          inventarioGanadoRes,
         ] = await Promise.all([
           supabase.from('fin_negocios').select('id, nombre').order('nombre'),
           // `tipo_costo` viene de la migración 051 y no está en database.ts.
@@ -158,7 +178,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
               .order('id')
               .range(desde, hasta)
           ),
-          // Histórico COMPLETO: el costo promedio móvil del ganado es
+          // Histórico COMPLETO: el costeo PEPS del ganado es
           // path-dependent y recortar la serie cambiaría el costo de venta.
           // `es_hato=false` excluye las transacciones del Hato Lechero
           // (migración 059): una vaca del hato nunca se compró, así que
@@ -175,6 +195,11 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           // Solo para nombrar la contraparte en el detalle por cifra de Unidades.
           supabase.from('fin_proveedores').select('id, nombre'),
           supabase.from('fin_compradores').select('id, nombre'),
+          // Aperturas por finca, traslados y ajustes del inventario de ganado
+          // (migración 208). Alimentan el costeo PEPS por finca.
+          (supabase.from('fin_inventario_ganado_movimientos' as any) as any)
+            .select('id, fecha, tipo, finca, finca_destino, cabezas, costo_cabeza, observaciones, gan_movimiento_id, gan_grupo_id')
+            .order('fecha'),
         ]);
 
         if (cancelado) return;
@@ -187,6 +212,9 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           parametrosRes.error,
           proveedoresRes.error,
           compradoresRes.error,
+          // Tabla de la migración 208 todavía sin aplicar: el costeo cae al
+          // modo anterior en vez de romper el reporte.
+          esTablaInexistente(inventarioGanadoRes.error) ? null : inventarioGanadoRes.error,
         ].filter(Boolean);
         if (errores.length > 0) throw new Error(errores[0]!.message);
 
@@ -262,6 +290,21 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           })
         );
 
+        const inventario_ganado: MovimientoInventarioGanadoCrudo[] = (
+          (esTablaInexistente(inventarioGanadoRes.error) ? [] : inventarioGanadoRes.data ?? []) as FilaInventarioGanado[]
+        ).map((m) => ({
+          id: m.id,
+          fecha: m.fecha,
+          tipo: m.tipo,
+          finca: m.finca,
+          finca_destino: m.finca_destino,
+          cabezas: num(m.cabezas),
+          costo_cabeza: numONull(m.costo_cabeza),
+          observaciones: m.observaciones,
+          gan_movimiento_id: m.gan_movimiento_id,
+          gan_grupo_id: m.gan_grupo_id,
+        }));
+
         setDatos({
           anio,
           negocios: (negociosRes.data ?? []) as { id: string; nombre: string }[],
@@ -269,6 +312,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           gastos,
           ganado,
           parametros,
+          inventario_ganado,
           truncado: gastosRes.truncado || ingresosRes.truncado || ganadoRes.truncado,
           leido_en: obtenerFechaHoy(),
         });

@@ -353,3 +353,34 @@ describe('Inventario de semovientes al corte', () => {
     expect(inv.costoPromedio).toBeNull();
   });
 });
+
+describe('PEPS por finca con ajustes (migración 208)', () => {
+  const movimientos = [
+    { id: 'ap1', fecha: '2023-01-01', tipo: 'apertura' as const, finca: 'Escocia', finca_destino: null, cabezas: 5, costo_cabeza: 1_000_000 },
+    { id: 'mu1', fecha: '2026-02-20', tipo: 'muerte' as const, finca: 'Escocia', finca_destino: null, cabezas: 2, costo_cabeza: null },
+  ];
+  const d = datos({
+    ganado: GANADO.map((t) => ({ ...t, finca: 'Escocia' })),
+    inventario_ganado: movimientos,
+  });
+
+  it('la muerte entra al costo de compra del animal y se ve en el detalle, y el detalle cuadra', () => {
+    const det = construirDetalleCifra(d, PERIODOS, { vista: 'ganado', modo: 'trimestres' }, 'compra_animal', 0);
+    expect(det.cuadra, det.motivos.join(' ')).toBe(true);
+    const ajuste = det.filas.find((f) => f.categoria === 'Ajuste de inventario: muerte');
+    expect(ajuste).toBeDefined();
+    // PEPS: la venta del 10-feb (10 cab) consume 5 de la apertura a 1M y 5 de
+    // la compra a 3M; la muerte del 20-feb toma 2 de la compra, a 3M.
+    expect(ajuste!.valor).toBe(-6_000_000);
+    const venta = det.filas.find((f) => f.id === 'cogs_t2')!;
+    expect(venta.valor).toBe(-(5 * 1_000_000 + 5 * 3_000_000));
+  });
+
+  it('el inventario al corte trae el reparto por finca', () => {
+    const inv = inventarioSemovientesAlCorte(d, '2026-03-31');
+    expect(inv.modo).toBe('finca');
+    expect(inv.cabezas).toBe(13); // 5 + 20 − 10 − 2
+    expect(inv.porFinca).toEqual([{ finca: 'Escocia', cabezas: 13, valor: 39_000_000 }]);
+    expect(inv.estimacion).toBe(false);
+  });
+});
