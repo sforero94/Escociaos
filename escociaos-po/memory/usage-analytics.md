@@ -425,3 +425,11 @@ estado de producción es una hipótesis, no un hecho. Esta se refutó con un sol
 - Tratamientos 2026-11-24: 7/7 con paso de seguimiento (vs ESCO-104 ~80% sin paso). Re-medir en la próxima visita antes de llamarlo tendencia. [corrida: 2026-11-26-jueves]
 - Líneas base hato: activas 67 · sin raza 57 · sin fnac 14 · sin madre 25 · total 181. La completitud se mueve otra vez tras ~6 semanas quieta. [corrida: 2026-11-26-jueves]
 - Vigilar 11-30/12-03: (a) foto de pesaje ~12-02, (b) nueva media ronda de monitoreo (última 11-14), (c) turnos humanos de Esco (0 desde 11-14), (d) si el chequeo 11-24 se resube con las dos páginas. [corrida: 2026-11-26-jueves]
+
+## Corrida 2026-12-03-jueves
+- Pulso 11-26→12-03: pesajes 51/0 (foto 11-28 = sesiones 11-18 y 11-25; rezago 3 d, récord) · rt 103/73 · chequeo_vacas 19 (2.ª página vía 202) · mov_inv 8 · fin_gastos 2. Ceros: monitoreos (último 11-14), hato_eventos, hato_alertas, tratamientos. 5 humanas: David 117, Fernando 52, Santiago 10, Consuelito 2, Martha 1. [corrida: 2026-12-03-jueves]
+- Filas de ganado 12-02 a nombre de Santiago son las migraciones 207/208, no uso. [corrida: 2026-12-03-jueves]
+- Chequeo 2026-11-24 = 32 vacas (13 + 19 por la ruta agregar), tras 6 previews. 0 eventos derivados: un chequeo con 0 derivados NO es fallo (los servicios ya entran por Telegram/web). [corrida: 2026-12-03-jueves]
+- Esco SQL: 33 turnos humanos en total, 1 usuario; 0 del 11-15 al 11-30; 7 el 12-01. FILADO ESCO-192 (JSON crudo 12/33). Telegram Esco ≈ 0. La campaña P6 no tiene uso humano medible en su ventana. [corrida: 2026-12-03-jueves]
+- Monitoreo: 19 días sin escritura al 12-03. Si el 12-10 sigue en cero, es señal. [corrida: 2026-12-03-jueves]
+- Navegación: telegram_sessions.session usar ::text; chat_messages SQL guarda consultas en metadata->'consultas'; function_edge_logs 24 h da timeout, usar 1–2 h. [corrida: 2026-12-03-jueves]

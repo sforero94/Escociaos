@@ -2551,3 +2551,6 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Las sesiones vivas del 2026-11-26 abrieron #490–#493 para fichas FDS (186, 188, 184, 190) y aplicaron la migración 202 sin fusionar #493 (ledger `20261126173424`). El lunes debe vigilar la regla de 7 días (vence 2026-12-03). [corrida: 2026-11-27-viernes]
 - Números 200–203 ocupados en ramas abiertas; 204 en `claude/po-fds-187-camila-carla`. El próximo libre es 205. [corrida: 2026-11-27-viernes]
 - `hato_correcciones` usa `fila_id` (no `registro_id`). `po_sonda` vía `SUPABASE_BETA_RUN_SQL_QUERY` funciona con un bloque `DO` como paso. [corrida: 2026-11-27-viernes]
+
+## Racha del jueves — 2026-12-03-jueves
+- Regla vigente (2026-10-26): racha = jueves seguidos sin ninguna propuesta respondida `si`. Últimas: ESCO-184 (11-19) y ESCO-190 (11-26) respondidas sí y entregadas. Racha: **0**. Propuestas nuevas de esta corrida: ESCO-193, ESCO-194. [corrida: 2026-12-03-jueves]
