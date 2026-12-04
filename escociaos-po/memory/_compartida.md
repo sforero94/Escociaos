@@ -2554,3 +2554,12 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 
 ## Racha del jueves — 2026-12-03-jueves
 - Regla vigente (2026-10-26): racha = jueves seguidos sin ninguna propuesta respondida `si`. Últimas: ESCO-184 (11-19) y ESCO-190 (11-26) respondidas sí y entregadas. Racha: **0**. Propuestas nuevas de esta corrida: ESCO-193, ESCO-194. [corrida: 2026-12-03-jueves]
+
+## Racha del viernes — 2026-12-04
+| Corrida | Conjunto elegible | FDS preparadas | Racha de vacios |
+|---|---|---|---|
+| 2026-12-04-viernes | 3 (ESCO-192, 195, 196) | 5 (187, 189, 191, 193, 194; re-verificadas) | **0** |
+- Preflight verde, `ATTENDED=0`, cero denegaciones, cero escrituras a la base. PR #507 (ESCO-195, supera a #501) y #508 (ESCO-196, `requiere_deploy`). ESCO-192 enlazada al PR de sesión viva #502 (sin duplicado). [corrida: 2026-12-04-viernes]
+- Antes de abrir un PR del viernes, revisar los PR abiertos de sesiones vivas: #502 ya resolvía ESCO-192 y cubría ESCO-193, filadas el jueves dos días después. [corrida: 2026-12-04-viernes]
+- Para poner al día un PR ajeno (rama no `claude/po-*`), el viernes abre una rama `claude/po-viernes-*` con la cabeza del PR + merge de `main` y un PR que lo supera; no empuja a la rama ajena. [corrida: 2026-12-04-viernes]
+- Estado desplegado de make-server y esco-consultas = `b7fc1e0` (sin commits posteriores en rutas vigiladas al 2026-12-04). [corrida: 2026-12-04-viernes]
