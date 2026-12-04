@@ -212,8 +212,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           parametrosRes.error,
           proveedoresRes.error,
           compradoresRes.error,
-          // Tabla de la migración 208 todavía sin aplicar: el costeo cae al
-          // modo anterior en vez de romper el reporte.
+          // Migración 208 (aplicada 2026-12-02). Solo si la tabla no existe el
+          // costeo cae al modo anterior; cualquier otro error rompe el reporte.
           esTablaInexistente(inventarioGanadoRes.error) ? null : inventarioGanadoRes.error,
         ].filter(Boolean);
         if (errores.length > 0) throw new Error(errores[0]!.message);
