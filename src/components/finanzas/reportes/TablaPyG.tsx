@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/utils/format';
 import type { LineaPyG, ReportePyG } from '@/types/reportesFinancieros';
 
 interface Props {
   reporte: ReportePyG;
+  /** Abre la pestaña Unidades con el mismo negocio, año y modo. */
+  onVerUnidades?: () => void;
 }
 
 /**
@@ -43,7 +45,7 @@ function claseFila(linea: LineaPyG): string {
   return linea.nivel === 2 ? `${base} fila-nivel-2` : base;
 }
 
-export function TablaPyG({ reporte }: Props) {
+export function TablaPyG({ reporte, onVerUnidades }: Props) {
   const [expandidas, setExpandidas] = useState<Set<string>>(new Set());
 
   const alternar = (id: string) => {
@@ -98,6 +100,18 @@ export function TablaPyG({ reporte }: Props) {
                         )}
                         <span>{linea.etiqueta}</span>
                       </button>
+                    ) : linea.id === 'ind_seccion' && onVerUnidades ? (
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        {linea.etiqueta}
+                        <button
+                          type="button"
+                          onClick={onVerUnidades}
+                          className="inline-flex items-center gap-1 text-[13px] font-medium text-primary underline underline-offset-2 hover:text-primary-dark"
+                        >
+                          Ver detalle en Unidades
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
                     ) : (
                       linea.etiqueta
                     )}

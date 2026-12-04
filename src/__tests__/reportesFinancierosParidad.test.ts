@@ -259,3 +259,58 @@ describe('Flujo de caja — paridad', () => {
     expect(costosPyG).not.toContain(143_320_000);
   });
 });
+
+// ── PEPS por finca (migración 208) ──────────────────────────────────────────
+
+const GANADO_FINCAS = [
+  { id: 'f1', fecha: '2026-01-10', tipo: 'compra' as const, cantidad_cabezas: 20, kilos_pagados: 8_000, valor_total: 60_000_000, finca: 'Escocia' },
+  { id: 'f2', fecha: '2026-02-14', tipo: 'venta' as const, cantidad_cabezas: 10, kilos_pagados: 5_000, valor_total: 50_000_000, finca: 'Carrizal' },
+  { id: 'f3', fecha: '2026-04-10', tipo: 'compra' as const, cantidad_cabezas: 15, kilos_pagados: 6_500, valor_total: 83_320_000, finca: 'santimp' },
+  { id: 'f4', fecha: '2026-08-05', tipo: 'venta' as const, cantidad_cabezas: 30, kilos_pagados: 19_000, valor_total: 205_407_650, finca: 'Escocia' },
+  { id: 'f5', fecha: '2026-09-01', tipo: 'venta' as const, cantidad_cabezas: 9, kilos_pagados: 4_000, valor_total: 40_000_000, finca: 'aumento emilio' },
+];
+
+const MOVIMIENTOS = [
+  { id: 'm1', fecha: '2023-01-01', tipo: 'apertura' as const, finca: 'Escocia', finca_destino: null, cabezas: 12, costo_cabeza: 2_693_242 },
+  { id: 'm2', fecha: '2023-01-01', tipo: 'apertura' as const, finca: 'Supatá', finca_destino: null, cabezas: 8, costo_cabeza: 2_500_000 },
+  { id: 'm3', fecha: '2026-03-01', tipo: 'traslado' as const, finca: 'santimp', finca_destino: 'Escocia', cabezas: 4, costo_cabeza: null },
+  { id: 'm4', fecha: '2026-05-01', tipo: 'traslado' as const, finca: 'Escocia', finca_destino: 'Supatá', cabezas: 3, costo_cabeza: null },
+  { id: 'm5', fecha: '2026-06-15', tipo: 'muerte' as const, finca: 'Escocia', finca_destino: null, cabezas: 1, costo_cabeza: null },
+  { id: 'm6', fecha: '2026-10-01', tipo: 'sobrante' as const, finca: 'Supatá', finca_destino: null, cabezas: 2, costo_cabeza: null },
+  { id: 'm7', fecha: '2026-11-01', tipo: 'faltante' as const, finca: 'santimp', finca_destino: null, cabezas: 2, costo_cabeza: null },
+];
+
+describe('PEPS por finca — paridad', () => {
+  it('mismo costo por venta, mismos ajustes y mismo inventario', () => {
+    const front = costearFrontend(GANADO_FINCAS, null, MOVIMIENTOS);
+    const edge = costearEdge(GANADO_FINCAS, null, MOVIMIENTOS);
+
+    expect(edge.modo).toBe(front.modo);
+    expect(edge.ventas.map((v) => [v.fecha, v.finca, v.cogs])).toEqual(front.ventas.map((v) => [v.fecha, v.finca, v.cogs]));
+    expect(edge.ajustes.map((a) => [a.fecha, a.tipo, a.finca, a.costo])).toEqual(
+      front.ajustes.map((a) => [a.fecha, a.tipo, a.finca, a.costo])
+    );
+    expect(edge.cabezasFinales).toBe(front.cabezasFinales);
+    expect(edge.valorInventarioFinal).toBe(front.valorInventarioFinal);
+    expect(edge.cabezasSinRespaldo).toBe(front.cabezasSinRespaldo);
+    expect(edge.historial.map((h) => h.porFinca)).toEqual(front.historial.map((h) => h.porFinca));
+  });
+
+  it('el P&G de Ganado cuadra con fincas y ajustes', () => {
+    const fr: DatosCrudosReportes = { ...datosFrontend, ganado: GANADO_FINCAS, inventario_ganado: MOVIMIENTOS };
+    const ed: DatosReportes = { ...datosEdge, ganado: GANADO_FINCAS, inventario_ganado: MOVIMIENTOS };
+    for (const vista of ['ganado', 'global'] as VistaReporte[]) {
+      const front = construirPyG(fr, construirPeriodosFrontend(2026, 'trimestres'), { vista, modo: 'trimestres' });
+      const edge = construirResumenPyG(ed, construirPeriodosEdge(2026, 'trimestres'), vista, 'trimestres');
+      expect(edge.totales.costos_directos).toEqual(front.totales.costos_directos);
+      expect(edge.totales.utilidad_operativa).toEqual(front.totales.utilidad_operativa);
+    }
+    const front = construirPyG(fr, construirPeriodosFrontend(2026, 'trimestres'), { vista: 'ganado', modo: 'trimestres' });
+    const edge = construirResumenPyG(ed, construirPeriodosEdge(2026, 'trimestres'), 'ganado', 'trimestres');
+    for (const ind of edge.indicadores) {
+      const par = front.lineas.find((l) => l.etiqueta === ind.etiqueta);
+      expect(par).toBeDefined();
+      expect(ind.valores).toEqual(par!.valores);
+    }
+  });
+});

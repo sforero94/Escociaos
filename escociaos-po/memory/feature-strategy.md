@@ -111,3 +111,9 @@ prompt del agente en cada corrida. **Solo corre el primer lunes de cada mes.**
 - Columnas: hato_capturas_foto usa creado_en/actualizado_en (no created_at), fotos_recibidas, storage_rutas; hato_chequeos no tiene updated_at. [corrida: 2026-11-26-jueves]
 - Workaround sin código: subir TODAS las páginas en una sola tanda y confirmar el reemplazo recupera el chequeo completo (septiembre: 2 fotos → 34 filas). [corrida: 2026-11-26-jueves]
 - Descartado con datos: Esco (0 turnos humanos desde 11-14), monitoreo por mitades (ESCO-184 abierta), aplicaciones cerradas (ESCO-188 abierta), pesaje en cero (en cadencia). [corrida: 2026-11-26-jueves]
+
+## Corrida 2026-12-03-jueves
+- 1 propuesta: ESCO-194, aviso semanal por Telegram de lotes de monitoreo con más de 14 días (regla de ESCO-184). Baseline 12-03: los 4 lotes vencidos (1-2 con 20 d, 3-4 con 30 d); cumplimiento 09-01..12-03: 71 % y 53 %. alertas_catalogo sin claves de aguacate. [corrida: 2026-12-03-jueves]
+- Vocabulario de tareas en Esco SQL: el orquestador lo filó como ESCO-193 (FDS propuesta, falla V1: verificar un prompt exige una evaluación pagada). [corrida: 2026-12-03-jueves]
+- No re-proponer chequeo multipágina hasta medir el primer chequeo con la ruta «agregar» (~enero). Instrumentar Unidades/conciliación: descartado por ahora (1 día de vida). [corrida: 2026-12-03-jueves]
+- Columnas: telegram_usuarios.modulos_permitidos (text[]), rol_bot, nombre_display. monitoreos.user_id = cuenta compartida aescociahass@gmail.com. [corrida: 2026-12-03-jueves]

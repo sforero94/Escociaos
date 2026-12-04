@@ -9,10 +9,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSupabase } from '@/utils/supabase/client';
 import { fetchAll } from '@/utils/supabase/fetchAll';
+import { obtenerFechaHoy } from '@/utils/fechas';
 import type {
   DatosCrudosReportes,
   GastoCrudo,
   IngresoCrudo,
+  MovimientoInventarioGanadoCrudo,
   ParametroFinanciero,
   TipoCosto,
   TransaccionGanadoCruda,
@@ -32,6 +34,8 @@ interface FilaGasto {
   estado: string | null;
   categoria_id: string | null;
   concepto_id: string | null;
+  nombre: string | null;
+  proveedor_id: string | null;
 }
 
 interface FilaIngreso {
@@ -42,6 +46,9 @@ interface FilaIngreso {
   categoria_id: string | null;
   cosecha: string | null;
   cantidad: number | string | null;
+  nombre: string | null;
+  comprador_id: string | null;
+  cliente: string | null;
 }
 
 interface FilaGanado {
@@ -51,6 +58,26 @@ interface FilaGanado {
   cantidad_cabezas: number | string;
   kilos_pagados: number | string | null;
   valor_total: number | string;
+  cliente_proveedor: string | null;
+  finca: string | null;
+}
+
+interface FilaInventarioGanado {
+  id: string;
+  fecha: string;
+  tipo: MovimientoInventarioGanadoCrudo['tipo'];
+  finca: string;
+  finca_destino: string | null;
+  cabezas: number | string;
+  costo_cabeza: number | string | null;
+  observaciones: string | null;
+  gan_movimiento_id: string | null;
+  gan_grupo_id: string | null;
+}
+
+/** PostgREST responde PGRST205 (o 42P01) cuando la tabla no existe en el esquema. */
+function esTablaInexistente(error: { code?: string } | null | undefined): boolean {
+  return error?.code === 'PGRST205' || error?.code === '42P01';
 }
 
 interface FilaParametro {
@@ -124,6 +151,9 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           ingresosRes,
           ganadoRes,
           parametrosRes,
+          proveedoresRes,
+          compradoresRes,
+          inventarioGanadoRes,
         ] = await Promise.all([
           supabase.from('fin_negocios').select('id, nombre').order('nombre'),
           // `tipo_costo` viene de la migración 051 y no está en database.ts.
@@ -133,7 +163,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           fetchAll<FilaGasto>((desde, hasta) =>
             supabase
               .from('fin_gastos')
-              .select('id, fecha, negocio_id, valor, estado, categoria_id, concepto_id')
+              .select('id, fecha, negocio_id, valor, estado, categoria_id, concepto_id, nombre, proveedor_id')
               .gte('fecha', desdeGastos)
               .lte('fecha', hastaGastos)
               .order('id')
@@ -144,11 +174,11 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           fetchAll<FilaIngreso>((desde, hasta) =>
             supabase
               .from('fin_ingresos')
-              .select('id, fecha, negocio_id, valor, categoria_id, cosecha, cantidad')
+              .select('id, fecha, negocio_id, valor, categoria_id, cosecha, cantidad, nombre, comprador_id, cliente')
               .order('id')
               .range(desde, hasta)
           ),
-          // Histórico COMPLETO: el costo promedio móvil del ganado es
+          // Histórico COMPLETO: el costeo PEPS del ganado es
           // path-dependent y recortar la serie cambiaría el costo de venta.
           // `es_hato=false` excluye las transacciones del Hato Lechero
           // (migración 059): una vaca del hato nunca se compró, así que
@@ -156,12 +186,20 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           // COGS. Ver CLAUDE.md raíz, SOW 0 de `docs/plan_hato_produccion_rework.md`.
           fetchAll<FilaGanado>((desde, hasta) =>
             (supabase.from('fin_transacciones_ganado') as any)
-              .select('id, fecha, tipo, cantidad_cabezas, kilos_pagados, valor_total')
+              .select('id, fecha, tipo, cantidad_cabezas, kilos_pagados, valor_total, cliente_proveedor, finca')
               .eq('es_hato', false)
               .order('id')
               .range(desde, hasta)
           ),
           (supabase.from('fin_parametros' as any) as any).select('clave, anio, negocio_id, valor'),
+          // Solo para nombrar la contraparte en el detalle por cifra de Unidades.
+          supabase.from('fin_proveedores').select('id, nombre'),
+          supabase.from('fin_compradores').select('id, nombre'),
+          // Aperturas por finca, traslados y ajustes del inventario de ganado
+          // (migración 208). Alimentan el costeo PEPS por finca.
+          (supabase.from('fin_inventario_ganado_movimientos' as any) as any)
+            .select('id, fecha, tipo, finca, finca_destino, cabezas, costo_cabeza, observaciones, gan_movimiento_id, gan_grupo_id')
+            .order('fecha'),
         ]);
 
         if (cancelado) return;
@@ -172,6 +210,11 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           conceptosRes.error,
           categoriasIngresoRes.error,
           parametrosRes.error,
+          proveedoresRes.error,
+          compradoresRes.error,
+          // Tabla de la migración 208 todavía sin aplicar: el costeo cae al
+          // modo anterior en vez de romper el reporte.
+          esTablaInexistente(inventarioGanadoRes.error) ? null : inventarioGanadoRes.error,
         ].filter(Boolean);
         if (errores.length > 0) throw new Error(errores[0]!.message);
 
@@ -183,6 +226,13 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
         );
         const catIngresos = new Map<string, FilaCatalogo>(
           ((categoriasIngresoRes.data ?? []) as FilaCatalogo[]).map((c) => [c.id, c])
+        );
+
+        const proveedores = new Map<string, string>(
+          ((proveedoresRes.data ?? []) as FilaCatalogo[]).map((c) => [c.id, c.nombre])
+        );
+        const compradores = new Map<string, string>(
+          ((compradoresRes.data ?? []) as FilaCatalogo[]).map((c) => [c.id, c.nombre])
         );
 
         const gastos: GastoCrudo[] = gastosRes.filas.map((g) => {
@@ -200,6 +250,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
             concepto_id: g.concepto_id,
             concepto_nombre: con?.nombre ?? null,
             concepto_tipo_costo: comoTipoCosto(con?.tipo_costo),
+            nombre: g.nombre,
+            contraparte: g.proveedor_id ? proveedores.get(g.proveedor_id) ?? null : null,
           };
         });
 
@@ -212,6 +264,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           categoria_nombre: i.categoria_id ? catIngresos.get(i.categoria_id)?.nombre ?? null : null,
           cosecha: i.cosecha,
           cantidad: numONull(i.cantidad),
+          nombre: i.nombre,
+          contraparte: (i.comprador_id ? compradores.get(i.comprador_id) : null) ?? i.cliente ?? null,
         }));
 
         const ganado: TransaccionGanadoCruda[] = ganadoRes.filas
@@ -223,6 +277,8 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
             cantidad_cabezas: num(t.cantidad_cabezas),
             kilos_pagados: numONull(t.kilos_pagados),
             valor_total: num(t.valor_total),
+            contraparte: t.cliente_proveedor,
+            finca: t.finca,
           }));
 
         const parametros: ParametroFinanciero[] = ((parametrosRes.data ?? []) as FilaParametro[]).map(
@@ -234,6 +290,21 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           })
         );
 
+        const inventario_ganado: MovimientoInventarioGanadoCrudo[] = (
+          (esTablaInexistente(inventarioGanadoRes.error) ? [] : inventarioGanadoRes.data ?? []) as FilaInventarioGanado[]
+        ).map((m) => ({
+          id: m.id,
+          fecha: m.fecha,
+          tipo: m.tipo,
+          finca: m.finca,
+          finca_destino: m.finca_destino,
+          cabezas: num(m.cabezas),
+          costo_cabeza: numONull(m.costo_cabeza),
+          observaciones: m.observaciones,
+          gan_movimiento_id: m.gan_movimiento_id,
+          gan_grupo_id: m.gan_grupo_id,
+        }));
+
         setDatos({
           anio,
           negocios: (negociosRes.data ?? []) as { id: string; nombre: string }[],
@@ -241,7 +312,9 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           gastos,
           ganado,
           parametros,
+          inventario_ganado,
           truncado: gastosRes.truncado || ingresosRes.truncado || ganadoRes.truncado,
+          leido_en: obtenerFechaHoy(),
         });
       } catch (e) {
         if (!cancelado) {

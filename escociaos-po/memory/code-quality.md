@@ -145,3 +145,10 @@ esta corrida** — filado como hallazgo contra la operacion.
 ## Corrida 2026-11-20-viernes
 - Una migración puede estar viva sin fila en el ledger (196, como 035–039/093). Para la deriva del ledger mira también el hueco en la lista del `CLAUDE.md` raíz; confirma con `to_regclass` + `pg_policies`, no con `list_migrations`, y busca comentarios rancios con `grep -rn 'no está aplicada\|sin aplicar' src docs`. [corrida: 2026-11-20-viernes]
 - Baseline main@c3970c3: lint 0 errores / 873 warnings (907 el 2026-11-05), tsc limpio, vitest 447 / 9.155. [corrida: 2026-11-20-viernes]
+
+## Corrida 2026-12-03-jueves
+- Baseline main@ad4a603: lint 0 / 881 warnings (any 638, unused 139, exhaustive-deps 75) · tsc limpio · vitest 457 / 9.311 · casts de cliente 74 · npm audit --omit=dev 9 · npm outdated 47 (12 majors). [corrida: 2026-12-03-jueves]
+- Paridad árboles edge: 128 módulos, 0 deriva. Generadores importhato / hato-alertas / cria-automatica en --check OK. [corrida: 2026-12-03-jueves]
+- Tercera forma de deriva del ledger: migración aplicada cuyo fichero vive SOLO en un PR abierto (#501 → ESCO-195). Comparar schema_migrations (nombres sin prefijo también) contra ls de main y barrer origin/*. [corrida: 2026-12-03-jueves]
+- fincaCanonica duplicado (costoVentaGanado.ts:109 y reportes-financieros.ts:236), sin test que compare; todos los valores vivos mapean (12-03). No filado. Filado ESCO-196 (catch que traga errores de fin_inventario_ganado_movimientos en chat.tsx). [corrida: 2026-12-03-jueves]
+- database.ts (2026-11-08) sin fin_inventario_ganado_movimientos (208) ni produccion_etapas_lote (196). [corrida: 2026-12-03-jueves]

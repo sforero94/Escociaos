@@ -112,7 +112,7 @@ export function KPICardsProduccion({
     anosSeleccionados,
   );
 
-  let costoKgSubtitulo = 'Costo por kg cosechado';
+  let costoKgSubtitulo = 'Promedio ponderado por kg';
   let costoKgNota: string | undefined;
   if (loadingCosto) {
     costoKgSubtitulo = 'Calculando…';
@@ -166,7 +166,7 @@ export function KPICardsProduccion({
       colorClase: 'from-sky-600 to-sky-700',
     },
     {
-      titulo: 'Costo/Kg',
+      titulo: 'Costo por kilo cosechado (por lote)',
       valor: loadingCosto ? '…' : costoKgTexto,
       subtitulo: costoKgSubtitulo,
       icono: DollarSign,

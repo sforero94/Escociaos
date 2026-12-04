@@ -73,6 +73,19 @@ export interface GanadoRow {
   cantidad_cabezas: number;
   kilos_pagados: number | null;
   valor_total: number;
+  /** Texto libre; el costeo PEPS lo agrupa con `fincaCanonica()`. */
+  finca?: string | null;
+}
+
+/** Movimiento de inventario de ganado sin dinero (migración 208). */
+export interface MovimientoInventarioGanadoRow {
+  id: string;
+  fecha: string;
+  tipo: 'apertura' | 'traslado' | 'muerte' | 'faltante' | 'sobrante' | 'revisado';
+  finca: string;
+  finca_destino: string | null;
+  cabezas: number;
+  costo_cabeza: number | null;
 }
 
 export interface DatosReportes {
@@ -81,7 +94,7 @@ export interface DatosReportes {
   ingresos: IngresoRow[];
   gastos: GastoRow[];
   /**
-   * Histórico COMPLETO: el costo promedio móvil es path-dependent.
+   * Histórico COMPLETO: el costeo PEPS es path-dependent.
    *
    * Este módulo es lógica pura (sin acceso a Supabase) -- la exclusión de
    * `es_hato = true` (migración 059, SOW 0 de
@@ -93,6 +106,8 @@ export interface DatosReportes {
    */
   ganado: GanadoRow[];
   parametros: { clave: string; anio: number | null; valor: number }[];
+  /** Movimientos de inventario de ganado sin dinero (migración 208). */
+  inventario_ganado?: MovimientoInventarioGanadoRow[];
 }
 
 export interface PeriodoDef {
@@ -177,21 +192,63 @@ export function esConfirmado(g: Pick<GastoRow, 'estado'>): boolean {
   return g.estado === 'Confirmado';
 }
 
-// ── Costo de venta del ganado ───────────────────────────────────────────────
+// ── Costo de compra del animal (PEPS por finca) ─────────────────────────────
+// Copia de src/utils/costoVentaGanado.ts. Cambiar la regla en un lado sin el
+// otro rompe reportesFinancierosParidad.test.ts.
 
 export interface InventarioInicialGanado {
   cabezas: number;
   costoPorCabeza: number;
 }
 
+interface SnapshotInventario {
+  fecha: string;
+  cabezas: number;
+  valorInventario: number;
+  porFinca: Record<string, { cabezas: number; valor: number }>;
+}
+
 export interface ResultadoCosteoGanado {
-  ventas: { fecha: string; cabezas: number; cogs: number }[];
-  historial: { fecha: string; cabezas: number; valorInventario: number }[];
+  modo: 'finca' | 'global';
+  ventas: { fecha: string; cabezas: number; cogs: number; finca: string }[];
+  ajustes: { fecha: string; tipo: 'muerte' | 'faltante' | 'sobrante'; finca: string; cabezas: number; costo: number }[];
+  inicial: SnapshotInventario;
+  historial: SnapshotInventario[];
   cabezasFinales: number;
   valorInventarioFinal: number;
   cabezasSinRespaldo: number;
   promedioCompras: number;
   advertencias: string[];
+}
+
+export const FINCA_GLOBAL = 'Todas';
+export const FINCA_SIN_NOMBRE = 'Sin finca';
+
+function normalizarFinca(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const ALIAS_FINCA: Record<string, string> = {
+  escocia: 'Escocia',
+  maryland: 'Escocia',
+  mochuelos: 'Escocia',
+  'aumento emilio': 'Escocia',
+  santimp: 'santimp',
+  supata: 'Supatá',
+  carrizal: 'Supatá',
+  andalucia: 'Supatá',
+  'carrizal y andalucia': 'Supatá',
+  macondo: 'Macondo',
+};
+
+export function fincaCanonica(texto: string | null | undefined): string {
+  if (texto == null || texto.trim() === '') return FINCA_SIN_NOMBRE;
+  return ALIAS_FINCA[normalizarFinca(texto)] ?? texto.trim().replace(/\s+/g, ' ');
 }
 
 export function promedioPonderadoCompras(transacciones: GanadoRow[]): number {
@@ -214,57 +271,167 @@ export function leerInventarioInicial(
   return { cabezas, costoPorCabeza: costo };
 }
 
+interface LoteGanado {
+  fecha: string;
+  cabezas: number;
+  costoUnitario: number;
+}
+
+type EventoGanado =
+  | { clase: 'transaccion'; fecha: string; id: string; prioridad: number; t: GanadoRow }
+  | { clase: 'movimiento'; fecha: string; id: string; prioridad: number; m: MovimientoInventarioGanadoRow };
+
 export function costearVentasGanado(
   transacciones: GanadoRow[],
-  inventarioInicial: InventarioInicialGanado | null
+  inventarioInicial: InventarioInicialGanado | null,
+  movimientos: MovimientoInventarioGanadoRow[] = []
 ): ResultadoCosteoGanado {
   const promedioCompras = promedioPonderadoCompras(transacciones);
   const advertencias: string[] = [];
 
-  let cabezas = inventarioInicial?.cabezas ?? 0;
-  let valorInventario = (inventarioInicial?.cabezas ?? 0) * (inventarioInicial?.costoPorCabeza ?? 0);
+  const aperturas = movimientos.filter((m) => m.tipo === 'apertura');
+  const modo: 'finca' | 'global' = aperturas.length === 0 && inventarioInicial ? 'global' : 'finca';
+  const clave = (texto: string | null | undefined) => (modo === 'global' ? FINCA_GLOBAL : fincaCanonica(texto));
 
-  const ventas: ResultadoCosteoGanado['ventas'] = [];
-  const historial: ResultadoCosteoGanado['historial'] = [];
-  let cabezasSinRespaldo = 0;
+  const inventario = new Map<string, LoteGanado[]>();
+  const lotes = (finca: string) => {
+    let cola = inventario.get(finca);
+    if (!cola) {
+      cola = [];
+      inventario.set(finca, cola);
+    }
+    return cola;
+  };
+  const entrar = (finca: string, lote: LoteGanado) => {
+    if (lote.cabezas <= 0) return;
+    const cola = lotes(finca);
+    let i = cola.length;
+    while (i > 0 && cola[i - 1].fecha > lote.fecha) i--;
+    cola.splice(i, 0, { ...lote });
+  };
+  const salir = (finca: string, cabezas: number): { sacados: LoteGanado[]; faltante: number } => {
+    const cola = lotes(finca);
+    const sacados: LoteGanado[] = [];
+    let pendiente = cabezas;
+    while (pendiente > 0 && cola.length > 0) {
+      const lote = cola[0];
+      const n = Math.min(pendiente, lote.cabezas);
+      sacados.push({ fecha: lote.fecha, cabezas: n, costoUnitario: lote.costoUnitario });
+      lote.cabezas -= n;
+      pendiente -= n;
+      if (lote.cabezas <= 0) cola.shift();
+    }
+    return { sacados, faltante: pendiente };
+  };
+  const costoDe = (sacados: LoteGanado[]) => sacados.reduce((s, l) => s + l.cabezas * l.costoUnitario, 0);
 
-  const ordenadas = [...transacciones].sort((a, b) => {
+  const foto = (fecha: string): SnapshotInventario => {
+    let cabezas = 0;
+    let valor = 0;
+    const porFinca: SnapshotInventario['porFinca'] = {};
+    for (const [finca, cola] of inventario) {
+      const c = cola.reduce((s, l) => s + l.cabezas, 0);
+      const v = cola.reduce((s, l) => s + l.cabezas * l.costoUnitario, 0);
+      porFinca[finca] = { cabezas: c, valor: v };
+      cabezas += c;
+      valor += v;
+    }
+    return { fecha, cabezas, valorInventario: valor, porFinca };
+  };
+
+  if (modo === 'global' && inventarioInicial) {
+    entrar(FINCA_GLOBAL, { fecha: '0000-00-00', cabezas: inventarioInicial.cabezas, costoUnitario: inventarioInicial.costoPorCabeza });
+  } else {
+    for (const a of aperturas) {
+      entrar(clave(a.finca), { fecha: '0000-00-00', cabezas: a.cabezas, costoUnitario: a.costo_cabeza ?? promedioCompras });
+    }
+  }
+  const inicial = foto('0000-00-00');
+
+  const eventos: EventoGanado[] = [
+    ...transacciones.map(
+      (t): EventoGanado => ({ clase: 'transaccion', fecha: t.fecha, id: t.id, prioridad: t.tipo === 'compra' ? 0 : 2, t })
+    ),
+    ...movimientos
+      .filter((m) => m.tipo !== 'apertura' && m.tipo !== 'revisado' && !(modo === 'global' && m.tipo === 'traslado'))
+      .map(
+        (m): EventoGanado => ({
+          clase: 'movimiento',
+          fecha: m.fecha,
+          id: m.id,
+          prioridad: m.tipo === 'sobrante' ? 0 : m.tipo === 'traslado' ? 1 : 2,
+          m,
+        })
+      ),
+  ].sort((a, b) => {
     if (a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
+    if (a.prioridad !== b.prioridad) return a.prioridad - b.prioridad;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
-  for (const t of ordenadas) {
-    if (t.tipo === 'compra') {
-      cabezas += t.cantidad_cabezas;
-      valorInventario += t.valor_total;
+  const ventas: ResultadoCosteoGanado['ventas'] = [];
+  const ajustes: ResultadoCosteoGanado['ajustes'] = [];
+  const historial: SnapshotInventario[] = [];
+  let cabezasSinRespaldo = 0;
+
+  for (const ev of eventos) {
+    if (ev.clase === 'transaccion') {
+      const t = ev.t;
+      const finca = clave(t.finca);
+      if (t.tipo === 'compra') {
+        entrar(finca, {
+          fecha: t.fecha,
+          cabezas: t.cantidad_cabezas,
+          costoUnitario: t.cantidad_cabezas > 0 ? t.valor_total / t.cantidad_cabezas : 0,
+        });
+      } else {
+        const { sacados, faltante } = salir(finca, t.cantidad_cabezas);
+        cabezasSinRespaldo += faltante;
+        ventas.push({ fecha: t.fecha, cabezas: t.cantidad_cabezas, cogs: costoDe(sacados) + faltante * promedioCompras, finca });
+      }
     } else {
-      const costoUnitario = cabezas > 0 ? valorInventario / cabezas : promedioCompras;
-      const conRespaldo = Math.min(t.cantidad_cabezas, cabezas);
-      const faltante = t.cantidad_cabezas - conRespaldo;
-      const cogs = conRespaldo * costoUnitario + faltante * promedioCompras;
-
-      cabezas -= conRespaldo;
-      valorInventario = Math.max(0, valorInventario - conRespaldo * costoUnitario);
-      cabezasSinRespaldo += faltante;
-
-      ventas.push({ fecha: t.fecha, cabezas: t.cantidad_cabezas, cogs });
+      const m = ev.m;
+      const finca = clave(m.finca);
+      if (m.tipo === 'traslado') {
+        const { sacados, faltante } = salir(finca, m.cabezas);
+        cabezasSinRespaldo += faltante;
+        const destino = clave(m.finca_destino);
+        for (const l of sacados) entrar(destino, l);
+        if (faltante > 0) entrar(destino, { fecha: m.fecha, cabezas: faltante, costoUnitario: promedioCompras });
+      } else if (m.tipo === 'sobrante') {
+        const cola = lotes(finca);
+        const cabezasFinca = cola.reduce((s, l) => s + l.cabezas, 0);
+        const promedioFinca = cabezasFinca > 0 ? costoDe(cola) / cabezasFinca : promedioCompras;
+        const costoUnitario = m.costo_cabeza ?? promedioFinca;
+        entrar(finca, { fecha: m.fecha, cabezas: m.cabezas, costoUnitario });
+        ajustes.push({ fecha: m.fecha, tipo: 'sobrante', finca, cabezas: m.cabezas, costo: -m.cabezas * costoUnitario });
+      } else if (m.tipo === 'muerte' || m.tipo === 'faltante') {
+        const { sacados, faltante } = salir(finca, m.cabezas);
+        cabezasSinRespaldo += faltante;
+        ajustes.push({ fecha: m.fecha, tipo: m.tipo, finca, cabezas: m.cabezas, costo: costoDe(sacados) + faltante * promedioCompras });
+      }
     }
-    historial.push({ fecha: t.fecha, cabezas, valorInventario });
+    historial.push(foto(ev.fecha));
   }
 
   if (cabezasSinRespaldo > 0) {
+    const hayApertura = modo === 'global' || aperturas.length > 0;
     advertencias.push(
-      inventarioInicial
-        ? `Se vendieron ${cabezasSinRespaldo} cabezas mas de las que el inventario registrado respalda; se costearon al promedio de compras.`
+      hayApertura
+        ? `Salieron ${cabezasSinRespaldo} cabezas mas de las que el inventario de su finca respalda; se costearon al promedio de compras.`
         : `No hay inventario inicial de ganado cargado: ${cabezasSinRespaldo} cabezas vendidas se costearon al promedio de las compras registradas (${Math.round(promedioCompras)} por cabeza). El costo de venta es aproximado.`
     );
   }
 
+  const final = historial.length > 0 ? historial[historial.length - 1] : inicial;
   return {
+    modo,
     ventas,
+    ajustes,
+    inicial,
     historial,
-    cabezasFinales: cabezas,
-    valorInventarioFinal: valorInventario,
+    cabezasFinales: final.cabezas,
+    valorInventarioFinal: final.valorInventario,
     cabezasSinRespaldo,
     promedioCompras,
     advertencias,
@@ -274,20 +441,22 @@ export function costearVentasGanado(
 export function valorInventarioAFecha(
   resultado: ResultadoCosteoGanado,
   hasta: string,
-  inventarioInicial: InventarioInicialGanado | null
+  _inventarioInicial?: InventarioInicialGanado | null
 ): { cabezas: number; valor: number } {
-  let ultimo: { fecha: string; cabezas: number; valorInventario: number } | null = null;
+  let ultimo = resultado.inicial;
   for (const s of resultado.historial) {
     if (s.fecha > hasta) break;
     ultimo = s;
   }
-  if (!ultimo) {
-    return {
-      cabezas: inventarioInicial?.cabezas ?? 0,
-      valor: (inventarioInicial?.cabezas ?? 0) * (inventarioInicial?.costoPorCabeza ?? 0),
-    };
-  }
   return { cabezas: ultimo.cabezas, valor: ultimo.valorInventario };
+}
+
+/** Costo que el período carga al «Costo de compra del animal»: ventas + ajustes. */
+export function costoCompraAnimalEnRango(resultado: ResultadoCosteoGanado, desde: string, hasta: string): number {
+  let total = 0;
+  for (const v of resultado.ventas) if (v.fecha >= desde && v.fecha <= hasta) total += v.cogs;
+  for (const a of resultado.ajustes) if (a.fecha >= desde && a.fecha <= hasta) total += a.costo;
+  return total;
 }
 
 // ── Alcance ─────────────────────────────────────────────────────────────────
@@ -419,7 +588,9 @@ export function construirResumenPyG(
   const gastosConfirmados = gastosVista.filter(esConfirmado);
 
   const inventarioInicial = leerInventarioInicial(datos.parametros);
-  const costeo = alcance.incluyeGanado ? costearVentasGanado(datos.ganado, inventarioInicial) : null;
+  const costeo = alcance.incluyeGanado
+    ? costearVentasGanado(datos.ganado, inventarioInicial, datos.inventario_ganado ?? [])
+    : null;
   if (costeo) advertencias.push(...costeo.advertencias);
 
   const totales = {
@@ -500,12 +671,10 @@ export function construirResumenPyG(
 
     // Costo de venta del ganado
     if (costeo) {
-      let cogs = 0;
-      for (const v of costeo.ventas) {
-        if (fechaEnRango(v.fecha, periodo.egresos.desde, periodo.egresos.hasta)) cogs += v.cogs;
-      }
-      if (cogs > 0) {
-        acumular(mapaDirectos, 'Costo de venta de ganado', idx, n, cogs);
+      // Ventas + muertes/faltantes − sobrantes (migración 208), sin fila propia.
+      const cogs = costoCompraAnimalEnRango(costeo, periodo.egresos.desde, periodo.egresos.hasta);
+      if (cogs !== 0) {
+        acumular(mapaDirectos, 'Costo de compra del animal', idx, n, cogs);
         totales.costos_directos[idx] += cogs;
       }
     }
@@ -554,12 +723,13 @@ export function construirResumenPyG(
   } else if (vista === 'ganado') {
     indicadores.push({ etiqueta: 'Cabezas vendidas', valores: cabezasVendidas.map((c) => Math.round(c)) });
     indicadores.push({
-      etiqueta: 'Precio promedio por kilo',
+      etiqueta: 'Precio promedio por kilo vendido',
       valores: periodos.map((_, i) => seguro(totales.ingresos[i], kilosGanado[i])),
     });
     indicadores.push({
+      // Decisión del dueño (1-dic-2026): ingreso − costo total, por cabeza.
       etiqueta: 'Margen por cabeza vendida',
-      valores: periodos.map((_, i) => seguro(totales.margen_contribucion[i], cabezasVendidas[i])),
+      valores: periodos.map((_, i) => seguro(totales.utilidad_operativa[i], cabezasVendidas[i])),
     });
     if (costeo) {
       indicadores.push({
