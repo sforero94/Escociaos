@@ -271,6 +271,36 @@ export function leerInventarioInicial(
   return { cabezas, costoPorCabeza: costo };
 }
 
+/**
+ * PostgREST responde 404 (PGRST205) cuando la tabla no existe; la consulta de
+ * chat.tsx lo lanza como `source_error:404`. Mismo contrato que
+ * `esTablaInexistente` de useReportesFinancierosData.ts (PGRST205 / 42P01).
+ */
+export function esErrorTablaInexistente(err: unknown): boolean {
+  if (err == null || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
+  if (code === 'PGRST205' || code === '42P01') return true;
+  const message = (err as { message?: unknown }).message;
+  return typeof message === 'string' && /^source_error:404$/.test(message);
+}
+
+/**
+ * Lee los movimientos de inventario de ganado (migración 208). Solo una tabla
+ * inexistente cae al costeo sin aperturas; cualquier otro fallo (5xx, red) se
+ * propaga, para que Esco nunca publique un costo de compra del animal distinto
+ * al de /finanzas/reportes con una advertencia falsa de inventario inicial.
+ */
+export async function leerMovimientosInventarioGanado(
+  consulta: () => Promise<unknown[]>
+): Promise<unknown[]> {
+  try {
+    return await consulta();
+  } catch (err) {
+    if (esErrorTablaInexistente(err)) return [];
+    throw err;
+  }
+}
+
 interface LoteGanado {
   fecha: string;
   cabezas: number;

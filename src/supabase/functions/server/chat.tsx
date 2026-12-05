@@ -56,6 +56,7 @@ import {
   construirPeriodos,
   construirResumenPyG,
   construirResumenFlujoCaja,
+  leerMovimientosInventarioGanado,
   type DatosReportes,
   type GanadoRow,
   type GastoRow,
@@ -3324,12 +3325,13 @@ async function execPygFlujoCaja(args: Record<string, unknown>): Promise<string> 
       // docs/plan_hato_produccion_rework.md.
       supabaseQueryAll('fin_transacciones_ganado', 'select=id,fecha,tipo,cantidad_cabezas,kilos_pagados,valor_total,finca&es_hato=eq.false&order=id'),
       supabaseQuery('fin_parametros', 'select=clave,anio,valor'),
-      // Aperturas por finca, traslados y ajustes (migración 208). Si la tabla
-      // todavía no existe, el costeo cae al modo anterior en vez de romper.
-      (supabaseQuery(
+      // Aperturas por finca, traslados y ajustes (migración 208). Solo una
+      // tabla inexistente cae al modo anterior; un 5xx o un fallo de red se
+      // propaga como error de la herramienta (ESCO-196), igual que el frontend.
+      leerMovimientosInventarioGanado(() => supabaseQuery(
         'fin_inventario_ganado_movimientos',
         'select=id,fecha,tipo,finca,finca_destino,cabezas,costo_cabeza&order=fecha'
-      ) as Promise<unknown[]>).catch(() => [] as unknown[]),
+      )),
     ]);
 
   const mapaCatGastos = new Map(
