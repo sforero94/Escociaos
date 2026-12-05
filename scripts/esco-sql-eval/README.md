@@ -9,7 +9,9 @@ escrita a mano. Es el baseline de Esco 2.0 (PR #464).
 - Lee la base de producción **solo en lectura**, vía Composio (`SUPABASE_RUN_READ_ONLY_QUERY`, cuenta `escocia-os`).
 - Ese rol **no pasa por la RLS ni por la RPC `esco_sql_lectura`**. La seguridad se prueba aparte
   (`src/__tests__/escoSqlMigracion.test.ts` y `po_sonda`). Este eval mide **si las respuestas son correctas**.
-- Un juez LLM (`openai/gpt-6-sol`) califica cada respuesta contra la verdad. Es un juez, no un oráculo: revisa
+- Un juez LLM (`openai/gpt-6-sol`) califica cada respuesta contra la verdad. Desde 2026-12-01 el juez ve también los
+  visuales (tablas, gráficas, tarjetas) que el usuario recibe junto al texto; antes solo veía el texto, y una respuesta
+  que ponía su tabla en un visual salía «incompleta». Los resultados anteriores a esa fecha no son comparables 1:1. Es un juez, no un oráculo: revisa
   a mano una muestra de sus veredictos antes de creerle un porcentaje.
 
 ## P4: límite del ejecutor inyectado
