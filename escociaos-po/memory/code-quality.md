@@ -152,3 +152,6 @@ esta corrida** — filado como hallazgo contra la operacion.
 - Tercera forma de deriva del ledger: migración aplicada cuyo fichero vive SOLO en un PR abierto (#501 → ESCO-195). Comparar schema_migrations (nombres sin prefijo también) contra ls de main y barrer origin/*. [corrida: 2026-12-03-jueves]
 - fincaCanonica duplicado (costoVentaGanado.ts:109 y reportes-financieros.ts:236), sin test que compare; todos los valores vivos mapean (12-03). No filado. Filado ESCO-196 (catch que traga errores de fin_inventario_ganado_movimientos en chat.tsx). [corrida: 2026-12-03-jueves]
 - database.ts (2026-11-08) sin fin_inventario_ganado_movimientos (208) ni produccion_etapas_lote (196). [corrida: 2026-12-03-jueves]
+- Patrón para lógica Deno no testeada: mover la decisión a un export puro de un módulo que Vitest ya importa (p. ej. `reportes-financieros.ts`) y poner una guarda estática sobre las dos copias de `chat.tsx`. [corrida: 2026-12-04-viernes]
+- `supabaseQueryPage` (chat.tsx) solo pone `source_error:<status>` en el mensaje (código solo para 42703, 42501, PGRST002): la única señal de tabla inexistente del lado de Esco es el 404. [corrida: 2026-12-04-viernes]
+- Línea base `cb2eb40` + ESCO-196: lint 0 errores / 881 warnings, tsc limpio, vitest 458 ficheros / 9.318 pruebas. [corrida: 2026-12-04-viernes]
