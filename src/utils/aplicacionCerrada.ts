@@ -9,10 +9,6 @@
 export const MENSAJE_APLICACION_CERRADA =
   'Esta aplicación está cerrada y no se puede editar. Si hay un error, pídele a Santiago que lo corrija.';
 
-/** Mismo texto que el RAISE de la migración 205. */
-export const MENSAJE_APLICACION_CERRADA_BORRAR =
-  'Esta aplicación está cerrada y no se puede borrar. Si hay un error, pídele a Santiago que lo corrija.';
-
 export function aplicacionEsEditable(estado: string | null | undefined): boolean {
   return estado !== 'Cerrada';
 }
