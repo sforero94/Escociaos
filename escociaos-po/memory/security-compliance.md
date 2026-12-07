@@ -451,3 +451,9 @@ usuario, y por eso tiene usuario propio a proposito** — es lo que hace que sus
 - Migrations 200 and 201 on main but NOT applied; the 201 DB guard for closed aplicaciones does not exist yet (ESCO-188). Re-check each run. [corrida: 2026-11-30-lunes]
 - Navigation: the timestamp of `globalgap_correcciones`/`hato_correcciones` is NOT `creado_en` (42703) — look up the column first. [corrida: 2026-11-30-lunes]
 - Accepted: `respaldos.backup_20260908_martha_dup` and `backup_20260909_cuca_cuna_fechas` have RLS off but 0 browser grants in an unexposed schema. Not a finding. [corrida: 2026-11-30-lunes]
+
+## Corrida 2026-12-07-lunes
+- sin_hallazgos. Baselines: 120/120 RLS, 331 policies, 17 SECURITY DEFINER (0 unpinned). Security advisors 78 lints / 4 categories; rls_enabled_no_policy 69 (+backup_200×2, +backup_206). Roster 6G+4A, 0 inactive; auth.users 10, last created 2026-08-30. Write always-true 0 (14th run). npm audit same 9 packages. 0 secrets in 16 commits since 11-30. Storage 8 buckets / 0 public / 28 policies. [corrida: 2026-12-07-lunes]
+- Accepted: fin_inventario_ganado_movimientos (208) = 15th fin_* table, 4 policies (SELECT es_usuario_gerencia()), anon none. Accepted: fn_bloquear_edicion/borrado_aplicacion_cerrada (201/206) INVOKER, pinned, EXECUTE postgres+service_role (md5 011b6622 / bf29a0b2). Re-sweep only if md5 changes. [corrida: 2026-12-07-lunes]
+- Navigation: usuarios has no updated_at (42703); usuarios.rol is enum rol_usuario (cast rol::text before UNION); auth.users updated_at moves on sign-in, does not prove a role change. [corrida: 2026-12-07-lunes]
+- 9 respaldos tables have RLS off (063, 090×2, 065, esco110, drench_jornales_20260914, 20260908_martha_dup, 20260909_cuca_cuna_fechas, …): 0 browser grants, anon/authenticated without USAGE on schema respaldos. Accepted, not a finding. [corrida: 2026-12-07-lunes]

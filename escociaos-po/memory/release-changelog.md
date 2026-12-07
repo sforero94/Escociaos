@@ -666,3 +666,11 @@ mensual sigue siendo la unica legible.**
 - Baseline: HEAD b744fab · make-server v306 ezbr `2209985b…` = drift-state 15fa4a3 · esco-consultas v23 ezbr `e717518a…` · migrations applied up to 203 (200, 201 on main, unapplied) · Vercel prod = HEAD · open PRs #494 (draft, ESCO-187), #324. 12 PRs merged in the window, all in production. [corrida: 2026-11-30-lunes]
 - Navigation: per-route edge traffic is in `source='function_edge_logs'` (event_message `METHOD | status | url`); `edge_logs` request.path does not show `/functions/` paths. Use it to see whether the Telegram webhook receives calls. Telegram traffic is sparse (pesaje days, e.g. 11-17 and 11-28), so 0 calls over a weekend is normal. [corrida: 2026-11-30-lunes]
 - Closed this run: ESCO-181, 184, 185, 190 (Arreglado). Follow-ups: ESCO-182 closes after one webhook 200 on v306; ESCO-186 and ESCO-188 close after migrations 200 and 201; ESCO-189 waits on whether GALLEGA #148 is on the paper planilla. P6 Esco SQL campaign ends ~2026-12-01: look for an acceptance/rollback commit next Monday (first Monday of December, also the cadence signal). [corrida: 2026-11-30-lunes]
+
+## Corrida 2026-12-07-lunes
+- Baseline: HEAD 42ee7d7 · make-server v307 (2026-12-02T18:38:38Z) ezbr ed06d428… = drift-state b7fc1e0 · esco-consultas v24 (2026-12-03T15:22:17Z) ezbr ae3bfa15… = drift-state b7fc1e0 · migrations applied up to 208; 205/206 live without file on main (ESCO-195, crosses 7 d on 12-07 17:35Z / 23:39Z) · Vercel prod = HEAD · open PRs #501 #502 #507 #508 + drafts #494 #504 #506 #324. Nothing waits for a deploy. [corrida: 2026-12-07-lunes]
+- ESCO-182 closed: 21/21 webhook POST = 200 on 2026-12-06 14:27–14:31Z (v307). [corrida: 2026-12-07-lunes]
+- Navigation: GitHub deployments API (repos/.../deployments?environment=Production + /statuses) proves the Vercel prod SHA without Composio. `esco_sql_turnos` does not exist. [corrida: 2026-12-07-lunes]
+- 208 runs with only 4 apertura rows (12-02 17:54Z); check Thursday for the first traslado/muerte/faltante row. [corrida: 2026-12-07-lunes]
+- Cadence Nov 2026: 37.6 commits/week (161), 34 merges, fix share 53.7% (29 fix/25 feat) vs Oct 83.6%, Sep 75.3%. Next monthly signal: Monday 2027-01-04. [corrida: 2026-12-07-lunes]
+- P6 Esco SQL: no acceptance/rollback record by 12-07; filed as FDS decision. [corrida: 2026-12-07-lunes]

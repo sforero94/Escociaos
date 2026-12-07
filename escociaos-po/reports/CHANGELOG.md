@@ -23,6 +23,28 @@ per run is needed. **Do not invent a fourth outlet.**
 
 ---
 
+## 2026-12-07 — corrida lunes (window 2026-11-30 → 2026-12-07)
+
+### Finanzas
+- Reportes has a new «Unidades» tab (Aguacate, Ganado, Hato, Global): cost and income per kilo and per head, a per-figure detail that sums back to the P&G, a glossary, and an inventory-at-cutoff card. Ganado labels changed: «Costo de compra del animal», «Costo de engorde», «Precio promedio por kilo vendido»; «Margen por cabeza vendida» is now operating profit per head. (598e5b6, #503)
+- Cattle cost of sales is now FIFO (PEPS) per finca instead of a moving weighted average; deaths and shortfalls enter «Costo de compra del animal». The inventory card shows a monthly reconciliation per finca against the physical count and lets Gerencia record pending movements. (b7fc1e0, #505; migration 208 applied 2026-12-02 with 4 aperturas, 529 heads)
+- The missing 2026 santimp purchase from Papá (2026-04-06, 12 novillos, $44.755.200) is now in Finanzas on both sides. (7bdec53, #503; migration 207 applied 2026-12-02)
+
+### Esco
+- Esco's P&G answers (web and Telegram) use the same PEPS rules and Ganado labels as the screen. (b7fc1e0; make-server v307, esco-consultas v24)
+
+### Interno
+- Ledger entries for migrations 200, 207 and 208 in CLAUDE.md. (6907e09 #500, cfd752a, afcd985)
+- Drift-state files and PO run reports.
+
+### Caution zones
+- Edge functions: make-server v306 → v307 (2026-12-02 18:38Z, 1 m 54 s after merge) and esco-consultas v23 → v24 (2026-12-03 15:22Z); both ezbr hashes match the drift-state of b7fc1e0.
+- Migrations applied this window: 200, 201 (2026-11-30), 205 and 206 (2026-11-30, files NOT on main — PR #507, ESCO-195), 207, 208 (2026-12-02).
+- Vercel production = 42ee7d7 = `main` HEAD.
+
+### Requiere despliegue manual
+- None now. PR #508 (make-server) and PR #502 (esco-consultas + make-server) need a deploy after merge.
+
 ## 2026-11-30 — corrida lunes (window 2026-11-23 → 2026-11-30)
 
 ### Hato Lechero

@@ -906,3 +906,12 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - Accepted: `conservarDatosGuardados` (#497) fills only normalized columns; raw keeps the empty OCR cell by design, and the commit trusts echoed normalized rows. Do not file. [corrida: 2026-11-30-lunes]
 - Navigation: `query_logs` timed out twice on a full past-day window with OR on `event_message LIKE`; ClickHouse re2 rejects `\\?`. Use `substring(event_message,1,N)` and narrower windows. make-server deploys are visible in `scripts/deploy-drift-state/make-server-1ccce916.json`. [corrida: 2026-11-30-lunes]
 - BUG_REPORT.md unchanged: 1/2/4/5/7 fixed, 6 not reproducible, 3b open (Santiago's decision). [corrida: 2026-11-30-lunes]
+
+## Corrida 2026-12-07-lunes
+- Baseline main@42ee7d77 GREEN: vitest 457 files / 9.311 tests, tsc 0, lint 0 errors / 881 warnings (874 before; +7 from b7fc1e00/598e5b61). [corrida: 2026-12-07-lunes]
+- ESCO-182 closure proof: 2026-12-06 14:26–14:31Z, 21/21 webhook 200, no 'update falló' line. Closed. [corrida: 2026-12-07-lunes]
+- Filed (P3 VIERNES): conciliacionGanado.ts pendientesDeConciliar keys 'registered' on gan_grupo_id only, but the 208 unique index is (grupo, finca, finca_destino); a multi-finca traslado hides its other pairs after the first registration. Latent (0 cross-finca traslados after 08-17). [corrida: 2026-12-07-lunes]
+- Not filed (design/rule): a redistribution ajuste inside one finca (+n/−n between potreros) would show as sobrante + faltante; registering both gives non-zero COGS. Today all 3 post-anchor ajustes are single-row. Raise only if one appears. [corrida: 2026-12-07-lunes]
+- Navigation: hato_capturas_foto and hato_alertas_respuesta_trazas use creado_en; hato_alertas_tick_runs uses ejecutado_at. In query_logs, function_edge_logs is a `source`, filter with positionCaseInsensitive(event_message,'telegram/webhook'). [corrida: 2026-12-07-lunes]
+- auth/v1/token 400 (grant_type=password|refresh_token) from browsers = login failure, benign. [corrida: 2026-12-07-lunes]
+- fin_inventario_ganado_movimientos is read without fetchAll (useReportesFinancierosData): harmless at 4 rows; needs fetchAll before ~1.000 rows. [corrida: 2026-12-07-lunes]
