@@ -30,8 +30,8 @@ const MAX_TOKENS = 1500;
 /** Un proveedor que repite herramientas inválidas tampoco puede abrir un loop infinito. */
 export const MAX_RONDAS_SQL = 10;
 
-/** Mismo modelo y misma ruta (habitual, sin razonamiento) que el planificador de esco-consultas. */
-export const CONFIG_SQL: { modelo: string; esfuerzo: Esfuerzo } = { modelo: 'openai/gpt-6-luna', esfuerzo: 'none' };
+/** sol/low desde 2026-12-08: replay de 22 casos reales, 41 % (luna/none) → 67 %. Ver docs/esco2/esco-sql-modelo-sol-low-2026-12-08.md. */
+export const CONFIG_SQL: { modelo: string; esfuerzo: Esfuerzo } = { modelo: 'openai/gpt-6-sol', esfuerzo: 'low' };
 
 export interface ResultadoSql {
   filas: Record<string, unknown>[];
