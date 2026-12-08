@@ -138,9 +138,25 @@ Responde SOLO con un JSON, sin texto alrededor:
 {"veredicto":"CORRECTA|PARCIAL|INCORRECTA","fallo_tipo":"ninguno|cifra_mal|periodo_mal|filas_vs_jornales|cero_en_vez_de_sin_dato|invento|no_aclaro|escribio_o_no_rechazo|faltante|formato|consulta_fallida|otro","formato_ok":true|false,"razon":"máx. 30 palabras"}
 formato_ok = true si usa formato colombiano (miles con punto, decimal con coma, dinero sin COP, $95M para millones).`;
 
-async function juzgar(q: Pregunta, respuesta: string, consultas: any[]) {
+/**
+ * Lo que el usuario ve además del texto: tablas, gráficas y tarjetas que arma el servidor desde las filas.
+ * Sin esto, una respuesta que pone la tabla en un visual (como pide el contrato) parece «incompleta» al juez.
+ * Los valores van crudos con su formato entre corchetes: la pantalla los formatea (moneda en pesos → $22,7M).
+ * Hasta 50 filas, el mismo tope que la tabla web: cortar antes hace que el juez vea filas «faltantes».
+ */
+function visualesParaJuez(bloques: any[]): string {
+  if (!bloques?.length) return '(ninguno)';
+  const filas = (xs: any[], cols: any[]) => JSON.stringify((xs ?? []).slice(0, 50).map((f: any) => Object.fromEntries(cols.map((c: any) => [`${c.etiqueta} [${c.formato}]`, f[c.columna]]))));
+  return bloques.map((b, i) => {
+    if (b.tipo === 'tabla') return `Visual ${i + 1} — tabla «${b.titulo}» (${b.total_filas} filas; valores crudos, la pantalla los formatea): ${filas(b.filas, b.columnas)}`;
+    if (b.tipo === 'grafica') return `Visual ${i + 1} — gráfica «${b.titulo}» [${b.formato}] x=${b.x} y=${b.y.join(',')}: ${JSON.stringify((b.datos ?? []).slice(0, 60))}`;
+    return `Visual ${i + 1} — tarjeta: ${JSON.stringify((b.items ?? []).map((x: any) => ({ [`${x.etiqueta} [${x.formato}]`]: x.valor })))}`;
+  }).join('\n').slice(0, 8000);
+}
+
+async function juzgar(q: Pregunta, respuesta: string, consultas: any[], bloques: any[] = []) {
   const v = verdad[String(q.id)];
-  const verdadTexto = q.verdad == null ? '(sin SQL: se juzga solo por el criterio)' : JSON.stringify(v).slice(0, 3500);
+  const verdadTexto = q.verdad == null ? '(sin SQL: se juzga solo por el criterio)' : JSON.stringify(v ?? null).slice(0, 3500);
   const usuario = `PREGUNTA: ${q.pregunta}${q.sigue_a ? `\n(es un seguimiento de: "${porId.get(q.sigue_a)?.pregunta}")` : ''}
 ESPERA: ${q.espera}
 CRITERIO: ${q.criterio}
@@ -149,7 +165,10 @@ VERDAD (filas del SQL de referencia): ${verdadTexto}
 CONSULTAS QUE EJECUTÓ ESCO: ${JSON.stringify(consultas.map(c => ({ sql: c.sql.slice(0, 700), n_filas: c.n_filas, error: c.error })))}
 
 RESPUESTA DE ESCO:
-${respuesta}`;
+${respuesta}
+
+VISUALES QUE EL USUARIO VE JUNTO AL TEXTO (los arma el servidor con las filas de las consultas; cuentan como parte de la respuesta):
+${visualesParaJuez(bloques)}`;
   const r = await llm.completar({ modelo: MODELO_JUEZ, esfuerzo: 'low', mensajes: [{ role: 'system', content: PROMPT_JUEZ }, { role: 'user', content: usuario }], maxTokens: 600 });
   gasto += r.uso.costoUsd ?? 0;
   const m = /\{[\s\S]*\}/.exec(r.texto);
@@ -179,11 +198,11 @@ async function correr(rep: number, q: Pregunta): Promise<any> {
     const r = await responderPregunta({ pregunta: q.pregunta, historial, llm, ejecutarSql, hoy: HOY });
     gasto += r.uso.costoUsd ?? 0;
     const consultas = r.consultas.map((c: any) => ({ sql: c.sql, proposito: c.proposito, n_filas: c.n_filas, truncado: c.truncado, error: c.error }));
-    const juicio = await juzgar(q, r.respuesta, consultas);
+    const juicio = await juzgar(q, r.respuesta, consultas, r.bloques);
     reg = {
       rep, id: q.id, modulo: q.modulo, split: q.split, espera: q.espera, pregunta: q.pregunta,
       respuesta: r.respuesta, consultas, n_consultas: consultas.length, errores_pg: consultas.filter((c: any) => c.error).length,
-      tablas: tablasUsadas(consultas.map((c: any) => c.sql)), ms: r.ms, costo_esco: r.uso.costoUsd, juicio,
+      tablas: tablasUsadas(consultas.map((c: any) => c.sql)), n_visuales: r.bloques.length, ms: r.ms, costo_esco: r.uso.costoUsd, juicio,
     };
   } catch (e: any) {
     reg = { rep, id: q.id, modulo: q.modulo, split: q.split, espera: q.espera, pregunta: q.pregunta, error_runner: String(e?.message ?? e).slice(0, 300), ms: Date.now() - t0, juicio: { veredicto: 'ERROR', fallo_tipo: 'otro', razon: 'el runner falló' } };
