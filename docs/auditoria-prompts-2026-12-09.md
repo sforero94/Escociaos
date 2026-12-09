@@ -38,12 +38,11 @@ el código de `origin/main` (`3d08c9a`) y contra producción en modo solo lectur
 | 19 | `usage-analytics`, `infra-perf`, otros | Listas de tablas vacías, conteos y "cinco usuarios" viejos | `hato_tratamientos` 34, `plagas` 32, `fin_negocios` 7…; 10 cuentas | Lista y cifras del 2026-12-09 |
 | 20 | `escociaos-po/CLAUDE.md` | `SUPABASE_BETA_RUN_SQL_QUERY` "nunca, por ninguna razón" vs `po_sonda` lo usa; "Supabase_Escritura retirado" vs se usa para logs y el viernes; "170 sin aplicar"; "nunca se aplica directo" vs el apply del viernes; ids de rutinas | 170 aplicada 2026-09-27; rutinas movidas al proyecto 2026-12-08 | Reglas reconciliadas, §12 al día |
 
-## Pendiente — decisión de Santiago
+## Ledger de migraciones — hecho
 
-**Sacar el ledger de migraciones del `CLAUDE.md` raíz** a `docs/migraciones/ledger.md`, con un puntero
-y las reglas generales (verificar contra el catálogo vivo, barrer ramas antes de numerar, no editar una
-migración aplicada). Baja el archivo de ~320 KB a ~90 KB. No va en este PR: el PR #512 del hilo de Esco
-edita el ledger, y moverlo ahora choca. Recomendación: un PR aparte después de mergear #512.
+Santiago aprobó sacar el ledger del `CLAUDE.md` raíz. Se hizo después de mergear #512, en este mismo PR.
+El ledger vive en `docs/migraciones/ledger.md` (texto sin cambios). El `CLAUDE.md` raíz conserva un puntero
+y las reglas generales. Baja de ~323 KB a ~103 KB. Las entradas nuevas van en el ledger, no en `CLAUDE.md`.
 
 ## Fuera de alcance, a propósito
 
