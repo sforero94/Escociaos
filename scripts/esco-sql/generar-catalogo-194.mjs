@@ -1,4 +1,4 @@
-// Solo antes de aplicar la 194. Después de aplicarla el archivo queda inmutable.
+// Histórico: generó la 194 antes de aplicarla. Usa generar-catalogo.mjs para el catálogo vigente.
 import { readFileSync, writeFileSync } from 'node:fs';
 const catalogo = JSON.parse(readFileSync(new URL('../../src/utils/escoSql/catalogoConsulta.json', import.meta.url), 'utf8'));
 const ruta = new URL('../../src/sql/migrations/194_esco_sql_ejecutor_compartido.sql', import.meta.url);

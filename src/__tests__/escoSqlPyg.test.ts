@@ -246,3 +246,53 @@ describe('ESCO-180 — ejecutor con el JWT del usuario', () => {
     expect(r.totales.gastos_indirectos).toEqual(esperado.totales.gastos_indirectos);
   });
 });
+
+// PRD gap 90 % (2026-12-09): consultar_pyg costeaba el ganado sin las aperturas por finca de la
+// migración 208 ni la finca de cada transacción. El costo de compra del animal no coincidía con
+// /finanzas/reportes y Esco avisaba «no hay inventario inicial» con el inventario ya cargado.
+describe('consultar_pyg usa el costeo PEPS por finca de la pantalla', () => {
+  const ganadoConFinca = [
+    { id: 'c1', fecha: '2025-03-01', tipo: 'compra', cantidad_cabezas: 10, kilos_pagados: 3000, valor_total: 30000000, es_hato: false, finca: 'Escocia' },
+    { id: 'v1', fecha: '2026-05-01', tipo: 'venta', cantidad_cabezas: 15, kilos_pagados: 7000, valor_total: 70000000, es_hato: false, finca: 'Escocia' },
+  ];
+  const inventarioGanado = [
+    { id: 'a1', fecha: '2022-12-31', tipo: 'apertura', finca: 'Escocia', finca_destino: null, cabezas: 20, costo_cabeza: 2000000, gan_movimiento_id: null, gan_grupo_id: null },
+  ];
+  const conInventario: FilasCrudasPyG = { ...CRUDAS, ganado: ganadoConFinca, inventarioGanado };
+
+  it('pasa la finca y los movimientos de inventario al motor', () => {
+    const d = armarDatosPyG(2026, conInventario);
+    expect(d.ganado.every((t) => t.finca === 'Escocia')).toBe(true);
+    expect(d.inventario_ganado).toHaveLength(1);
+    expect(d.inventario_ganado?.[0]).toMatchObject({ tipo: 'apertura', finca: 'Escocia', cabezas: 20, costo_cabeza: 2000000 });
+  });
+
+  it('da el mismo costo directo que el motor de la pantalla con las mismas filas', async () => {
+    const { construirPyG } = await import('../utils/calculosPyG');
+    const { construirPeriodos } = await import('../utils/periodosReporte');
+    const esco = calcularPyG({ vista: 'ganado', anio: 2026, modo: 'trimestres' }, conInventario);
+    const pantalla = construirPyG(armarDatosPyG(2026, conInventario), construirPeriodos(2026, 'trimestres'), { vista: 'ganado', modo: 'trimestres' });
+    expect(esco.totales.costos_directos).toEqual(pantalla.totales.costos_directos);
+    // Sin aperturas, PEPS solo ve 10 cabezas compradas para 15 vendidas: el costo cambia.
+    const sinInventario = calcularPyG({ vista: 'ganado', anio: 2026, modo: 'trimestres' }, { ...conInventario, inventarioGanado: [] });
+    expect(sinInventario.totales.costos_directos).not.toEqual(esco.totales.costos_directos);
+  });
+
+  it('el ejecutor lee fin_inventario_ganado_movimientos y la finca de cada transacción', async () => {
+    const { cliente, llamadas } = clienteSimulado({
+      fin_negocios: CRUDAS.negocios,
+      fin_categorias_gastos: CRUDAS.categoriasGastos,
+      fin_conceptos_gastos: CRUDAS.conceptos,
+      fin_categorias_ingresos: CRUDAS.categoriasIngresos,
+      fin_gastos: CRUDAS.gastos,
+      fin_ingresos: CRUDAS.ingresos,
+      fin_transacciones_ganado: ganadoConFinca,
+      fin_parametros: CRUDAS.parametros,
+      fin_inventario_ganado_movimientos: inventarioGanado,
+    });
+    const r = await ejecutorPygSupabase(cliente)({ vista: 'ganado', anio: 2026, modo: 'trimestres' });
+    expect(llamadas.some((l) => l.tabla === 'fin_inventario_ganado_movimientos')).toBe(true);
+    const esperado = calcularPyG({ vista: 'ganado', anio: 2026, modo: 'trimestres' }, conInventario);
+    expect(r.totales.costos_directos).toEqual(esperado.totales.costos_directos);
+  });
+});

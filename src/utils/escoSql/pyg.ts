@@ -1,8 +1,8 @@
 // Esco SQL — herramienta consultar_pyg (ESCO-180, opción B de Santiago, 2026-11-14).
 //
 // Un P&G NO es ingresos − gastos: la compra de ganado es inventario y solo el costo de las
-// cabezas vendidas (promedio ponderado móvil por cabeza, sobre TODA la historia) entra como
-// costo. Esco SQL respondía «PyG» restando v_esco_gastos de v_esco_ingresos y daba ~4× la
+// cabezas vendidas (PEPS por finca desde 2026-12-02, sobre TODA la historia y con las
+// aperturas de fin_inventario_ganado_movimientos) entra como costo. Esco SQL respondía «PyG» restando v_esco_gastos de v_esco_ingresos y daba ~4× la
 // utilidad real de Ganado.
 //
 // Esta herramienta corre el MISMO motor de la pantalla /finanzas/reportes: `construirPyG`
@@ -19,6 +19,7 @@ import type {
   GastoCrudo,
   IngresoCrudo,
   ModoReporte,
+  MovimientoInventarioGanadoCrudo,
   ReportePyG,
   TransaccionGanadoCruda,
   VistaReporte,
@@ -44,6 +45,12 @@ export interface FilasCrudasPyG {
   /** fin_transacciones_ganado con es_hato = false, historia COMPLETA. */
   ganado: Record<string, unknown>[];
   parametros: Record<string, unknown>[];
+  /**
+   * fin_inventario_ganado_movimientos (migración 208): aperturas por finca, traslados, muertes
+   * y faltantes. Sin estas filas el costeo PEPS por finca no tiene inventario inicial y el costo
+   * de venta del ganado no coincide con /finanzas/reportes. Opcional solo por compatibilidad.
+   */
+  inventarioGanado?: Record<string, unknown>[];
 }
 
 export const VISTAS_PYG: readonly VistaReporte[] = ['global', 'aguacate', 'ganado', 'hato'];
@@ -138,12 +145,25 @@ export function armarDatosPyG(anio: number, c: FilasCrudasPyG): DatosCrudosRepor
         cantidad_cabezas: num(t.cantidad_cabezas),
         kilos_pagados: numONull(t.kilos_pagados),
         valor_total: num(t.valor_total),
+        // El costeo PEPS agrupa por finca (fincaCanonica): sin ella todo cae en una sola finca.
+        finca: textoONull(t.finca),
       })),
     parametros: c.parametros.map((p) => ({
       clave: String(p.clave),
       anio: p.anio == null ? null : Number(p.anio),
       negocio_id: textoONull(p.negocio_id),
       valor: num(p.valor),
+    })),
+    inventario_ganado: (c.inventarioGanado ?? []).map((m): MovimientoInventarioGanadoCrudo => ({
+      id: String(m.id),
+      fecha: String(m.fecha),
+      tipo: m.tipo as MovimientoInventarioGanadoCrudo['tipo'],
+      finca: String(m.finca),
+      finca_destino: textoONull(m.finca_destino),
+      cabezas: num(m.cabezas),
+      costo_cabeza: numONull(m.costo_cabeza),
+      gan_movimiento_id: textoONull(m.gan_movimiento_id),
+      gan_grupo_id: textoONull(m.gan_grupo_id),
     })),
     truncado: false,
   };

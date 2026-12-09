@@ -207,18 +207,20 @@ async function leerTodo(
 /** Mismas tablas, columnas y filtros que la pantalla (`useReportesFinancierosData.ts`). */
 export function ejecutorPygSupabase(cliente: ClienteTablas): (args: ArgumentosPyG) => Promise<ReportePyG> {
   return async (args) => {
-    const [negocios, categoriasGastos, conceptos, categoriasIngresos, gastos, ingresos, ganado, parametros] = await Promise.all([
+    const [negocios, categoriasGastos, conceptos, categoriasIngresos, gastos, ingresos, ganado, parametros, inventarioGanado] = await Promise.all([
       leerTodo(cliente, 'fin_negocios', 'id,nombre'),
       leerTodo(cliente, 'fin_categorias_gastos', 'id,nombre,tipo_costo'),
       leerTodo(cliente, 'fin_conceptos_gastos', 'id,nombre,tipo_costo'),
       leerTodo(cliente, 'fin_categorias_ingresos', 'id,nombre'),
       leerTodo(cliente, 'fin_gastos', 'id,fecha,negocio_id,valor,estado,categoria_id,concepto_id', (q) => q.gte('fecha', `${args.anio - 1}-01-01`).lte('fecha', `${args.anio}-12-31`)),
       leerTodo(cliente, 'fin_ingresos', 'id,fecha,negocio_id,valor,categoria_id,cosecha,cantidad'),
-      // Historia COMPLETA y sin el hato: el costo promedio móvil depende de la serie entera.
-      leerTodo(cliente, 'fin_transacciones_ganado', 'id,fecha,tipo,cantidad_cabezas,kilos_pagados,valor_total,es_hato', (q) => q.eq('es_hato', false)),
+      // Historia COMPLETA y sin el hato: el costeo PEPS por finca depende de la serie entera.
+      leerTodo(cliente, 'fin_transacciones_ganado', 'id,fecha,tipo,cantidad_cabezas,kilos_pagados,valor_total,es_hato,finca', (q) => q.eq('es_hato', false)),
       leerTodo(cliente, 'fin_parametros', 'id,clave,anio,negocio_id,valor'),
+      // Migración 208: aperturas por finca, traslados, muertes y faltantes. Las mismas columnas que la pantalla.
+      leerTodo(cliente, 'fin_inventario_ganado_movimientos', 'id,fecha,tipo,finca,finca_destino,cabezas,costo_cabeza,gan_movimiento_id,gan_grupo_id'),
     ]);
-    const crudas: FilasCrudasPyG = { negocios, categoriasGastos, conceptos, categoriasIngresos, gastos, ingresos, ganado, parametros };
+    const crudas: FilasCrudasPyG = { negocios, categoriasGastos, conceptos, categoriasIngresos, gastos, ingresos, ganado, parametros, inventarioGanado };
     return calcularPyG(args, crudas);
   };
 }
