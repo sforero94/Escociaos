@@ -23,7 +23,7 @@ re-sync.
 | **Repo** | `https://github.com/sforero94/Escociaos` (public) — branch `main` |
 | **Stack** | React 18 + TypeScript (strict) + Vite, Radix UI, Tailwind 4.3 (compiles on every build via `@tailwindcss/vite`), Supabase Postgres 17, Vercel |
 | **Supabase project** | `Escocia OS` — ref `ywhtjwawnkeqlwxbvgup`, region us-east-1. **This is production. There is no staging.** |
-| **Users** | ~5 real users (`usuarios` table). Roles: Gerencia, Administrador, Verificador, Monitor. Field capture also arrives via a Telegram bot. |
+| **Users** | 10 accounts in `usuarios`, all active (2026-12-09). Roles: Gerencia, Administrador, Verificador, Monitor. Field capture also arrives via a Telegram bot. |
 | **Findings DB** | Notion → *Escocia OS — Mantenimiento* → `https://app.notion.com/p/c52d9258fed7466d8e700fa92980d3df` (data source `collection://b22d2385-a812-4d4a-8094-cefa9d080f60`). Properties added 2026-08-21: `Clase`, `Resolucion`, `Motivo cierre` (§5). **`Estado` stays three-valued** — Notion's API cannot add an option to a `status` property, so a consciously-not-fixing decision is `Estado = Done` + `Resolucion = Aceptado (no se arregla)`, never a fourth Estado |
 | **Owner** | Santiago Forero (Gerencia). Timezone America/New_York; the farm operates on Colombia time (UTC-5). |
 
@@ -485,8 +485,8 @@ never by convenience.
   never execute it. This is not a matter of which connector happens to be
   enabled: even with a write path available, Phases 0–3 do not write. A sweep
   that mutates the thing it is measuring is not a sweep.
-- **Never call `SUPABASE_BETA_RUN_SQL_QUERY` via Composio, for any reason, in
-  any phase.** It is Composio's generic Supabase executor — arbitrary DML/DDL,
+- **Never call `SUPABASE_BETA_RUN_SQL_QUERY` via Composio in any phase, except
+  for the exact `po_sonda` form below.** It is Composio's generic Supabase executor — arbitrary DML/DDL,
   no read-only enforcement — reachable through the exact same `Composio`
   connector and the same `always_allow`ed `COMPOSIO_MULTI_EXECUTE_TOOL` as the
   safe read tool. Nothing at the Routine's connector-permission layer can tell
@@ -500,7 +500,8 @@ never by convenience.
   and this reversed the 2026-09-14 call.** The write path is now
   `tool_slug: SUPABASE_APPLY_A_MIGRATION` on `account: supabase_bitis-coward`,
   which takes `ref`, `query`, `name` and `rollback`. The dedicated
-  `Supabase_Escritura` connector is retired from this operation.
+  `Supabase_Escritura` connector stays in use for two things only: `query_logs`
+  (the log lane) and Friday's one `apply_migration` when the preflight resolves it.
   *(Amended 2026-10-26: for Friday's one `ddl_aditivo` apply, `apply_migration`
   on `Supabase_Escritura` comes first when the preflight resolves it, and this
   Composio slug is the fallback — see the 2026-10-26 record below. §12's
@@ -557,9 +558,8 @@ never by convenience.
   true)` and `set local role authenticated`, query `insert into … returning *`.
   An error comes back as data (`error`, `sqlstate`, `paso_fallido`), not as a
   failed call. It refuses what a rollback cannot undo (`pg_terminate_backend`,
-  advisory locks, `setval`, `vault`, `COPY`…). Until 170 is applied the function
-  does not exist: the call fails, and that is a NO CORRIÓ, not a reason to use
-  freehand SQL.
+  advisory locks, `setval`, `vault`, `COPY`…). Migration 170 has been applied since 2026-09-27. If the call fails, that is a
+  NO CORRIÓ, not a reason to use freehand SQL.
 - **The repo hook `.claude/hooks/supabase-guard.py` enforces this per
   `tool_slug`.** No prompt for: Supabase reads, the `po_sonda` form above, the
   Notion slugs of this operation (inserts only into the Mantenimiento database),
@@ -691,7 +691,9 @@ from that one idea:
   say so plainly and stop. "You told me to" does not make an unsafe write safe.
 
 - Never modify an existing migration file. New migrations take the next
-  sequential number and ship as a PR, never applied directly.
+  sequential number and ship as a PR. The only unattended apply is Friday's one
+  `ddl_aditivo` (above); everything else is applied by Santiago or in his
+  presence.
 - Row counts from `SUPABASE_LIST_TABLES` (via Composio) are RLS-filtered and can
   lie. Confirm with an explicit `count(*)` via `SUPABASE_RUN_READ_ONLY_QUERY`
   before flagging "table is empty".
@@ -764,8 +766,8 @@ from that one idea:
   The deploy needs `SUPABASE_ACCESS_TOKEN` (or the environment's network
   credential for `api.supabase.com`). A session without it reports «deploy
   pendiente: sin credencial» and does not look for a way around it.
-- Respect the nested `CLAUDE.md` files under `src/components/hato/` and
-  `src/components/finanzas/` when touching those modules.
+- Respect the nested `CLAUDE.md` files (hato, inventory, aplicaciones, finanzas,
+  informesVisita, under `src/components/`) when touching those modules.
 
 **Secrets**
 - Never write a token, key, or connection string into Notion, a report, a commit,
@@ -924,10 +926,11 @@ honestly is what makes the loud weeks credible.
 
 | | |
 |---|---|
-| Cloud Routine — Monday | `trig_01QusLNQd3snSbrn9UwBuqmQ` · `0 12 * * 1` UTC · **salud**, reads `runbooks/run-lunes.md` |
-| Cloud Routine — Thursday | `trig_01BnbYqstYhc1SjTfyrizYUB` · `0 12 * * 4` UTC · **features y sonda P0**, reads `runbooks/run-jueves.md` |
-| Cloud Routine — Friday | `trig_01AbCfQPNmRh7Jq8fX8yktSe` · `0 12 * * 5` UTC · **ejecuta**, reads `runbooks/run-viernes.md` (created 2026-08-21, first fire 2026-08-28) |
-| Cloud Routine — Saturday | `trig_01G7S43qgN2uiCKDEp1LZfKg` · `0 13 * * 6` UTC · **reporte de decisiones**, reads `runbooks/run-sabado.md` (created 2026-10-27, first fire 2026-10-31). Composio connector plus the official Notion connector (2026-10-29). Santiago replies from a new cloud session that follows `runbooks/respuesta-sabado.md` |
+| Routines location | **Since 2026-12-08 the four routines live in the Escocia OS project** (Opus 5.5, `CRON_TZ=America/New_York`). Santiago paused the account originals; he did not delete them. The project copies have **no per-tool permission override**, so Friday has no `apply_migration` always-allow: a denial in NO CORRIÓ means that. Only Santiago can enable a routine or set its model |
+| Cloud Routine — Monday | `trig_01PWA3zuXx96zxDrKq27mKbV` (project routine since 2026-12-08; the account original `trig_01QusLNQd3snSbrn9UwBuqmQ` is paused) · `0 12 * * 1` UTC · **salud**, reads `runbooks/run-lunes.md` |
+| Cloud Routine — Thursday | `trig_01Gm5p4wgPbUiUrcTf2KRYDE` (project routine since 2026-12-08; the account original `trig_01BnbYqstYhc1SjTfyrizYUB` is paused) · `0 12 * * 4` UTC · **features y sonda P0**, reads `runbooks/run-jueves.md` |
+| Cloud Routine — Friday | `trig_01Gq4p5zc8tVTpL2RBTNRt5u` (project routine since 2026-12-08; the account original `trig_01AbCfQPNmRh7Jq8fX8yktSe` is paused) · `0 12 * * 5` UTC · **ejecuta**, reads `runbooks/run-viernes.md` (created 2026-08-21, first fire 2026-08-28) |
+| Cloud Routine — Saturday | `trig_01VYTQhxYCZTTvCqVwMJLfJT` (project routine since 2026-12-08; the account original `trig_01G7S43qgN2uiCKDEp1LZfKg` is paused) · `0 13 * * 6` UTC · **reporte de decisiones**, reads `runbooks/run-sabado.md` (created 2026-10-27, first fire 2026-10-31). Composio connector plus the official Notion connector (2026-10-29). Santiago replies from a new cloud session that follows `runbooks/respuesta-sabado.md` |
 | Routine prompts | Rewritten for the weekly cycle on 2026-10-27. Monday, Thursday and Friday kept their crons and `mcp_connections` untouched: only the bootstrapper text changed |
 | Notifications | Routine push + email, one per run |
 | Runtime decision | Cloud Routines (2026-07-31): always fire, MCPs authenticated account-level, clean clone of `main` by construction — never sees Santiago's local worktrees/WIP |

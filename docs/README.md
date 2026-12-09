@@ -6,6 +6,7 @@ Esta carpeta contiene documentación vigente para operar, mantener y extender el
 
 - [Esco: integración de fidelidad](esco/faithfulness/INTEGRATION.md) — primer alcance independiente, pruebas y dependencias pendientes; [avance](esco/faithfulness/PROGRESS.md).
 
+- [`migraciones/ledger.md`](./migraciones/ledger.md) — ledger de migraciones (una entrada por migración: cuándo se aplicó, guardas, qué cambió). Salió del `CLAUDE.md` raíz el 2026-12-09. Las entradas nuevas van aquí.
 - [`supabase_tablas.md`](./supabase_tablas.md) — referencia del esquema de base de datos. Debe validarse contra las migraciones antes de modificar datos o RLS.
 - [`README_CARGA_CSV.md`](./README_CARGA_CSV.md) — importación masiva de monitoreos.
 - [`GUIA_CONFIGURACION_LOTES_SUBLOTES.md`](./GUIA_CONFIGURACION_LOTES_SUBLOTES.md) — gestión de lotes y sublotes.

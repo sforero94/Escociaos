@@ -160,7 +160,7 @@ Only for an eligible `ddl_aditivo` ficha (`Ruta = VIERNES`):
    independent adversarial review, defaulting to "unsafe", gets the SQL, the
    live schema and the rehearsal result.
 4. **Numbering**: `max()` over `src/sql/migrations/` **and** the ledger, and
-   sweep the open branches (root CLAUDE.md, migration 144).
+   sweep the open branches (`docs/migraciones/ledger.md`, migration 144).
 5. **Open the PR** with the migration file (full write mode only: the file must
    be in a PR before anything runs — the go rule, constitution §6). Write in the
    Notion finding the apply payload: tool, `ref`, `name`, `rollback`, the

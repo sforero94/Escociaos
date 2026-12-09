@@ -27,7 +27,8 @@ outputs to `/build` not `dist`, and Tailwind now compiles during the build
 - Verify the production alias points at the deployment you think it does.
 
 ### 2. Runtime errors
-- `get_runtime_errors` and `get_runtime_logs` since the last run.
+- Vercel runtime errors and logs since the last run, through Composio `VERCEL_GET_*`
+  (account and ids in `escociaos-po/CLAUDE.md` §6 and `memory/_compartida.md`).
 - Supabase edge-function and API logs: `mcp__Supabase_Escritura__query_logs`
   only (window ~24 h, old `logs`/`edge_logs` shape — see the logs row in
   `escociaos-po/CLAUDE.md` §6). **Never** Composio `SUPABASE_GET_PROJECT_LOGS`:
@@ -37,7 +38,7 @@ outputs to `/build` not `dist`, and Tailwind now compiles during the build
 - Map each to a module and a probable file. Anything that reaches a user as a
   blank screen or failed save is P1 minimum.
 - Errors in the priority modules (Hato, Inventario, Monitoreo, Clima) get
-  investigated first regardless of volume — five users means low counts hide
+  investigated first regardless of volume — ten accounts means low counts hide
   real breakage.
 
 ### 3. Database performance
@@ -45,9 +46,9 @@ outputs to `/build` not `dist`, and Tailwind now compiles during the build
   sequential scans on tables that have grown.
 - `pg_stat_statements` if available: slowest queries by total time and by mean
   time. Map the top offenders to the screens that issue them.
-- The heavy tables are `registros_trabajo` (~2.5k), `monitoreos` (~4.2k),
-  `fin_gastos` (~4.4k), `clima_resumen_diario` (~1.9k), `hato_chequeo_vacas`
-  (~1.5k). These are small — if any query on them is slow, the cause is a missing
+- The heavy tables are `registros_trabajo` (~3.7k), `monitoreos` (~4.4k),
+  `fin_gastos` (~4.7k), `clima_resumen_diario` (~2.0k), `hato_chequeo_vacas`
+  (~1.5k) — counted 2026-12-09; recount with `count(*)`. These are small — if any query on them is slow, the cause is a missing
   index or an N+1 in the client, and it will get worse linearly.
 - Look for client-side N+1: `src/utils/fetch*.ts` aggregating by looping queries
   instead of one join. This is the most likely real performance finding here.
@@ -58,9 +59,11 @@ outputs to `/build` not `dist`, and Tailwind now compiles during the build
   `supabase/functions/make-server-1ccce916/` must be identical. Diff them every
   run. Divergence means production is running code that is not in `src/` — that
   is a P1 and a recurring failure mode this repo documents.
-- The clima cron (migration 030): is it firing on schedule? Compare the newest
-  `clima_lecturas` timestamp to now. Stale beyond 48h is P1 — the weather data
-  the farm plans around silently stops updating.
+- The clima cron (migration 030, rescheduled by 105): is it firing on schedule?
+  Compare the newest `clima_lecturas` timestamp to now, and read the HTTP status in
+  `net._http_response` (`cron.job_run_details` says `succeeded` even on a 503).
+  Stale beyond 3 h should already have raised the station-silence alert
+  (migration 180); stale with no alert is P1.
 - Any `pg_cron` job: last run, last status, failures.
 
 ### 5. Quotas and cost
