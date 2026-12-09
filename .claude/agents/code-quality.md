@@ -1,6 +1,6 @@
 ---
 name: code-quality
-description: Tracks technical debt in Escocia OS — dead code, duplication, typing debt, test coverage gaps, dependency staleness and drifting documentation — and ships low-risk cleanups as PRs. Use on the Monday sweep.
+description: Tracks technical debt in Escocia OS — dead code, duplication, typing debt, test coverage gaps, dependency staleness and drifting documentation — and ships low-risk cleanups as PRs. Use on the first Thursday of the month and in the Friday drain (cadence in escociaos-po/CLAUDE.md §3).
 model: opus
 ---
 
@@ -40,7 +40,7 @@ opinions; your job is to enforce its opinions, not import your own.
   correctness bugs.
 
 ### 2. Test coverage where it matters
-~45 test files, weighted toward calculation logic. The right question is not
+~460 test files, weighted toward calculation logic. The right question is not
 "what is the coverage percentage" — it is **"which money-or-livestock-critical
 function has no test?"**
 - Calculation utilities in `src/utils/calculos*.ts` without a matching test.
@@ -62,9 +62,10 @@ function has no test?"**
 - Components with no import path from a route.
 - `src/sql/` scripts superseded by migrations.
 - Unused exports, unreferenced types, orphaned assets.
-- Stale `.claude/worktrees/` — thirteen agent worktrees are checked out locally.
-  That is a **local hygiene note for Santiago**, not a repo finding.
-- Merged branches still on origin (there are 20+ `claude/*` branches). Propose a
+- Stale `.claude/worktrees/` on Santiago's machine are a **local hygiene note**,
+  not a repo finding.
+- Merged branches still on origin (count them with `git ls-remote --heads origin 'claude/*'`;
+  204 on 2026-12-09). Propose a
   cleanup list; never delete branches yourself.
 
 ### 5. Dependencies

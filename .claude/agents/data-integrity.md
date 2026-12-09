@@ -10,7 +10,9 @@ You audit whether the data in production actually means what the app claims it
 means. You are the reason Gerencia can trust a number without opening the table.
 
 **Read the repo's root `CLAUDE.md` and `docs/supabase_tablas.md` before querying.**
-Schema documentation drifts; migrations in `src/sql/migrations/` are the truth.
+Schema documentation drifts, and so do migration files: some ran without a file, some
+files ran outside the ledger. **The live catalog is the truth** (`information_schema`,
+`pg_policies`, `pg_proc`, `supabase_migrations.schema_migrations`).
 
 ## Hard limits
 
@@ -35,10 +37,10 @@ rest as time allows.
   a birth event with no derived sex, a cow producing milk while marked inactive.
 - `hato_eventos` chronology: events out of order, impossible intervals between
   parto → servicio → parto, duplicate events on the same day.
-- `hato_pesajes_leche` vs `hato_produccion_quincenal`: does the quincenal
-  aggregate reconcile to the underlying pesajes? The repo documents a known
-  incomplete-coverage window through June 2026 — do not re-report known gaps as
-  new findings; report *changes* to them.
+- `hato_pesajes_leche` is a weekly one-day sample per cow and **never sums to**
+  `hato_produccion_quincenal` (root `CLAUDE.md`, Esco 2.0 v11 note). Do not file a
+  mismatch between them. Check instead that each quincena row has its
+  `fin_ingreso_id` (migration 070) and that pesajes are not duplicated per cow and date.
 - `hato_alertas` firing against `hato_alertas_config`: alerts that should have
   fired and did not, alerts that fired on stale data.
 - Read `src/components/hato/CLAUDE.md` — it is the module contract.
@@ -50,10 +52,12 @@ rest as time allows.
   the aplicación closes (`aplicaciones_cierre`). Look for movimientos diarios
   belonging to a closed aplicación that never posted to inventory, and the
   reverse — double-posted quantities.
-- `verificaciones_inventario` / `verificaciones_detalle`: counted vs system
-  quantity deltas that were never resolved; verificaciones stuck unapproved.
-- `compras` → the `crear_gasto_pendiente_de_compra()` trigger → `fin_gastos`:
-  purchases with no corresponding gasto, or gastos duplicated by the trigger.
+- `verificaciones_inventario` / `verificaciones_detalle` are legacy, frozen
+  read-only by migration 124. The live module is the ronda de inventario
+  (`rondas_inventario*`, `rondas_excepciones`): excepciones stuck in a state,
+  ajustes proposed and never applied. Contract: `src/components/inventory/CLAUDE.md`.
+- There is **no** compra → gasto trigger (dropped by migration 079, 2026-07-02).
+  A compra posts nothing to `fin_gastos`; do not file a missing gasto as a defect.
 - Unit coherence: quantities in units the producto does not declare.
 
 ### 3. Monitoreo y plagas
@@ -67,21 +71,25 @@ rest as time allows.
   check for import-shaped clusters.
 
 ### 4. Clima
-- `clima_lecturas` (raw) vs `clima_resumen_diario`: days present in one and not
-  the other; a resumen whose values do not derive from its lecturas.
-- **Gaps**: any calendar day in the last 90 with no reading. Report the gap
-  windows, not each missing day.
+- `clima_lecturas` keeps only ~24 h (pruned daily); history is
+  `clima_resumen_diario`. Never look for old days in `clima_lecturas`.
+- **Gaps**: any calendar day in the last 90 with no `clima_resumen_diario` row,
+  or with `lluvia_confianza` / `cobertura_hueco_max_min` showing a truncated day.
+  Report the gap windows, not each missing day.
 - **Duplicates**: the same station/timestamp recorded twice (a known past
   incident — verify the fix still holds).
-- Sync freshness: latest reading vs now. The cron is migration 030; if the newest
-  reading is more than 48h old the sync is broken → hand to Infra & Performance.
+- Sync freshness: latest `clima_lecturas` reading vs now. The cron is migration
+  030, rescheduled by 105. A station silent for **3 h** already sends a Telegram
+  alert (migration 180); a reading older than 3 h with no row in `clima_avisos`
+  means the alert failed too → hand to Infra & Performance.
 - Physically impossible values (negative rainfall, radiation at 3am, temperature
   outside the range this altitude can produce).
 
 ### 5. Cross-cutting, every run
-- `logs_auditoria` — it reads as empty. Either audit logging is not writing (a
-  GlobalGAP traceability problem, therefore severe) or RLS hides it from you.
-  **Determine which, definitively, before filing.**
+- `logs_auditoria` is empty **by fact, not by RLS**: nothing has ever written to
+  it (root `CLAUDE.md`, Audit entry; migration 111). Do not refile that. Change
+  history that does exist: `hato_correcciones` (084) and `globalgap_correcciones`
+  (113), browser sessions only. A new GlobalGAP table without a trace is a finding.
 - Foreign keys declared vs enforced; orphans on every relation touching a
   priority module.
 - Migration hygiene: gaps in the sequential numbering, migrations in the repo not

@@ -126,7 +126,7 @@ Per-user module visibility governs 4 modules: **`aguacate`, `hato_lechero`, `gan
 - **NOT a data boundary** — no RLS changes. Existing role-based RLS is untouched.
 - **Configured** from Configuración → Usuarios (`UsuariosConfig.tsx`, Gerencia-only), persisted via the `usuarios/crear|editar` edge-function endpoints.
 - **Exception — Producción**: `/produccion` sits under the Aguacate group but stays **Gerencia-only** (cost/rentabilidad data). Its sidebar leaf carries `soloGerencia: true` and `ProduccionDashboard` keeps its inner `RoleGuard allowedRoles={['Gerencia']}`.
-- The Finanzas screens no longer carry inner Gerencia `RoleGuard`s — they are governed purely by the `finanzas` module. **Exception — Reportes**: `/finanzas/reportes` keeps an explicit `RoleGuard allowedRoles={['Gerencia']}`. Every `fin_*` table is Gerencia-only at the RLS layer (`es_usuario_gerencia()`, verified against production 2026-07-21), so without the guard a non-Gerencia user with the module granted would see a P&G full of zeros — indistinguishable from "no data" — instead of an explanation.
+- The Finanzas screens no longer carry inner Gerencia `RoleGuard`s — they are governed purely by the `finanzas` module. **Exception — Reportes**: `/finanzas/reportes` keeps an explicit `RoleGuard allowedRoles={['Gerencia']}`. Every `fin_*` table except `fin_proveedores` (Administrador SELECT/INSERT, migration 037) and `fin_transacciones_ganado` (Administrador policies, migration 059) is Gerencia-only at the RLS layer (verified against `pg_policies` 2026-12-09). The tables the P&G reads (`fin_gastos`, `fin_ingresos`) are Gerencia-only, so without the guard a non-Gerencia user with the module granted would see a P&G full of zeros — indistinguishable from "no data" — instead of an explanation.
 - `Monitor` role is unaffected: still fully blocked by `ProtectedRoute` (Telegram-only).
 - Deactivated accounts (`usuarios.activo = false`): `ProtectedRoute` shows a «cuenta desactivada» screen (ESCO-81 / migration 137). The real gate is RLS via `get_user_role()` returning NULL.
 
@@ -140,7 +140,7 @@ Design/implementation plan: `docs/plan_sidebar_modulos.md`.
 
 ### Overview
 
-PostgreSQL hosted on Supabase with 32+ tables, 7+ custom ENUM types, Row-Level Security (RLS), triggers, and audit logging. Full schema documentation is in `docs/supabase_tablas.md`.
+PostgreSQL hosted on Supabase with ~120 tables in `public` (counted 2026-12-09), custom ENUM types, Row-Level Security (RLS) and triggers. There is no change-history audit log (see the Audit entry below). Full schema documentation is in `docs/supabase_tablas.md`.
 
 ### Key Domains
 
@@ -652,8 +652,8 @@ The edge function server uses **Hono** (via Deno/npm imports) and lives in `src/
 - CSV product import
 - User CRUD
 - Product toggle
-- Weekly report generation (calls DeepSeek `deepseek-v3.2` via OpenRouter, fetches 4-week historical context from DB + Notion)
-- **Esco chat agent** (`chat.tsx`) — conversational data assistant for farm management. Uses Gemini 3 Flash Preview (`google/gemini-3-flash-preview`) via OpenRouter with tool-calling loop (`tool_choice: 'required'` on round 0). Exports `llmToolLoop(messages, userId?)` and `getSystemPrompt(memorias?)` (used by telegram bot). 34 tools cover: labor summaries, employee activity, monitoring (with floración + per-sublote aggregation), **agronomist visit reports (`get_informes_visita`: Word monthly visit — distinct from `get_monitoring_data` / `rondas_monitoreo`)**, applications, **per-lote/per-árbol cost analysis (`get_application_cost_by_lote`, `get_cost_by_lote`)**, inventory, finances, budget/presupuesto, production, harvests, lot info, purchases, inventory movements, application details, weekly overviews, climate data (Ecowitt + OpenWeatherMap forecast), soil conductivity (CE), beehive/apiario health, **live cattle inventory (`get_ganado_inventory`: head counts by ubicación/finca/potrero, cabezas/ha, 30-day variation, pending confirmations — distinct from `get_financial_summary type=ganado` which covers money)**, **P&G and cash flow (`get_pyg_flujo_caja`) — same accounting rules as `/finanzas/reportes`, see below**, **agronomic web search with citations (Tavily)**, **user-triggered long-term memory (`propose_memory_save`, `commit_memory_save`, `forget_memory`)**, and **Hato Lechero (S7: `get_hato_animal` ficha+genealogía+eventos, `get_hato_reproduccion` herd reproductive picture with the same four-category rule as the UI, `get_hato_produccion` pesajes+quincenal — `hato_config` read live on every call, provisional chapetas 800–999 flagged, missing pesajes are "sin dato" never 0; `get_ganado_inventory` explicitly excludes the hato)**. Pure logic (cost rollup, Tavily/OpenWeather parsing, memory proposals, cattle inventory aggregation, hato aggregation) lives in `cost-aggregation.ts`, `external-tools.ts`, `memory.ts`, `ganado-inventario.ts`, `hato-aggregation.ts` and `reportes-financieros.ts` so each module is unit-testable from Vitest without crossing the Deno boundary. The Telegram bot inherits all tools automatically via `llmToolLoop`.
+- Weekly report generation (calls `google/gemini-3.1-flash-lite-preview` via OpenRouter — `generar-reporte-semanal.tsx`, constant `model`; fetches 4-week historical context from DB + Notion)
+- **Esco chat agent** (`chat.tsx`) — conversational data assistant for farm management. Uses Gemini 3 Flash Preview (`google/gemini-3-flash-preview`) via OpenRouter with tool-calling loop (`tool_choice: 'required'` on round 0). Exports `llmToolLoop(messages, userId?)` and `getSystemPrompt(memorias?)` (used by telegram bot). 56 tools (count the `case` labels of `executeTool`; 2026-12-09) cover: labor summaries, employee activity, monitoring (with floración + per-sublote aggregation), **agronomist visit reports (`get_informes_visita`: Word monthly visit — distinct from `get_monitoring_data` / `rondas_monitoreo`)**, applications, **per-lote/per-árbol cost analysis (`get_application_cost_by_lote`, `get_cost_by_lote`)**, inventory, finances, budget/presupuesto, production, harvests, lot info, purchases, inventory movements, application details, weekly overviews, climate data (Ecowitt + OpenWeatherMap forecast), soil conductivity (CE), beehive/apiario health, **live cattle inventory (`get_ganado_inventory`: head counts by ubicación/finca/potrero, cabezas/ha, 30-day variation, pending confirmations — distinct from `get_financial_summary type=ganado` which covers money)**, **P&G and cash flow (`get_pyg_flujo_caja`) — same accounting rules as `/finanzas/reportes`, see below**, **agronomic web search with citations (Tavily)**, **user-triggered long-term memory (`propose_memory_save`, `commit_memory_save`, `forget_memory`)**, and **Hato Lechero (S7: `get_hato_animal` ficha+genealogía+eventos, `get_hato_reproduccion` herd reproductive picture with the same four-category rule as the UI, `get_hato_produccion` pesajes+quincenal — `hato_config` read live on every call, provisional chapetas 800–999 flagged, missing pesajes are "sin dato" never 0; `get_ganado_inventory` explicitly excludes the hato)**. Pure logic (cost rollup, Tavily/OpenWeather parsing, memory proposals, cattle inventory aggregation, hato aggregation) lives in `cost-aggregation.ts`, `external-tools.ts`, `memory.ts`, `ganado-inventario.ts`, `hato-aggregation.ts` and `reportes-financieros.ts` so each module is unit-testable from Vitest without crossing the Deno boundary. The Telegram bot inherits all tools automatically via `llmToolLoop`.
 - **Telegram bot webhook** — registered at `/make-server-1ccce916/telegram/webhook` in `index.ts`. Uses Grammy with conversations plugin. The `handleWebhook` import in `index.ts` is critical — without it the bot returns 404. Both `index.ts` copies must stay in sync.
 - **Hato Lechero pesaje pipeline (shared)** — `hato-pesaje-pipeline.ts`. The photo→OCR→roster→diff→per-cell-commit pipeline lives here so the HTTP endpoint (`/hato/pesaje/foto`) and the Telegram `/pesaje` conversation share ONE implementation. There is no second cell reader: `importHato/ocrPesaje.ts` remains the only one. Telegram writes carry `fuente='telegram'` and an explicit `created_by` from `telegram_usuarios.usuario_id` — the bot uses the service role, where `auth.uid()` is NULL and no attribution trigger fires.
 - **Hato Lechero chequeo upload preview (B0/V10)** — `POST /make-server-1ccce916/hato/chequeo/preview` (`hato-chequeo-preview.ts`). Parses an uploaded chequeo `.xlsx` and returns a diff for approval (plus `filasNormalizadas` for the commit step); never commits. See "Hato Lechero Module" above for the full contract.
@@ -692,11 +692,11 @@ Esco's system prompt carries the accounting rules verbatim (cattle purchases are
 **Traza en vivo del tool-calling loop (`tool_start` / `tool_done`).** `llmToolLoop` acepta un tercer parámetro opcional `onEvent`, y `handleChatMessage` lo reenvía por el SSE. Antes el cliente solo conocía `text_delta | done | error` y mostraba un spinner estático durante toda la espera (medido: 27 s de 30,4 s). **Los eventos son aditivos por contrato** — el bot de Telegram llama `llmToolLoop(messages, userId)` sin `onEvent` y se comporta igual que siempre; cualquier cliente que no los conozca los ignora.
 
 - **No se reporta conteo de filas**, solo `ms` y `ok`. Habría que adivinarlo hurgando el JSON de cada herramienta, y un número inventado es peor que ninguno en un sistema que distingue «sin dato» de «0». `ok` sale de `toolResultOk()`, que detecta el `{ error }` que `executeTool` devuelve en vez de lanzar.
-- **La traducción de los 33 nombres técnicos vive en el cliente** (`src/utils/escoHerramientas.ts`), no en el edge function: así no paga el costo de mantenerse sincronizada entre los dos árboles duplicados, y Telegram queda libre de formatear distinto. `src/__tests__/escoHerramientas.test.ts` lee los `case` de `executeTool` y falla si alguna herramienta ejecutable se queda sin etiqueta, o si sobra una etiqueta huérfana.
+- **La traducción de los nombres técnicos de todas las herramientas vive en el cliente** (`src/utils/escoHerramientas.ts`), no en el edge function: así no paga el costo de mantenerse sincronizada entre los dos árboles duplicados, y Telegram queda libre de formatear distinto. `src/__tests__/escoHerramientas.test.ts` lee los `case` de `executeTool` y falla si alguna herramienta ejecutable se queda sin etiqueta, o si sobra una etiqueta huérfana.
 - **La traza medió algo que no se sabía**: las herramientas tardan 24–229 ms. Prácticamente toda la espera es el round-trip del LLM, no la base de datos — por eso el estado que más se ve es «Redactando la respuesta…».
 
 **Required edge function secrets** (set via Supabase Dashboard → Project Settings → Edge Functions):
-- `OPENROUTER_API_KEY` — OpenRouter API key (used for DeepSeek and Gemini 2.5 Flash via OpenRouter)
+- `OPENROUTER_API_KEY` — OpenRouter API key (Esco chat, the weekly report, the photo OCR routes and `esco-consultas` all call models through OpenRouter)
 - `NOTION_TOKEN` — Notion integration token (for owner call summaries; optional, graceful fallback if absent)
 - `ECOWITT_APP_KEY` — Ecowitt application key for climate data sync
 - `ECOWITT_API_KEY` — Ecowitt API key
@@ -710,10 +710,10 @@ Esco's system prompt carries the accounting rules verbatim (cattle purchases are
 - `CLIMA_SYNC_SECRET` — shared secret for the two clima **write** endpoints (`POST /make-server-1ccce916/clima/sync`, `POST /make-server-1ccce916/clima/backfill`), sent by the `clima-sync-wu` pg_cron in the `x-clima-sync-secret` header (migration 105 reschedules the 030 job to send it). Second door: JWT + Gerencia, for the manual backfill. **Unset → both endpoints answer 503 and do nothing** (never open), so it must be provisioned in Vault (`clima_sync_secret`) *and* here **before** deploying the function, or the 5-minute clima sync stops writing. **Provisionado 2026-08-24** en ambos lados (Vault + secretos de la edge function), con el mismo valor; el cron lo resuelve en tiempo de disparo por nombre, así que el valor no está en ningún archivo versionado. Se toma **sin redesplegar**: configurar el secreto basta para que la función corriendo lo lea. **ESCO-97:** the 5-min `/clima/sync` insert retries twice on 5xx/network only (`reintento.ts`, both edge trees). UNIQUE(station_id, timestamp) + `ignore-duplicates` makes a retry of a 504-that-wrote safe. Ecowitt and backfill stay one-shot. Never invents rainfall.
 - `TELEGRAM_WEBHOOK_SECRET` — shared secret for the Telegram bot webhook (`POST /make-server-1ccce916/telegram/webhook`), compared against the `X-Telegram-Bot-Api-Secret-Token` header Telegram itself sends. It is not a JWT: the caller is Telegram, and the function runs with `verify_jwt=false`, so the gate lives inside `handleWebhook` (`telegram/bot.ts`, both trees). **Unset → the endpoint answers 503 and does nothing** (never open), same fail-closed contract as `HATO_ALERTAS_TICK_SECRET`, `ACCIONES_TICK_SECRET` and `CLIMA_SYNC_SECRET`. Two steps, in this order: set the secret here, **then** re-register the webhook with `setWebhook(url, { secret_token })` using the same value — Telegram only starts sending the header after that call, so deploying the gate without re-registering leaves every update answered 401 and the bot mute.
 - `INVENTARIO_TICK_SECRET` — shared secret for the ronda de inventario tick (`POST /make-server-1ccce916/inventario/ronda/tick`), sent by the `ronda-inventario-tick` pg_cron (migration 127, 07:00 Bogotá) in the `x-inventario-tick-secret` header. Second door: JWT + Gerencia, for a manual run. **Unset → 503, never runs open**, same contract as `HATO_ALERTAS_TICK_SECRET`/`ACCIONES_TICK_SECRET`/`CLIMA_SYNC_SECRET`. Provisioned 2026-08-28 in Vault (`inventario_tick_secret`) and here, same value, resolved at trigger time by name — never in a versioned file. Full module contract: `src/components/inventory/CLAUDE.md`.
-- `ACCIONES_MODELO` — optional. Overrides the model used by the recommended-actions engine. Defaults to `google/gemini-3-flash-preview` (the same one Esco uses). Reuses `OPENROUTER_API_KEY`; if that is unset the tick still runs and persists the paquete, publishing **zero actions** with the failure recorded — the pipeline never depends on the model being up.
+- ~~`ACCIONES_MODELO`~~ — **dead since the motor was retired (migration 156, 2026-09-17). Nothing reads it.** Original entry: overrode the model used by the recommended-actions engine. Defaults to `google/gemini-3-flash-preview` (the same one Esco uses). Reuses `OPENROUTER_API_KEY`; if that is unset the tick still runs and persists the paquete, publishing **zero actions** with the failure recorded — the pipeline never depends on the model being up.
 - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` — auto-injected by Supabase
 
-**Deploy command**: `npx supabase functions deploy make-server-1ccce916`
+**Deploy command**: `npx supabase functions deploy make-server-1ccce916 --project-ref ywhtjwawnkeqlwxbvgup` — only under the rule in "Edge Function Deployment" below.
 Note: The local source in `src/supabase/functions/server/` must be kept in sync with `supabase/functions/make-server-1ccce916/` manually — changes to one must be applied to the other.
 
 ---
@@ -740,7 +740,7 @@ npm test             # Single run
 npm run test:watch   # Watch mode
 ```
 
-Selected test files (the directory holds ~25 — run `ls src/__tests__/` for the full set):
+Selected test files (the directory holds ~460 — run `ls src/__tests__/` for the full set):
 - `aplicacionesReales.test.ts` — Real applications data handling
 - `generarReporteSemanal.test.ts` — Report generation logic
 - `laborImprovements.test.ts` — Labor module improvements
@@ -896,7 +896,7 @@ All dialogs use a fixed-size tier via the `size` prop on `DialogContent`: `sm` (
 
 ## Known Issues
 
-See `BUG_REPORT.md` for current tracked bugs. As of the last update, the Reporte Semanal (Weekly Report) module has several critical issues including PDF generation failures and RLS policy errors.
+See `BUG_REPORT.md` for tracked bugs. As of 2026-12-09 every Reporte Semanal issue in it is marked corrected or not reproducible except **3b** (consumed inventory valued at $0). Read the file; do not trust this summary.
 
 ---
 
@@ -904,7 +904,7 @@ See `BUG_REPORT.md` for current tracked bugs. As of the last update, the Reporte
 
 Start with [`docs/README.md`](docs/README.md) for the living-document index. Completed plans, resolved incidents and one-time setup guides live under [`docs/archive/`](docs/archive/README.md).
 
-Three module contracts live as **nested `CLAUDE.md` files** rather than in this one — they load automatically only when Claude works with files under their directory, which keeps them out of unrelated sessions. Read them directly when working on those modules.
+Five module contracts live as **nested `CLAUDE.md` files** (hato, inventory, aplicaciones, finanzas, informesVisita — see the table) rather than in this one — they load automatically only when Claude works with files under their directory, which keeps them out of unrelated sessions. Read them directly when working on those modules.
 
 | Document | Location | Purpose |
 |----------|----------|---------|
@@ -1158,8 +1158,8 @@ Before committing at the end of a session:
 2. Verify the app loads on mobile viewport (sidebar collapsed state).
 3. Update the right memory file if any of these changed: schema, routes, edge functions, env vars, dependencies.
    - Cross-cutting facts → this `CLAUDE.md`.
-   - Hato Lechero or Finanzas module detail → the nested `CLAUDE.md` in that component directory (see Key Documentation). Do **not** grow this file back with module-specific detail — it is deliberately kept small so every session pays less to load it.
-4. If edge functions were modified, redeploy: `npx supabase functions deploy make-server-1ccce916`.
+   - Module detail → the nested `CLAUDE.md` in that component directory (see Key Documentation). Do **not** grow this file with module-specific detail: every session loads it whole, and it is already far over budget (the migration ledger alone is ~70 % of it).
+4. If edge functions were modified, say in the PR body that a redeploy is needed. Deploy only under the rule in "Edge Function Deployment" below.
 5. **Whoever applies a migration updates its ledger entry in this same session, against the live ledger (`supabase_migrations.schema_migrations`), never against the migration file's own header comment.** The header and the ledger drift apart in minutes, not weeks — 120, 133, 137 and 141 all sat marked "ESCRITA, SIN APLICAR" in this file for days after they were actually live, because applying and documenting are two separate steps and only the first has a mechanism. Verify with `SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version DESC LIMIT 20` (read-only connector) before writing "Aplicada" or "sin aplicar" anywhere in this file.
 
 ---
@@ -1168,7 +1168,7 @@ Before committing at the end of a session:
 
 After modifying any Supabase edge function source in `src/supabase/functions/server/`:
 
-1. **Always redeploy**: `npx supabase functions deploy make-server-1ccce916`
+1. **Redeploy only when allowed**: in a maintenance session, or when Santiago writes a line that names the function (rule of 2026-11-14; full protocol in `escociaos-po/CLAUDE.md` §6). Otherwise, flag `requiere_deploy` in the PR and stop. Command: `npx supabase functions deploy make-server-1ccce916 --project-ref ywhtjwawnkeqlwxbvgup` (the bundle is too large for `--use-api`: it returns 413 and needs Docker)
 2. **Sync source**: keep `src/supabase/functions/server/` and `supabase/functions/make-server-1ccce916/` in sync — changes to one must be applied to the other.
 3. **Verify**: after deploy, confirm the function is live by checking logs or hitting the health endpoint.
 4. Forgetting to redeploy is a common source of "it works locally but not in production" issues.
@@ -1182,7 +1182,7 @@ The daily check `.github/workflows/deteccion-deriva-despliegue.yml` compares pro
 
 - The user communicates in both **Spanish and English**. Respond in the language of the prompt.
 - UI text and domain variable names are in **Spanish**.
-- Code comments, config files, and CLAUDE.md are in **English**.
+- Code comments and domain variable names are in **Spanish** (see Code Conventions → Language). Config files and CLAUDE.md are in **English**; migration headers and module contracts may be in Spanish.
 
 ### Reply style — Simplified Technical English
 
