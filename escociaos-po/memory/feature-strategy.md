@@ -117,3 +117,8 @@ prompt del agente en cada corrida. **Solo corre el primer lunes de cada mes.**
 - Vocabulario de tareas en Esco SQL: el orquestador lo filó como ESCO-193 (FDS propuesta, falla V1: verificar un prompt exige una evaluación pagada). [corrida: 2026-12-03-jueves]
 - No re-proponer chequeo multipágina hasta medir el primer chequeo con la ruta «agregar» (~enero). Instrumentar Unidades/conciliación: descartado por ahora (1 día de vida). [corrida: 2026-12-03-jueves]
 - Columnas: telegram_usuarios.modulos_permitidos (text[]), rol_bot, nombre_display. monitoreos.user_id = cuenta compartida aescociahass@gmail.com. [corrida: 2026-12-03-jueves]
+
+## Corrida 2026-12-10-jueves
+- 1 propuesta: ESCO-201, aviso de captura tardía de gastos en P&G/Flujo (advertencia info desde created_at, paridad Deno, requiere_deploy). Baseline % del valor de gastos capturado a 5/15 días del cierre: jun 76/81, jul 94/94, ago 87/94, sep 100/100, oct 84/84, nov 56/100. [corrida: 2026-12-10-jueves]
+- «Datos al corte» (formatoUnidades.ts:34) = hora de lectura (leido_en), NO completitud de captura. El canal para avisos de cifra incompleta es `advertencias` de construirPyG (AdvertenciasReporte.tsx). [corrida: 2026-12-10-jueves]
+- Ingresos también entran en lotes, con poco volumen: no proponer aparte. Notion no tiene decisión previa sobre cierre de mes. No proponer: Esco mientras ESCO-198 siga abierta; «Aplicacion Enmienda» Calculada desde 07-24 (decisión de Santiago); tablas muertas sin demanda. [corrida: 2026-12-10-jueves]

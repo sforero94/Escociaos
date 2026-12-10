@@ -433,3 +433,13 @@ estado de producción es una hipótesis, no un hecho. Esta se refutó con un sol
 - Esco SQL: 33 turnos humanos en total, 1 usuario; 0 del 11-15 al 11-30; 7 el 12-01. FILADO ESCO-192 (JSON crudo 12/33). Telegram Esco ≈ 0. La campaña P6 no tiene uso humano medible en su ventana. [corrida: 2026-12-03-jueves]
 - Monitoreo: 19 días sin escritura al 12-03. Si el 12-10 sigue en cero, es señal. [corrida: 2026-12-03-jueves]
 - Navegación: telegram_sessions.session usar ::text; chat_messages SQL guarda consultas en metadata->'consultas'; function_edge_logs 24 h da timeout, usar 1–2 h. [corrida: 2026-12-03-jueves]
+
+## Corrida 2026-12-10-jueves
+- Pulso 12-03→12-10 (w0/w1): rt 98/99 · fin_gastos 55/2 (lote del 12-09: 29 gastos de noviembre por $53,7M) · hato_eventos 6/0 (todos Telegram) · pesajes 0/51 · mov_inv 0/8 (sin aplicación en ejecución) · monitoreos 0 (último 11-14) · chat 0/14 · Esco SQL Telegram 0. Escritores: 3 humanos + bot 0. [corrida: 2026-12-10-jueves]
+- Finanzas se captura en lotes mensuales (3–8 días de captura al mes desde junio): una semana con 2 gastos no es una caída. [corrida: 2026-12-10-jueves]
+- Pesaje: fotos con brechas de 21/15/11 días, cada una con 2 sesiones. 12-02 y 12-09 vencen ~12-12; el cero es señal desde ~12-14. [corrida: 2026-12-10-jueves]
+- Monitoreo: brechas de 2026 = 37/28/21/35/13/14 días. El 12-17 la brecha desde el 11-14 pasa a ser la más larga del año (evidencia en ESCO-194). [corrida: 2026-12-10-jueves]
+- Alertas: 5 de 11 respondidas desde 11-01 (agosto 1 de 64). servicio_sin_confirmacion 0 de 3 (Martha y Santiago tienen recibe=false). FILADO ESCO-200 (secado_due no se cierra con un parto). [corrida: 2026-12-10-jueves]
+- Esco: primera semana con 0 turnos humanos en web y Telegram (evidencia en ESCO-198). [corrida: 2026-12-10-jueves]
+- `hato_pajillas_uso` = 14 filas: sacarla de la lista «lanzado y nunca usado». Siguen sin uso: focos, focos_productos, cosechas, preselecciones, despachos, hato_protocolos, tareas_lotes. [corrida: 2026-12-10-jueves]
+- Navegación: `usuarios.nombre_completo` (no `nombre`); `hato_alertas` no tiene `respondida_en`; `aplicaciones.nombre_aplicacion`; `chat_conversations` no tiene `usuario_id`. [corrida: 2026-12-10-jueves]

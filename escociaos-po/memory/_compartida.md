@@ -2563,3 +2563,12 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Antes de abrir un PR del viernes, revisar los PR abiertos de sesiones vivas: #502 ya resolvía ESCO-192 y cubría ESCO-193, filadas el jueves dos días después. [corrida: 2026-12-04-viernes]
 - Para poner al día un PR ajeno (rama no `claude/po-*`), el viernes abre una rama `claude/po-viernes-*` con la cabeza del PR + merge de `main` y un PR que lo supera; no empuja a la rama ajena. [corrida: 2026-12-04-viernes]
 - Estado desplegado de make-server y esco-consultas = `b7fc1e0` (sin commits posteriores en rutas vigiladas al 2026-12-04). [corrida: 2026-12-04-viernes]
+
+## Corrida 2026-12-10-jueves
+- **Primer jueves en la rutina de proyecto: `ATTENDED=1`, `CLAUDE_PROJECT_DIR` vacío, y el hook `supabase-guard.py` NO está cargado** (la raíz del proyecto de la sesión es /home/claude; el repo se clona en /home/claude/Escociaos y su `.claude/settings.json` no se lee). FILADO ESCO-199 (P1, FDS accion_externa, confirmado por pasada de refutación). Hasta que se arregle, los límites de escritura son solo de prompt. [corrida: 2026-12-10-jueves]
+- En la sesión de rutina de proyecto, el carril de logs es `mcp__Supabase_Routines__query_logs` (no `Supabase_Escritura`), y curl a `*.supabase.co` da 403 por el proxy. [corrida: 2026-12-10-jueves]
+- Preflight: Composio supabase/vercel/github activos, `escocia-os` = `supabase_bitis-coward` → `supabase_read_only_user`; Notion oficial devuelve el esquema; `query_logs` responde (411 filas edge, 0 5xx). Cero denegaciones, cero escrituras a la base. [corrida: 2026-12-10-jueves]
+- Plantilla del contexto de corrida: para nombrar la última fila del ledger usa `order by version desc limit 1`, no `max(version)||max(name)` (dio un nombre equivocado esta corrida). [corrida: 2026-12-10-jueves]
+
+## Racha del jueves — 2026-12-10-jueves
+- Racha = jueves seguidos sin propuesta respondida `si`. 11-26: ESCO-190 sí → 0. 12-03 (ESCO-193, 194): sin respuesta (no hubo sesión de respuesta del sábado 12-05) → 1. Hoy: ESCO-201 nueva, pendiente → 2 como máximo. No aplica la recomendación de poda. [corrida: 2026-12-10-jueves]
