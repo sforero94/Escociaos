@@ -1311,3 +1311,44 @@ describe('literales tipados: falsos rechazos que no deben ocurrir', () => {
     expect(ddl1(sql)[0]).toBe(true);
   });
 });
+
+describe('marca de rutina desatendida (ESCO-199)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'po-marca-'));
+  const marca = join(dir, 'escocia-po-rutina-desatendida');
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  function decidir(tool_name: string, tool_input: unknown, conMarca: boolean, remota = true): string {
+    rmSync(marca, { force: true });
+    if (conMarca) writeFileSync(marca, '');
+    const salida = execFileSync('python3', [script], {
+      input: JSON.stringify({ tool_name, tool_input, cwd: raiz }),
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        CLAUDE_PROJECT_DIR: raiz,
+        CLAUDE_CODE_REMOTE: remota ? 'true' : '',
+        CLAUDE_CODE_SESSION_ATTENDED: '1',
+        ESCOCIA_PO_MARCA_DESATENDIDA: marca,
+      },
+    }).trim();
+    return JSON.parse(salida).hookSpecificOutput.permissionDecision;
+  }
+
+  const escritura = ['mcp__Supabase__apply_migration', { name: 'x', query: 'create index i on t(c)' }] as const;
+
+  it('con ATTENDED=1 y sin marca, una escritura pregunta (sesión en vivo)', () => {
+    expect(decidir(...escritura, false)).toBe('ask');
+  });
+
+  it('con ATTENDED=1 y la marca, una escritura se deniega en vez de preguntar', () => {
+    expect(decidir(...escritura, true)).toBe('deny');
+  });
+
+  it('la marca no cambia una lectura permitida', () => {
+    expect(decidir('mcp__Supabase__list_tables', {}, true)).toBe('allow');
+  });
+
+  it('un CLI local sigue atendido aunque exista la marca', () => {
+    expect(decidir(...escritura, true, false)).toBe('ask');
+  });
+});

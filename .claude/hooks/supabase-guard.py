@@ -146,16 +146,29 @@ ESCRITURA = {
 LECTURA_COMPOSIO = {"SUPABASE_RUN_READ_ONLY_QUERY"}
 PREFIJOS_LECTURA_COMPOSIO = ("SUPABASE_LIST_", "SUPABASE_GET_")
 
+# Marca de rutina desatendida (ESCO-199, 2026-12-10). Las rutinas que viven en
+# el proyecto de claude.ai llegan con CLAUDE_CODE_SESSION_ATTENDED=1, así que el
+# entorno ya no distingue una corrida de las 07:00 de una sesión en vivo. La
+# Fase 0 de la constitución crea este archivo antes de cualquier llamada
+# vigilada. La marca solo vuelve el hook MÁS estricto (deny en vez de ask), con
+# la única excepción ya acotada del apply aditivo del viernes.
+MARCA_DESATENDIDA = "/tmp/escocia-po-rutina-desatendida"
+
+
 def sesion_atendida():
     """True when a person can answer a prompt.
 
     A cloud session carries CLAUDE_CODE_SESSION_ATTENDED=1 when someone is
     watching. In a Routine nobody is: a prompt is parked until a human opens
     the session, which is how runs stalled for hours. A local CLI
-    (CLAUDE_CODE_REMOTE not "true") is always attended.
+    (CLAUDE_CODE_REMOTE not "true") is always attended. A cloud session that
+    carries the routine marker file is unattended whatever the variable says.
     """
     if os.environ.get("CLAUDE_CODE_REMOTE", "").lower() != "true":
         return True
+    marca = os.environ.get("ESCOCIA_PO_MARCA_DESATENDIDA") or MARCA_DESATENDIDA
+    if os.path.exists(marca):
+        return False
     return os.environ.get("CLAUDE_CODE_SESSION_ATTENDED") == "1"
 
 
