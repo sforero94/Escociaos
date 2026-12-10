@@ -3,10 +3,10 @@
 export const LIMITES_CONSULTA = {
   sqlCaracteres: 12000,
   irBytes: 65536,
-  nodos: 256,
-  profundidad: 12,
-  ctes: 4,
-  relaciones: 8,
+  nodos: 512,
+  profundidad: 16,
+  ctes: 6,
+  relaciones: 12,
   proyecciones: 32,
   parametros: 200,
   textoParametroCaracteres: 4000,
@@ -104,6 +104,9 @@ export const FUNCIONES_ESCALARES = [
 export type FuncionEscalar = (typeof FUNCIONES_ESCALARES)[number];
 export const AGREGADOS_CONSULTA = ['count', 'sum', 'avg', 'min', 'max'] as const;
 export type AgregadoConsulta = (typeof AGREGADOS_CONSULTA)[number];
+/** Funciones de ventana admitidas (migración 213): los agregados más las de rango, sin marco. */
+export const FUNCIONES_RANGO = ['row_number', 'rank', 'dense_rank'] as const;
+export type FuncionVentana = AgregadoConsulta | (typeof FUNCIONES_RANGO)[number];
 
 export type ExprNode =
   | { kind: 'column'; source: string; name: string }
@@ -126,7 +129,19 @@ export type ExprNode =
     }
   | { kind: 'cast'; arg: ExprNode; to: TipoCast }
   | { kind: 'date_trunc'; unit: UnidadFecha; arg: ExprNode }
-  | { kind: 'extract'; field: CampoExtract; arg: ExprNode };
+  | { kind: 'extract'; field: CampoExtract; arg: ExprNode }
+  // Migración 213. Las subconsultas no son correlacionadas: ven las CTE, no las columnas de afuera.
+  | { kind: 'scalar_subquery'; query: QueryNode }
+  | { kind: 'in_subquery'; arg: ExprNode; query: QueryNode; not: boolean }
+  | { kind: 'exists'; query: QueryNode }
+  | {
+      kind: 'window';
+      fn: FuncionVentana;
+      args: ExprNode[];
+      star: boolean;
+      partitionBy: ExprNode[];
+      orderBy: OrdenConsulta[];
+    };
 
 export type FuenteConsulta =
   | { kind: 'view'; name: string; alias: string }
@@ -137,7 +152,7 @@ export interface ProyeccionConsulta {
   alias: string;
 }
 export interface JoinConsulta {
-  type: 'inner' | 'left';
+  type: 'inner' | 'left' | 'full';
   source: FuenteConsulta;
   on: ExprNode;
 }
