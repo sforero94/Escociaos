@@ -4,6 +4,7 @@ import catalogoFijo from './catalogoConsulta.json' with { type: 'json' };
 import {
   AGREGADOS_CONSULTA,
   CAMPOS_EXTRACT,
+  FUNCIONES_RANGO,
   FUNCIONES_ESCALARES,
   LIMITES_CONSULTA,
   OPERADORES_BINARIOS,
@@ -15,6 +16,7 @@ import {
   type ExprNode,
   type FuenteConsulta,
   type JoinConsulta,
+  type OrdenConsulta,
   type ParametroConsulta,
   type ProyeccionConsulta,
   type QueryNode,
@@ -176,6 +178,43 @@ class Mapeador {
         v.columns.map((c) => ({ name: c.name, type: c.type })),
       );
   }
+  /** CTE visibles para las subconsultas de expresión del SELECT que se está mapeando. */
+  ctesActuales = new Map<string, Columna[]>();
+  futurasActuales = new Set<string>();
+  /** Las funciones de ventana solo valen en la proyección y en el ORDER BY. */
+  admiteVentana = false;
+  subconsulta(bruto: unknown, unaColumna: boolean): ResultadoQuery {
+    const previa = this.admiteVentana;
+    this.admiteVentana = false;
+    try {
+      const r = this.query(bruto, this.ctesActuales, this.futurasActuales);
+      if (unaColumna && r.columns.length !== 1) fallo('nodo_no_admitido');
+      return r;
+    } finally {
+      this.admiteVentana = previa;
+    }
+  }
+  orden(bruto: unknown, ambito: Ambito): OrdenConsulta {
+    const o = obj(bruto);
+    claves(o, ['by', 'order', 'nulls']);
+    if (o.order !== undefined && o.order !== null && o.order !== 'ASC' && o.order !== 'DESC')
+      fallo('nodo_no_admitido');
+    if (o.nulls !== undefined && o.nulls !== null && o.nulls !== 'FIRST' && o.nulls !== 'LAST')
+      fallo('nodo_no_admitido');
+    const direction = o.order === 'DESC' ? ('desc' as const) : ('asc' as const);
+    return {
+      expr: this.expresion(o.by, ambito).node,
+      direction,
+      nulls:
+        o.nulls === 'FIRST'
+          ? 'first'
+          : o.nulls === 'LAST'
+            ? 'last'
+            : direction === 'desc'
+              ? 'first'
+              : 'last',
+    };
+  }
   literalNumero(a: Ast): ReturnType<typeof numero> {
     const l = obj(a._location);
     if (!Number.isInteger(l.start) || !Number.isInteger(l.end)) return fallo('tipo_no_admitido');
@@ -270,7 +309,7 @@ class Mapeador {
         return 'numeric';
       case 'call': {
         const f = String(obj(a.function).name).toLowerCase();
-        if (f === 'count') return 'bigint';
+        if (f === 'count' || (FUNCIONES_RANGO as readonly string[]).includes(f)) return 'bigint';
         if (f === 'avg' || f === 'round') return 'numeric';
         if (['lower', 'upper', 'btrim'].includes(f)) return 'text';
         if (f === 'date_trunc')
@@ -292,6 +331,10 @@ class Mapeador {
   }
   expresion(bruto: unknown, ambito: Ambito, esperado?: Tipo): ResultadoExpr {
     const a = obj(bruto);
+    if (a.type === 'select' || a.type === 'union all' || a.type === 'with') {
+      const r = this.subconsulta(a, true);
+      return { node: { kind: 'scalar_subquery', query: r.query }, type: r.columns[0].type };
+    }
     if (a.type === 'ref') {
       const r = this.referencia(a, ambito);
       return { node: { kind: 'column', source: r.source, name: r.name }, type: r.type };
@@ -385,6 +428,18 @@ class Mapeador {
       const op = String(a.op).toLowerCase().replace('!=', '<>');
       if (op === 'in' || op === 'not in') {
         const derecha = obj(a.right);
+        if (derecha.type === 'select' || derecha.type === 'union all' || derecha.type === 'with') {
+          const arg = this.expresion(a.left, ambito);
+          return {
+            node: {
+              kind: 'in_subquery',
+              arg: arg.node,
+              query: this.subconsulta(derecha, true).query,
+              not: op === 'not in',
+            },
+            type: 'boolean',
+          };
+        }
         claves(derecha, ['type', 'expressions']);
         if (derecha.type !== 'list') fallo('nodo_no_admitido');
         const arg = this.expresion(a.left, ambito);
@@ -464,12 +519,47 @@ class Mapeador {
         'orderBy',
         'withinGroup',
       ]);
-      if (a.over || a.orderBy || a.withinGroup) fallo('nodo_no_admitido');
+      if (a.orderBy || a.withinGroup) fallo('nodo_no_admitido');
       const f = obj(a.function);
       claves(f, ['name', 'schema']);
       if (f.schema !== undefined && f.schema !== 'pg_catalog') fallo('nodo_no_admitido');
       const fn = String(f.name).toLowerCase();
       const args = lista(a.args);
+      if (fn === 'exists' && !a.over) {
+        if (args.length !== 1 || a.filter || a.distinct) fallo('nodo_no_admitido');
+        return {
+          node: { kind: 'exists', query: this.subconsulta(args[0], false).query },
+          type: 'boolean',
+        };
+      }
+      if (a.over) {
+        if (!this.admiteVentana || a.filter || a.distinct) fallo('nodo_no_admitido');
+        const over = obj(a.over);
+        claves(over, ['partitionBy', 'orderBy']);
+        const rango = (FUNCIONES_RANGO as readonly string[]).includes(fn);
+        if (!rango && !(AGREGADOS_CONSULTA as readonly string[]).includes(fn))
+          fallo('nodo_no_admitido');
+        const star = args.length === 1 && obj(args[0]).type === 'ref' && obj(args[0]).name === '*';
+        if (rango ? args.length !== 0 : (star && fn !== 'count') || args.length !== 1)
+          fallo('nodo_no_admitido');
+        // Dentro de la ventana no hay ventanas anidadas; los agregados sí (SUM(SUM(x)) OVER ()).
+        this.admiteVentana = false;
+        try {
+          return {
+            node: {
+              kind: 'window',
+              fn: fn as 'count',
+              args: star || rango ? [] : args.map((v) => this.expresion(v, ambito).node),
+              star,
+              partitionBy: lista(over.partitionBy).map((v) => this.expresion(v, ambito).node),
+              orderBy: lista(over.orderBy).map((v) => this.orden(v, ambito)),
+            },
+            type: this.inferir({ ...a, over: undefined }, ambito),
+          };
+        } finally {
+          this.admiteVentana = true;
+        }
+      }
       if (fn === 'date_trunc') {
         if (args.length !== 2 || a.filter || a.distinct) fallo('nodo_no_admitido');
         const u = obj(args[0]);
@@ -616,23 +706,91 @@ class Mapeador {
     }
     if (a.type === 'union all') {
       claves(a, ['type', 'left', 'right']);
+      // pgsql-ast-parser anida las uniones a la derecha y cuelga el ORDER BY / LIMIT final de la
+      // última rama; en SQL son de toda la unión. Se sacan de ahí y se aplican en este nivel.
+      const sacarFinal = (n: Ast): [Ast, unknown[], Ast] => {
+        if (n.type === 'union all') {
+          const [r, o, l] = sacarFinal(obj(n.right));
+          return [{ ...n, right: r }, o, l];
+        }
+        if (n.type === 'select')
+          return [
+            { ...n, orderBy: undefined, limit: undefined },
+            lista(n.orderBy),
+            n.limit ? obj(n.limit) : {},
+          ];
+        return [n, [], {}];
+      };
+      const [derecha, ordenFinal, limiteFinal] = sacarFinal(obj(a.right));
       const l = this.query(a.left, anteriores, futuras),
-        r = this.query(a.right, anteriores, futuras);
+        r = this.query(derecha, anteriores, futuras);
       if (l.columns.length !== r.columns.length) fallo('tipo_no_admitido');
       const columns = l.columns.map((c, i) => ({
         name: c.name,
         type: comun([c.type, r.columns[i].type]),
       }));
+      const orderBy: OrdenConsulta[] = ordenFinal.map((v) => {
+        const o = obj(v);
+        claves(o, ['by', 'order', 'nulls']);
+        const n = obj(o.by);
+        let name: string;
+        if (n.type === 'integer') {
+          const ordinal = this.limite(n, columns.length);
+          if (!ordinal) fallo('columna_no_admitida');
+          name = columns[ordinal - 1].name;
+        } else if (
+          n.type === 'ref' &&
+          n.table === undefined &&
+          columns.some((c) => c.name === String(n.name))
+        )
+          name = String(n.name);
+        else return fallo('columna_no_admitida');
+        if (o.order !== undefined && o.order !== null && o.order !== 'ASC' && o.order !== 'DESC')
+          fallo('nodo_no_admitido');
+        if (o.nulls !== undefined && o.nulls !== null && o.nulls !== 'FIRST' && o.nulls !== 'LAST')
+          fallo('nodo_no_admitido');
+        const direction = o.order === 'DESC' ? ('desc' as const) : ('asc' as const);
+        return {
+          expr: { kind: 'output', name },
+          direction,
+          nulls:
+            o.nulls === 'FIRST'
+              ? 'first'
+              : o.nulls === 'LAST'
+                ? 'last'
+                : direction === 'desc'
+                  ? 'first'
+                  : 'last',
+        };
+      });
+      claves(limiteFinal, ['limit', 'offset']);
       return {
         query: {
           with: [],
           body: { kind: 'union_all', left: l.query, right: r.query },
-          orderBy: [],
+          orderBy,
+          ...(limiteFinal.limit !== undefined && limiteFinal.limit !== null
+            ? { limit: this.limite(limiteFinal.limit, LIMITES_CONSULTA.filas) }
+            : {}),
+          ...(limiteFinal.offset !== undefined && limiteFinal.offset !== null
+            ? { offset: this.limite(limiteFinal.offset, LIMITES_CONSULTA.offset) }
+            : {}),
         },
         columns,
       };
     }
     if (a.type !== 'select') return fallo('nodo_no_admitido');
+    const previas = [this.ctesActuales, this.futurasActuales, this.admiteVentana] as const;
+    this.ctesActuales = anteriores;
+    this.futurasActuales = futuras;
+    this.admiteVentana = false;
+    try {
+      return this.select(a, anteriores, futuras);
+    } finally {
+      [this.ctesActuales, this.futurasActuales, this.admiteVentana] = previas;
+    }
+  }
+  select(a: Ast, anteriores: Map<string, Columna[]>, futuras: Set<string>): ResultadoQuery {
     claves(a, [
       'type',
       'columns',
@@ -666,10 +824,20 @@ class Mapeador {
       if (!j) fallo('nodo_no_admitido');
       const join = obj(j);
       claves(join, ['type', 'on', 'using']);
-      if (join.using || !join.on || !['INNER JOIN', 'LEFT JOIN'].includes(String(join.type)))
+      if (join.type === 'CROSS JOIN') {
+        // CROSS JOIN = INNER JOIN ... ON TRUE; no hace falta tipo nuevo en el ejecutor.
+        if (join.on || join.using) fallo('nodo_no_admitido');
+        joins.push({ type: 'inner', source, on: this.parametro(true, 'boolean').node });
+        continue;
+      }
+      if (
+        join.using ||
+        !join.on ||
+        !['INNER JOIN', 'LEFT JOIN', 'FULL JOIN'].includes(String(join.type))
+      )
         fallo('nodo_no_admitido');
       joins.push({
-        type: join.type === 'LEFT JOIN' ? 'left' : 'inner',
+        type: join.type === 'LEFT JOIN' ? 'left' : join.type === 'FULL JOIN' ? 'full' : 'inner',
         source,
         on: this.expresion(join.on, ambito, 'boolean').node,
       });
@@ -700,7 +868,9 @@ class Mapeador {
             tipos.push(n);
           }
       } else {
+        this.admiteVentana = true;
         const mapped = this.expresion(expr, ambito);
+        this.admiteVentana = false;
         let alias: string;
         if (column.alias !== undefined) {
           const n = obj(column.alias);
@@ -717,6 +887,9 @@ class Mapeador {
                   : expr.type === 'extract'
                     ? 'extract'
                     : `columna_${columns.length + 1}`;
+        // Un nombre automático repetido (SUM(a), SUM(b) en la rama de un UNION ALL) no es error del modelo.
+        if (column.alias === undefined && columns.some((c) => c.alias === alias))
+          alias = `columna_${columns.length + 1}`;
         columns.push({ alias, expr: mapped.node });
         tipos.push({ name: alias, type: mapped.type });
       }
@@ -755,7 +928,11 @@ class Mapeador {
         const ordinal = this.limite(n, columns.length);
         if (!ordinal) fallo('columna_no_admitida');
         expr = { kind: 'output', name: columns[ordinal - 1].alias };
-      } else expr = this.expresion(n, ambito).node;
+      } else {
+        this.admiteVentana = true;
+        expr = this.expresion(n, ambito).node;
+        this.admiteVentana = false;
+      }
       if (o.order !== undefined && o.order !== null && o.order !== 'ASC' && o.order !== 'DESC')
         fallo('nodo_no_admitido');
       if (o.nulls !== undefined && o.nulls !== null && o.nulls !== 'FIRST' && o.nulls !== 'LAST')
