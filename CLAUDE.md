@@ -691,7 +691,8 @@ Five module contracts live as **nested `CLAUDE.md` files** (hato, inventory, apl
   this flag without Santiago's approval. SQL requests opt into SSE via `Accept: text/event-stream`;
   input/auth/active-Gerencia gates precede the stream and JSON remains available. Completed turns
   persist blocks plus a timestamped snapshot and query traces without rows. Reopening and exporting
-  use that snapshot. Keep the beta FAB/route until Santiago completes the real-use checkpoint.
+  use that snapshot. The beta FAB, the `/esco-sql` route and its sidebar entry were removed 2026-12-10 at
+  Santiago's request: `ChatPanel` already runs the SQL engine, so they were a duplicate entry point.
   See [P3 web contract](docs/esco2/esco-sql-p3-web.md).
 - **Esco SQL P2 answer contract v1 (backend deployed in v15, 2026-11-09).** `motor: 'sql'` returns
   `texto`, `bloques`, `sugerencias`, optional `aclaracion`, and query traces without rows. `respuesta`
@@ -701,8 +702,8 @@ Five module contracts live as **nested `CLAUDE.md` files** (hato, inventory, apl
   formatting lives in `src/utils/escoSql/formato.ts`. See [P2 contract](docs/esco2/esco-sql-p2-contrato-v1.md).
   The P2 contract itself needs no migration, secret or flag. Its backend was deployed with the approved P4 candidate in v15; frontend activation remains a separate gate.
 - **Esco SQL is the Esco 2.0 baseline (2026-11-08).** PR #464 (migration 192, `esco-consultas` v12 with `motor: 'sql'`) replaces the
-  planner approach; the planner stack stays in the repo but is no longer the line of work. Live access for Gerencia: page `/esco-sql`
-  (PR #467) and a second floating button next to the classic Esco one (PR #468); the classic Esco panel (`chat.tsx`) is untouched.
+  planner approach; the planner stack stays in the repo but is no longer the line of work. The beta page `/esco-sql`
+  (PR #467) and second floating button (PR #468) were removed 2026-12-10; the classic Esco panel now runs the SQL engine.
   First measurement: 122 questions × 3 runs, 80,1 % correct — `docs/esco2/esco-sql-baseline-2026-11-08.md`. The eval runner is
   `scripts/esco-sql-eval/`; the question bank, truth and answers are private (the repo is public) and live outside it.
 - Migration 189 (`aplicaciones_productos_alternativos`) is in the live ledger as
