@@ -85,8 +85,8 @@ export const VISTAS_ESCO: readonly VistaEscoDoc[] = [
   {
     nombre: 'v_esco_hato_eventos',
     descripcion:
-      'Eventos del hato, una fila por evento: partos, servicios, abortos, secados, ventas y muertes, con la chapeta, el toro y el tipo de servicio. «¿Cuántos partos hubo en 2026?» es COUNT(*) de tipo = \'parto\' con la fecha del EVENTO; ultimo_parto_fecha de v_esco_hato es solo el último parto de cada vaca y no sirve para contar partos. fecha_confianza dice si la fecha es exacta o aproximada.',
-    columnas: 'evento_id, animal_id, chapeta, nombre, tipo, fecha, fecha_confianza, tipo_servicio, toro, fuente',
+      'Eventos del hato, una fila por evento: partos, servicios, abortos, secados, ventas y muertes, con la chapeta, el toro y el tipo de servicio. «¿Cuántos partos hubo en 2026?» es COUNT(*) de tipo = \'parto\' con la fecha del EVENTO; ultimo_parto_fecha de v_esco_hato es solo el último parto de cada vaca y no sirve para contar partos. fecha_confianza dice si la fecha es exacta o aproximada. En los partos, cria_destino dice qué pasó con la cría (retenida, macho_vendido, hembra_vendida, muerta) y cria_chapeta / cria_estado describen su ficha si se le creó: el destino de la cría es un dato registrado, no lo infieras de los ingresos, y la venta de la cría no es una venta de la madre.',
+    columnas: 'evento_id, animal_id, chapeta, nombre, tipo, fecha, fecha_confianza, tipo_servicio, toro, fuente, cria_destino, cria_chapeta, cria_estado',
   },
   {
     nombre: 'v_esco_hato_pesajes',
@@ -99,6 +99,60 @@ export const VISTAS_ESCO: readonly VistaEscoDoc[] = [
     descripcion:
       'Producción de leche del hato por quincena (litros que se entregaron), sin dinero. «¿Cuántos litros se pesaron / produjo el hato en octubre?» se responde con SUM(litros) de las quincenas de ese mes (por fecha_inicio), no con los pesajes individuales ni con las ventas. origen_dato: medido o derivado_mensual.',
     columnas: 'anio, mes, quincena, fecha_inicio, fecha_fin, litros, num_vacas_ordeno, origen_dato',
+  },
+  {
+    nombre: 'v_esco_presupuesto',
+    descripcion:
+      'Presupuesto ANUAL aprobado: una fila por año, negocio, categoría y concepto de gasto, con monto_anual en pesos. No hay presupuesto trimestral ni mensual guardado: si piden un trimestre, prorratea el anual (÷ 4, o la fracción de meses) y dilo. La ejecución se compara contra v_esco_gastos (gasto confirmado) agregando ANTES cada lado por la misma llave (categoría o concepto). Un rubro con gasto y sin presupuesto queda «sin presupuesto», no con 0 %.',
+    columnas: 'presupuesto_id, anio, negocio, categoria, concepto, monto_anual',
+  },
+  {
+    nombre: 'v_esco_compras',
+    descripcion:
+      'Compras de insumos registradas en inventario: una fila por compra de un producto, con cantidad (en la unidad del producto), costo_unitario y costo_total en pesos, proveedor y número de factura. Fecha de negocio: fecha (de la compra). No hay estado de «recibido»: la compra se registra cuando entra a bodega. Para gasto financiero de insumos usa v_esco_gastos; para qué insumos y cuántos se compraron, esta vista.',
+    columnas: 'compra_id, fecha, producto_id, producto, categoria, cantidad, unidad, costo_unitario, costo_total, proveedor, numero_factura',
+  },
+  {
+    nombre: 'v_esco_insumos_movimientos',
+    descripcion:
+      'Kárdex de insumos: cada movimiento de inventario con su fecha REAL, tipo_movimiento (Entrada, Salida por Aplicación, Salida Otros, Ajuste), cantidad (siempre positiva; el tipo dice el sentido), saldo_anterior y saldo_nuevo, y la aplicación que lo consumió. Para «cuánto usamos / consumimos» de un insumo en un período, suma las salidas (tipo_movimiento LIKE \'Salida%\'); para «cuánto compramos», las Entrada o v_esco_compras; para el saldo a una fecha, el saldo_nuevo del último movimiento hasta esa fecha; el saldo de hoy está en v_esco_inventario.',
+    columnas: 'movimiento_id, fecha, producto_id, producto, categoria, tipo_movimiento, cantidad, unidad, saldo_anterior, saldo_nuevo, valor_movimiento, aplicacion_id, aplicacion, factura, provisional',
+  },
+  {
+    nombre: 'v_esco_aplicaciones_lotes',
+    descripcion:
+      'Una fila por aplicación y lote. Plan: total_arboles, calibracion_litros_arbol, tamano_caneca (litros), canecas_planeadas, kilos_planeados, litros_mezcla_planeados. Ejecución: canecas_aplicadas, bultos_aplicados, primera y última fecha real. Costos POR LOTE con la misma regla que v_esco_aplicaciones: costo_insumos = lo usado en ese lote × precio actual; jornales y costo_mano_obra = registros de la tarea de la aplicación en ese lote. % de avance = 100 × canecas_aplicadas / canecas_planeadas (o bultos si es fertilización edáfica). NULL = sin dato, no cero.',
+    columnas: 'aplicacion_id, nombre_aplicacion, tipo, estado, lote_id, lote, total_arboles, calibracion_litros_arbol, tamano_caneca, canecas_planeadas, kilos_planeados, litros_mezcla_planeados, canecas_aplicadas, bultos_aplicados, primera_fecha_real, ultima_fecha_real, costo_insumos, jornales, costo_mano_obra',
+  },
+  {
+    nombre: 'v_esco_aplicaciones_diario',
+    descripcion:
+      'Lo realmente aplicado, una fila por día, lote y producto: fecha REAL del movimiento, cantidad en su unidad y costo (cantidad × precio actual del producto). Úsala para cortar consumo o costo de aplicaciones por mes, semana o rango de fechas, y por tipo (Fumigación, Fertilización, Drench) y lote: agrupa por DATE_TRUNC(\'month\', fecha). No traigas el plan de aquí: el plan está en v_esco_aplicaciones_productos y v_esco_aplicaciones_lotes.',
+    columnas: 'movimiento_diario_id, fecha, aplicacion_id, nombre_aplicacion, tipo, lote_id, lote, producto_id, producto, categoria_producto, cantidad, unidad, costo',
+  },
+  {
+    nombre: 'v_esco_tareas',
+    descripcion:
+      'Labores PLANEADAS: una fila por tarea, con estado (Programada, En Proceso, Completada…), fechas estimadas y reales, jornales_estimados y jornales_registrados (todos los registros de esa tarea, sin corte de fecha). «Tareas planeadas para la semana pasada» = tareas cuyo rango estimado (fecha_estimada_inicio a fecha_estimada_fin) se cruza con esa semana; para los jornales de ESA semana cruza con v_esco_jornales por tarea_id agregando antes.',
+    columnas: 'tarea_id, codigo_tarea, nombre, tipo_tarea, estado, prioridad, fecha_estimada_inicio, fecha_estimada_fin, fecha_inicio_real, fecha_fin_real, jornales_estimados, lotes, jornales_registrados',
+  },
+  {
+    nombre: 'v_esco_ganado_inventario',
+    descripcion:
+      'Inventario ACTUAL del ganado de CEBA (no el hato lechero): una fila por potrero con novillos, toros y cabezas, su finca, lote y etapa (terneros|levante|ceba|repele; NULL = sin clasificar, muéstralo como tal, nunca lo repartas). ultimo_peso_kg es el peso promedio del ÚLTIMO EVENTO registrado en ese potrero (ultimo_peso_fecha), no un pesaje de todos los animales: dilo así. Total de cabezas = SUM(cabezas).',
+    columnas: 'potrero_id, finca, lote, potrero, etapa, potrero_activo, novillos, toros, cabezas, ultimo_peso_kg, ultimo_peso_fecha',
+  },
+  {
+    nombre: 'v_esco_ganado_movimientos',
+    descripcion:
+      'Movimientos del ganado de CEBA: compra, venta, muerte, traslado_entrada, traslado_salida y ajuste, con el potrero afectado (finca, lote, potrero) y los deltas con signo (cabezas_delta < 0 = salieron). Cuenta solo estado = \'confirmado\'; pendiente y descartado no movieron el inventario. es_cambio_real = compra, venta o muerte: un traslado (dos filas espejo con el mismo grupo_id) o un ajuste (conteo físico) NO es un cambio del hato. «Muertes en el año» = tipo = \'muerte\'; cero filas es cero muertes registradas.',
+    columnas: 'movimiento_id, fecha, tipo, estado, es_cambio_real, finca, lote, potrero, etapa, novillos_delta, toros_delta, cabezas_delta, peso_promedio_kg, grupo_id, transaccion_ganado_id',
+  },
+  {
+    nombre: 'v_esco_ganado_pesos',
+    descripcion:
+      'Historial de pesos del ganado de CEBA por potrero: una fila por evento con su peso promedio por cabeza. Es el peso del evento (compra, venta, traslado o pesaje), no un pesaje individual. Para «el peso del lote X» toma la fila más reciente de ese lote o potrero (filtra lote o potrero con ILIKE) y di su fecha.',
+    columnas: 'pesaje_id, fecha, potrero_id, finca, lote, potrero, peso_promedio_kg',
   },
 ];
 
@@ -170,6 +224,13 @@ export const VALORES_ESCO: readonly { columna: string; valores: readonly string[
     nota: '"Riego" está guardado con un espacio al final: filtra con ILIKE o btrim()',
   },
   { columna: 'v_esco_clima_diario.lluvia_estado', valores: ['completo', 'cota_inferior', 'sin_dato'] },
+  { columna: 'v_esco_hato_eventos.cria_destino', valores: ['retenida', 'macho_vendido', 'hembra_vendida', 'muerta'], nota: 'NULL = no registrado o el evento no es un parto' },
+  { columna: 'v_esco_insumos_movimientos.tipo_movimiento', valores: ['Entrada', 'Salida por Aplicación', 'Salida Otros', 'Ajuste'] },
+  { columna: 'v_esco_aplicaciones_lotes.tipo / v_esco_aplicaciones_diario.tipo', valores: ['Fumigación', 'Fertilización', 'Drench'] },
+  { columna: 'v_esco_ganado_movimientos.tipo', valores: ['compra', 'venta', 'muerte', 'traslado_entrada', 'traslado_salida', 'ajuste'] },
+  { columna: 'v_esco_ganado_movimientos.estado', valores: ['pendiente', 'confirmado', 'descartado'] },
+  { columna: 'v_esco_ganado_inventario.etapa / v_esco_ganado_movimientos.etapa', valores: ['terneros', 'levante', 'ceba', 'repele'], nota: 'NULL = potrero sin clasificar' },
+  { columna: 'v_esco_tareas.estado', valores: ['Programada', 'En Proceso', 'Completada'], nota: 'los vistos hasta hoy; si dudas, SELECT DISTINCT estado' },
 ];
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -231,6 +292,7 @@ REGLAS
 14. UNA SOLA SENTENCIA. No envíes varias sentencias ni un punto y coma entre ellas. Un punto y coma dentro de un texto entre comillas es un literal válido: el texto viaja como parámetro.
 ${reglaPyG(Boolean(opciones.pyg))}
 16. ACTÚA, NO OFREZCAS. Lo que puedas hacer con tus herramientas, hazlo ya: nunca contestes "Sí, puedo…" ni "¿Quieres que…?". Si el usuario envía algo que sugeriste, o dice "sí", "dale", "hazlo", ejecútalo. Si una herramienta no permite algo (un eje secundario) o el detalle no cabe, dilo en una frase y entrega lo más cercano, rotulado como tal.
+17. FUERA DEL NEGOCIO. Esta finca maneja aguacate Hass, hato lechero, ganado de ceba y sus finanzas. Si la pregunta nombra algo que no encaja con ninguno (un cultivo, animal, lote o persona que no existe en las vistas después de buscarlo con la regla 2), no inventes una lectura: di qué no encontraste y haz UNA pregunta corta para aclarar a qué se refiere.
 
 FORMATO DE NÚMEROS (colombiano)
 - Miles con punto: 1.234. Decimales con coma: 2,5.
