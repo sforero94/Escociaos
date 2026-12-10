@@ -209,12 +209,14 @@ describe('migración 192 — contrato del archivo', () => {
   });
 
   it('cada vista del archivo está descrita en el prompt, y al revés', () => {
-    // Las vistas que agregan la 195 y la 212 viven en su propio archivo; el prompt describe las de las tres.
+    // Las vistas que agregan la 195, la 212 y la 216 viven en su propio archivo; el prompt describe las de las tres.
     const m195 = readFileSync(new URL('../sql/migrations/195_esco_sql_hato_monitoreo_vistas.sql', import.meta.url), 'utf8');
     const de195 = [...m195.matchAll(/CREATE VIEW public\.(v_esco_\w+) WITH/g)].map((m) => m[1]);
     const m212 = readFileSync(new URL('../sql/migrations/212_esco_sql_vistas_cobertura.sql', import.meta.url), 'utf8');
     const de212 = [...m212.matchAll(/CREATE VIEW public\.(v_esco_\w+) WITH/g)].map((m) => m[1]);
-    expect([...new Set([...vistasEnArchivo, ...de195, ...de212])].sort()).toEqual(VISTAS_ESCO.map((v) => v.nombre).sort());
+    const m216 = readFileSync(new URL('../sql/migrations/216_esco_sql_gastos_factura_pendientes.sql', import.meta.url), 'utf8');
+    const de216 = [...m216.matchAll(/CREATE VIEW public\.(v_esco_\w+) WITH/g)].map((m) => m[1]);
+    expect([...new Set([...vistasEnArchivo, ...de195, ...de212, ...de216])].sort()).toEqual(VISTAS_ESCO.map((v) => v.nombre).sort());
   });
 
   it('la RPC es SECURITY INVOKER, con search_path pineado, y no se da a anon', () => {

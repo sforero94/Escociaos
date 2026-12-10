@@ -22,8 +22,14 @@ export const VISTAS_ESCO: readonly VistaEscoDoc[] = [
   {
     nombre: 'v_esco_gastos',
     descripcion:
-      'Gastos CONFIRMADOS de finanzas (los pendientes ya están excluidos). Fecha de negocio: fecha. valor en pesos colombianos.',
-    columnas: 'id, fecha, valor, nombre, negocio, region, categoria, concepto, proveedor',
+      'Gastos CONFIRMADOS de finanzas (los pendientes ya están excluidos). Fecha de negocio: fecha. valor en pesos colombianos. tiene_factura = true si el gasto tiene la factura adjunta en el sistema; false no prueba que no exista la factura en papel: dilo así.',
+    columnas: 'id, fecha, valor, nombre, negocio, region, categoria, concepto, proveedor, tiene_factura',
+  },
+  {
+    nombre: 'v_esco_gastos_pendientes',
+    descripcion:
+      'Gastos NO confirmados (pendientes u otro estado distinto de Confirmado), con su estado. No entran a ningún total de gasto: úsala solo cuando pregunten por pendientes. 0 filas aquí significa que no hay gastos pendientes.',
+    columnas: 'id, fecha, valor, nombre, negocio, region, categoria, concepto, proveedor, tiene_factura, estado',
   },
   {
     nombre: 'v_esco_ingresos',

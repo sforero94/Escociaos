@@ -673,6 +673,71 @@
           "name": "proveedor",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "tiene_factura",
+          "type": "boolean",
+          "sql_type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_gastos_pendientes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "valor",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "nombre",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "negocio",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "region",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "categoria",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "concepto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "proveedor",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tiene_factura",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },

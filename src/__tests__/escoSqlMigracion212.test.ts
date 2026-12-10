@@ -157,8 +157,8 @@ describe('212 · contrato del archivo', () => {
     expect(M212).toContain("'d4b9e47f8ec0e686ddc69252fb4e691d'");
   });
 
-  it('el catálogo del compilador tiene 23 vistas', () => {
-    expect(catalogo.views).toHaveLength(23);
+  it('el catálogo del compilador tiene las 23 vistas de la 212 más v_esco_gastos_pendientes (216)', () => {
+    expect(catalogo.views).toHaveLength(24);
   });
 });
 
