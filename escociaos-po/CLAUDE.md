@@ -205,12 +205,24 @@ Every run follows this. Do not skip phases; do not reorder them.
      the same as the tool working: the 2026-09-24 preflight passed green while
      `SUPABASE_GET_PROJECT_LOGS` answered 410 to every call.
 
+  0. **Before any other tool call, mark the session as a routine** (ESCO-199,
+     2026-12-10): `touch /tmp/escocia-po-rutina-desatendida`. The project
+     routines arrive with `CLAUDE_CODE_SESSION_ATTENDED=1`, so without the
+     marker the guard hook would ask instead of deny. Only scheduled runs
+     create it; a live session (the Saturday reply) never does. Then confirm
+     the hook is loaded: `ls ~/.claude/settings.json` must exist and name
+     `supabase-guard.py` (the cloud environment's setup script writes it).
+     If it does not, that is ESCO-199 again: a P1 against the operation, and
+     Friday does not apply its migration.
   4. **Record whether the session counts as unattended.** Run
      `echo "ATTENDED=${CLAUDE_CODE_SESSION_ATTENDED-unset}"` and copy the line
-     into the report's NO CORRIÓ section. The permission hook denies instead of
-     asking only when this is not `1` (2026-09-27). If a Routine ever reports
-     `ATTENDED=1`, the hook cannot tell it from a live session and prompts can
-     stall runs again: that is a P1 against the operation.
+     into the report's NO CORRIÓ section, together with whether the marker of
+     step 0 exists. The permission hook denies instead of
+     asking only when this is not `1` (2026-09-27), or when the marker of
+     step 0 exists (2026-12-10). Since the routines moved to the project they
+     report `ATTENDED=1` by design, so the marker is what tells the hook. A
+     routine with neither `ATTENDED≠1` nor the marker is a P1 against the
+     operation.
 
   **A missing/renamed tool, an inactive toolkit connection, or an account that
   resolves to the wrong project is a P1 finding against the operation**, filed
