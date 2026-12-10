@@ -1483,6 +1483,11 @@
           "name": "nivel",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "area_hectareas",
+          "type": "numeric",
+          "sql_type": "numeric(10,2)"
         }
       ]
     },

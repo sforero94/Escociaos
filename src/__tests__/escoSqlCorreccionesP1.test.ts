@@ -223,13 +223,13 @@ describe('F12 — el punto y coma dentro de un texto', () => {
 });
 
 describe('el prompt sigue completo y numerado', () => {
-  it('no crece sin límite: 32.009 caracteres con la 212, la regla 5 y el catálogo de la 213 (2026-12-10)', () => {
+  it('no crece sin límite: 34.067 caracteres con las fallas dev, la regla 18 y el área del lote de la 214 (2026-12-10)', () => {
     // Las reglas nuevas entraron recortando texto duplicado. Una regla más tiene que pagar su espacio.
     // La 212 sumó 9 vistas (≈ 7.200 caracteres); la regla 5 de completitud, ≈ 550 más.
-    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(32050);
+    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(34100);
   });
-  it('trae las 17 reglas en orden, sin saltos', () => {
+  it('trae las 18 reglas en orden, sin saltos', () => {
     const numeros = [...REGLAS.matchAll(/\n(\d+)\. /g)].map((m) => Number(m[1]));
-    expect(numeros).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+    expect(numeros).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
   });
 });
