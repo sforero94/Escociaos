@@ -239,6 +239,8 @@ export async function manejarSql(entrada: {
   hoy: string;
   contextoTurno?: ContextoTurnoSql;
   modelo?: { modelo: string; esfuerzo: "none" | "low" | "medium" };
+  /** Revisión antes de responder (src/utils/escoSql/revision.ts). Flag ESCO_SQL_REVISION=activa. */
+  revision?: boolean;
   registrar?: (evento: Record<string, unknown>) => void;
   onEvento?: (evento: EventoProgresoSql) => void;
   signal?: AbortSignal;
@@ -255,6 +257,8 @@ export async function manejarSql(entrada: {
   const inicio = Date.now();
   let numeroConsultas = 0;
   let erroresConsultas = 0;
+  /** Solo el conteo: los problemas son texto del modelo y pueden llevar datos de la finca. */
+  let revision: { ok: boolean; problemas: number } | null = null;
   const terminar = (
     estadoHttp: number,
     cuerpo: Record<string, unknown>,
@@ -282,6 +286,7 @@ export async function manejarSql(entrada: {
       consultas: numeroConsultas,
       errores: erroresConsultas,
       llamadas: uso?.llamadas ?? null,
+      ...(revision ? { revision } : {}),
       ms: Date.now() - inicio,
       costoUsd: uso?.costoUsd ?? null,
     });
@@ -303,6 +308,7 @@ export async function manejarSql(entrada: {
       ejecutarPyg: !entrada.usuarioIdActor && tieneTablas(entrada.cliente) ? ejecutorPygSupabase(entrada.cliente) : undefined,
       hoy: entrada.hoy,
       config: entrada.modelo,
+      revision: entrada.revision,
       onEvento: (evento) => {
         numeroConsultas = Math.max(numeroConsultas, evento.consulta);
         if (evento.type === "consulta_fin" && !evento.ok) erroresConsultas++;
@@ -318,6 +324,7 @@ export async function manejarSql(entrada: {
           motivo,
         }),
     });
+    if (r.revision) revision = { ok: r.revision.ok, problemas: r.revision.problemas.length };
     numeroConsultas = r.consultas.length;
     erroresConsultas = r.consultas.filter((c) => c.error).length;
     const consultas = r.consultas.map((

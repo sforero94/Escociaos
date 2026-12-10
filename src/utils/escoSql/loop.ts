@@ -19,6 +19,7 @@ import { leerRespuestaFinal, type Aclaracion } from './respuesta.ts';
 import { normalizarHistorialEfectivoSql, type MensajeHistorialSql } from './historial.ts';
 export { MAX_HISTORIAL_SQL, textoHistorialSql } from './historial.ts';
 export type { MensajeHistorialSql } from './historial.ts';
+import { CONSULTAS_EXTRA_REVISION, leerVeredicto, MAX_TOKENS_REVISION, mensajeCorreccion, mensajesRevision, type Veredicto } from './revision.ts';
 import { filasPyG, HERRAMIENTA_CONSULTAR_PYG, leerArgumentosPyG, textoResultadoPyG, type ArgumentosPyG, type ReportePyG } from './pyg.ts';
 
 export const MAX_CONSULTAS = 4;
@@ -83,6 +84,8 @@ export interface ResultadoPregunta {
   consultas: ConsultaSql[];
   uso: UsoSql;
   ms: number;
+  /** Solo si la revisión estaba activa y corrió: su veredicto sobre la primera respuesta. */
+  revision?: Veredicto;
 }
 
 export type EventoProgresoSql =
@@ -108,6 +111,11 @@ export interface EntradaPregunta {
   onEvento?: (evento: EventoProgresoSql) => void;
   /** Best effort: never starts another model or SQL call after cancellation. */
   signal?: AbortSignal;
+  /**
+   * Revisión antes de responder (revision.ts): una llamada más que compara la respuesta con la
+   * pregunta y las consultas; si encuentra un problema, el modelo corrige una vez. Apagada por defecto.
+   */
+  revision?: boolean;
 }
 
 const columnaVisual = {
@@ -191,9 +199,12 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
   const bloques: Bloque[] = [];
   let rondas = 0;
   let numeroLlamada = 0;
+  let limiteConsultas = MAX_CONSULTAS;
+  let veredicto: Veredicto | undefined;
 
   const mensajes: MensajeLLM[] = [{ role: 'system', content: construirPrompt(entrada.hoy, { pyg: Boolean(entrada.ejecutarPyg) }) }];
-  for (const m of normalizarHistorialEfectivoSql(entrada.historial ?? [])) {
+  const historialEfectivo = normalizarHistorialEfectivoSql(entrada.historial ?? []);
+  for (const m of historialEfectivo) {
     mensajes.push({ role: m.rol === 'assistant' ? 'assistant' : 'user', content: m.texto });
   }
   mensajes.push({ role: 'user', content: entrada.pregunta });
@@ -209,12 +220,41 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
   const terminar = (bruto: string): ResultadoPregunta => {
     const final = leerRespuestaFinal(bruto);
     const texto = abreviarDineroEnTexto(final.texto) || 'No pude armar una respuesta. Intenta reformular la pregunta.';
-    return { ...final, texto, respuesta: texto, bloques, consultas, uso, ms: reloj() - inicio };
+    return { ...final, texto, respuesta: texto, bloques, consultas, uso, ms: reloj() - inicio, ...(veredicto ? { revision: veredicto } : {}) };
+  };
+
+  /** Devuelve los problemas si la revisión pide corregir; null si aprueba, no aplica o falla. */
+  const revisar = async (bruto: string): Promise<string[] | null> => {
+    const final = leerRespuestaFinal(bruto);
+    if (final.aclaracion || !final.texto.trim()) return null;
+    const ultimoUsuario = [...historialEfectivo].reverse().find((m) => m.rol !== 'assistant');
+    const ultimoAsistente = [...historialEfectivo].reverse().find((m) => m.rol === 'assistant');
+    try {
+      const r = await entrada.llm.completar({
+        modelo: config.modelo,
+        esfuerzo: config.esfuerzo,
+        mensajes: mensajesRevision({
+          pregunta: entrada.pregunta,
+          hoy: entrada.hoy,
+          contextoPrevio: historialEfectivo.length ? { usuario: ultimoUsuario?.texto, asistente: ultimoAsistente?.texto } : undefined,
+          respuesta: final.texto,
+          consultas,
+        }),
+        maxTokens: MAX_TOKENS_REVISION,
+      });
+      registrarUso(r.uso);
+      veredicto = leerVeredicto(r.texto);
+    } catch (e) {
+      // La revisión nunca tumba una respuesta: si el proveedor falla, se entrega la que había.
+      if (e instanceof DOMException && e.name === 'AbortError') throw e;
+      return null;
+    }
+    return veredicto.ok ? null : veredicto.problemas;
   };
 
   while (true) {
     comprobarCancelacion();
-    const puedeConsultar = consultas.length < MAX_CONSULTAS;
+    const puedeConsultar = consultas.length < limiteConsultas;
     const puedeUsarHerramientas = rondas < MAX_RONDAS_SQL;
     const herramientas: unknown[] = [];
     if (puedeUsarHerramientas) {
@@ -235,7 +275,20 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
     rondas++;
 
     const llamadas = r.llamadas;
-    if (!llamadas.length || !puedeUsarHerramientas) return terminar(r.texto);
+    if (!llamadas.length || !puedeUsarHerramientas) {
+      // Una sola revisión por pregunta, y solo si quedan rondas para corregir.
+      if (entrada.revision && !veredicto && puedeUsarHerramientas && rondas < MAX_RONDAS_SQL) {
+        const problemas = await revisar(r.texto);
+        comprobarCancelacion();
+        if (problemas) {
+          limiteConsultas = Math.max(limiteConsultas, consultas.length + CONSULTAS_EXTRA_REVISION);
+          mensajes.push({ role: 'assistant', content: r.texto ?? '' });
+          mensajes.push({ role: 'user', content: mensajeCorreccion(problemas, limiteConsultas - consultas.length) });
+          continue;
+        }
+      }
+      return terminar(r.texto);
+    }
 
     // Protocolo de herramientas de OpenAI: el turno del asistente lleva sus llamadas y cada una
     // recibe su mensaje 'tool'. Todas las llamadas deben quedar respondidas, aunque no se ejecuten.
@@ -263,8 +316,8 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
         continue;
       }
       if (llamada.nombre === 'consultar_pyg' && entrada.ejecutarPyg) {
-        if (consultas.length >= MAX_CONSULTAS) {
-          responder(`No ejecutada: ya usaste las ${MAX_CONSULTAS} consultas permitidas.`);
+        if (consultas.length >= limiteConsultas) {
+          responder(`No ejecutada: ya usaste las ${limiteConsultas} consultas permitidas.`);
           continue;
         }
         const n = consultas.length + 1;
@@ -300,8 +353,8 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
         continue;
       }
       if (llamada.nombre !== 'consultar_sql') { responder('Herramienta no admitida.'); continue; }
-      if (consultas.length >= MAX_CONSULTAS) {
-        responder(`No ejecutada: ya usaste las ${MAX_CONSULTAS} consultas permitidas.`);
+      if (consultas.length >= limiteConsultas) {
+        responder(`No ejecutada: ya usaste las ${limiteConsultas} consultas permitidas.`);
         continue;
       }
       const n = consultas.length + 1;
@@ -336,10 +389,10 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
       }
     }
 
-    if (consultas.length >= MAX_CONSULTAS) {
+    if (consultas.length >= limiteConsultas) {
       mensajes.push({
         role: 'user',
-        content: `Ya usaste las ${MAX_CONSULTAS} consultas permitidas. Responde ahora con lo que obtuviste; si falta algo, dilo.`,
+        content: `Ya usaste las ${limiteConsultas} consultas permitidas. Responde ahora con lo que obtuviste; si falta algo, dilo.`,
       });
     }
   }

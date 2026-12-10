@@ -234,7 +234,7 @@ export async function manejar(req: Request, deps: Dependencias): Promise<Respons
         const historial = normalizarHistorialEfectivoSql(solicitud.historial);
         const contextoTurno = await crearContextoTurnoSql(esServicio ? 'telegram' : 'web', historial, deps.crearIdTurno);
         const llmSql = (deps.crearLLM ?? ((k: string) => crearClienteOpenRouter(k, fetch, 'Esco SQL esco-consultas')))(apiKey);
-        const entradaSql = { cliente, usuarioIdActor: esServicio ? solicitud.usuario_id : undefined, llm: llmSql, pregunta: solicitud.pregunta, historial, contextoTurno, hoy, registrar: deps.registrar };
+        const entradaSql = { cliente, usuarioIdActor: esServicio ? solicitud.usuario_id : undefined, llm: llmSql, pregunta: solicitud.pregunta, historial, contextoTurno, hoy, registrar: deps.registrar, revision: deps.env('ESCO_SQL_REVISION') === 'activa' };
         if (!esServicio && req.headers.get('accept')?.split(',').some((valor) => valor.trim().split(';')[0] === 'text/event-stream')) {
             return respuestaStreamSql(req, entradaSql);
         }

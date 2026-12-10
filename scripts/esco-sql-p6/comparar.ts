@@ -80,7 +80,7 @@ function receiptEvidence(c: Obj, metrics: Obj, ids: Set<string>, issue: (code: s
   const snapshotMatch=Object.hasOwn(snapshot,'uso') && same(snapshot.uso,receipt.uso) && same(snapshot.recibo,receipt);
   if (!snapshotMatch) issue('receipt_snapshot_mismatch');
   const log=obj(c.execution_log)?c.execution_log:{};
-  const logMatch=keys(log,['funcion','evento','turno_id','canal','estado','uso','coste','consultas','errores','ms','llamadas','costoUsd']) && log.funcion==='esco-consultas' && log.evento==='turno_sql' && log.turno_id===receipt.turno_id && log.canal===receipt.canal && log.estado===receipt.estado && Object.hasOwn(log,'uso') && same(log.uso,receipt.uso) && same(log.coste,receipt.coste) && log.costoUsd===(receipt.uso?.costoUsd??null) && log.llamadas===(receipt.uso?.llamadas??null);
+  const logMatch=keys(log,['funcion','evento','turno_id','canal','estado','uso','coste','consultas','errores','ms','llamadas','costoUsd','revision']) && log.funcion==='esco-consultas' && log.evento==='turno_sql' && log.turno_id===receipt.turno_id && log.canal===receipt.canal && log.estado===receipt.estado && Object.hasOwn(log,'uso') && same(log.uso,receipt.uso) && same(log.coste,receipt.coste) && log.costoUsd===(receipt.uso?.costoUsd??null) && log.llamadas===(receipt.uso?.llamadas??null);
   if (!logMatch) issue('receipt_log_mismatch');
   const known=receipt.coste.estado==='completo' && receipt.uso!==null && finite(receipt.uso.costoUsd);
   const metricMatch=known ? metrics.cost_source==='observed' && metrics.cost_usd===receipt.uso?.costoUsd : metrics.cost_source==='unknown' && metrics.cost_usd===null;

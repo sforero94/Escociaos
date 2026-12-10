@@ -62,7 +62,8 @@ beforeAll(async () => {
     create function public.get_user_role() returns text language sql stable as $$ select 'Gerencia'::text $$;
     grant usage on schema public to anon,authenticated,service_role;
     create function public.esco_sql_lectura(text) returns jsonb language sql as $$select '{}'::jsonb$$;`);
-  for (const v of (catalogo as CatalogoConsulta).views) {
+  // La guarda de la 213 cuenta las 23 vistas de la 212: las vistas que agregan migraciones posteriores no van.
+  for (const v of (catalogo as CatalogoConsulta).views.filter((v) => v.name !== 'v_esco_gastos_pendientes')) {
     const t = id('qa_' + v.name);
     await db.exec(`create table ${t}(qa_owner uuid, ${v.columns.map((c) => id(c.name) + ' ' + TIPO_SQL[c.type]).join(',')});
       alter table ${t} enable row level security;
