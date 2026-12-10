@@ -92,6 +92,176 @@
       ]
     },
     {
+      "name": "v_esco_aplicaciones_diario",
+      "columns": [
+        {
+          "name": "movimiento_diario_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "aplicacion_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "nombre_aplicacion",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tipo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "lote_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "producto_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "producto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "categoria_producto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "cantidad",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "unidad",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "costo",
+          "type": "numeric",
+          "sql_type": "numeric"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_aplicaciones_lotes",
+      "columns": [
+        {
+          "name": "aplicacion_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "nombre_aplicacion",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tipo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "lote_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "total_arboles",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "calibracion_litros_arbol",
+          "type": "numeric",
+          "sql_type": "numeric(10,4)"
+        },
+        {
+          "name": "tamano_caneca",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "canecas_planeadas",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "kilos_planeados",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "litros_mezcla_planeados",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "canecas_aplicadas",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "bultos_aplicados",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "primera_fecha_real",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "ultima_fecha_real",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "costo_insumos",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "jornales",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "costo_mano_obra",
+          "type": "numeric",
+          "sql_type": "numeric"
+        }
+      ]
+    },
+    {
       "name": "v_esco_aplicaciones_productos",
       "columns": [
         {
@@ -213,6 +383,246 @@
           "name": "tiene_fila",
           "type": "boolean",
           "sql_type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_compras",
+      "columns": [
+        {
+          "name": "compra_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "producto_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "producto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "categoria",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "cantidad",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "unidad",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "costo_unitario",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "costo_total",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "proveedor",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "numero_factura",
+          "type": "text",
+          "sql_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_ganado_inventario",
+      "columns": [
+        {
+          "name": "potrero_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "finca",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "potrero",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "etapa",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "potrero_activo",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "novillos",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "toros",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "cabezas",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "ultimo_peso_kg",
+          "type": "numeric",
+          "sql_type": "numeric(7,1)"
+        },
+        {
+          "name": "ultimo_peso_fecha",
+          "type": "date",
+          "sql_type": "date"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_ganado_movimientos",
+      "columns": [
+        {
+          "name": "movimiento_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "tipo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "es_cambio_real",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "finca",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "potrero",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "etapa",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "novillos_delta",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "toros_delta",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "cabezas_delta",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "peso_promedio_kg",
+          "type": "numeric",
+          "sql_type": "numeric(7,1)"
+        },
+        {
+          "name": "grupo_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "transaccion_ganado_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_ganado_pesos",
+      "columns": [
+        {
+          "name": "pesaje_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "potrero_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "finca",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "potrero",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "peso_promedio_kg",
+          "type": "numeric",
+          "sql_type": "numeric(7,1)"
         }
       ]
     },
@@ -433,6 +843,21 @@
           "name": "fuente",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "cria_destino",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "cria_chapeta",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "cria_estado",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -598,6 +1023,86 @@
           "name": "origen",
           "type": "text",
           "sql_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_insumos_movimientos",
+      "columns": [
+        {
+          "name": "movimiento_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "producto_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "producto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "categoria",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tipo_movimiento",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "cantidad",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "unidad",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "saldo_anterior",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "saldo_nuevo",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "valor_movimiento",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "aplicacion_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "aplicacion",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "factura",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "provisional",
+          "type": "boolean",
+          "sql_type": "boolean"
         }
       ]
     },
@@ -892,6 +1397,41 @@
       ]
     },
     {
+      "name": "v_esco_presupuesto",
+      "columns": [
+        {
+          "name": "presupuesto_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "anio",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "negocio",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "categoria",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "concepto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "monto_anual",
+          "type": "numeric",
+          "sql_type": "numeric(15,2)"
+        }
+      ]
+    },
+    {
       "name": "v_esco_produccion",
       "columns": [
         {
@@ -943,6 +1483,76 @@
           "name": "nivel",
           "type": "text",
           "sql_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_tareas",
+      "columns": [
+        {
+          "name": "tarea_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "codigo_tarea",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "nombre",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tipo_tarea",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "prioridad",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "fecha_estimada_inicio",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "fecha_estimada_fin",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "fecha_inicio_real",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "fecha_fin_real",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "jornales_estimados",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "lotes",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "jornales_registrados",
+          "type": "numeric",
+          "sql_type": "numeric"
         }
       ]
     }
