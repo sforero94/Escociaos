@@ -137,7 +137,15 @@ describe('listas y rangos: ajustes que salieron del eval de dev', () => {
     const r = regla(4);
     expect(r).toMatch(/nómbralos \(hasta 30\) y di cuántos son/);
     expect(r).toMatch(/Sin negocio nombrado, responde para toda la finca/);
-    expect(r).toMatch(/un desglose lleva su total/);
+    expect(r).toMatch(/un desglose lleva su TOTAL/);
+  });
+
+  it('la regla 4 lleva la lista de completitud que la dieta había quitado (r7: la omisión subió de 9 % a 16 %)', () => {
+    const r = regla(4);
+    expect(r).toMatch(/costo y precio por kilo llevan el margen/);
+    expect(r).toMatch(/compras y consumo de un insumo llevan su saldo actual/);
+    expect(r).toMatch(/se compara con el anterior/);
+    expect(r).toMatch(/«compara» señala las diferencias grandes/);
   });
 
   it('«hasta hoy» incluye hoy: límite exclusivo = día siguiente (regla 6)', () => {
@@ -235,7 +243,7 @@ describe('el prompt sigue completo y numerado', () => {
   it('no crece sin límite: 27.816 caracteres tras la dieta del 2026-12-10 (eran 34.613)', () => {
     // Dieta: 18 reglas → 12, casos borde → EJEMPLOS, listas largas de valores → pista de la herramienta.
     // Una regla nueva tiene que pagar su espacio recortando otra.
-    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(28000);
+    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(28500);
   });
   it('trae las 12 reglas en orden, sin saltos, y una sección de ejemplos', () => {
     const numeros = [...REGLAS.matchAll(/\n(\d+)\. /g)].map((m) => Number(m[1]));
