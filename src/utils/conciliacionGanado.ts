@@ -137,7 +137,20 @@ export function pendientesDeConciliar(
 ): PendienteConciliacion[] {
   const finca = resolverFinca(potreros, fincas);
   const movimientosRegistrados = new Set(registrados.map((r) => r.gan_movimiento_id).filter(Boolean));
-  const gruposRegistrados = new Set(registrados.map((r) => r.gan_grupo_id).filter(Boolean));
+  // Un registro sin finca destino («revisado») cierra el grupo entero; un traslado
+  // registrado cierra solo su par origen → destino, con la misma clave del índice
+  // único de la 208: (gan_grupo_id, lower(btrim(finca)), lower(btrim(finca_destino))).
+  const normFinca = (f: string) => f.replace(/^ +| +$/g, '').toLowerCase();
+  const clavePar = (grupo: string, origen: string, destino: string) =>
+    `${grupo}|${normFinca(origen)}|${normFinca(destino)}`;
+  const gruposRegistrados = new Set(
+    registrados.filter((r) => r.gan_grupo_id && r.finca_destino == null).map((r) => r.gan_grupo_id)
+  );
+  const paresRegistrados = new Set(
+    registrados
+      .filter((r) => r.gan_grupo_id && r.finca_destino != null)
+      .map((r) => clavePar(r.gan_grupo_id as string, r.finca, r.finca_destino as string))
+  );
   const despues = movimientos.filter((m) => m.estado === 'confirmado' && m.fecha > FECHA_ANCLA_CONTEO_GANADO);
   const pendientes: PendienteConciliacion[] = [];
 
@@ -182,7 +195,7 @@ export function pendientesDeConciliar(
     let j = 0;
     while (i < salen.length && j < entran.length) {
       const n = Math.min(salen[i].cabezas, entran[j].cabezas);
-      pendientes.push({
+      if (!paresRegistrados.has(clavePar(grupoId, salen[i].finca, entran[j].finca))) pendientes.push({
         clave: `grupo_${grupoId}_${salen[i].finca}_${entran[j].finca}`,
         fecha: filas[0].fecha,
         clase: 'traslado',
