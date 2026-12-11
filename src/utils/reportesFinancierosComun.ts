@@ -129,6 +129,110 @@ export function advertenciaPendientes(total: number, cantidad: number): Adverten
   };
 }
 
+// ── Aviso de captura reciente (ESCO-201) ────────────────────────────────────
+//
+// Informativo y nada más: no toca ninguna cifra. Le dice al lector hasta
+// cuándo llega la captura de gastos y qué mes recién cerrado puede faltar.
+// Hay una copia a mano en `reportes-financieros.ts` (ambos árboles edge);
+// `capturaRecienteReportes.test.ts` exige que produzcan el mismo texto.
+
+/** Días tras el cierre de un mes durante los que se avisa que puede faltar captura. */
+export const DIAS_AVISO_MES_CERRADO = 15;
+
+const NOMBRES_MES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/** Días entre dos fechas 'YYYY-MM-DD' (hasta − desde). Aritmética de calendario, sin huso. */
+function diasEntreFechas(desde: string, hasta: string): number {
+  return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000);
+}
+
+function dos(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/**
+ * Día calendario en Bogotá de un `timestamptz`. Colombia es UTC−5 fijo (sin
+ * horario de verano desde 1993), así que la conversión es un desfase
+ * explícito — nunca el huso del navegador ni el día UTC. No importa
+ * `diaBogota()` de `fechas.ts` a propósito: este módulo entra en el bundle de
+ * `esco-consultas` y su grafo de imports está cerrado y vigilado.
+ */
+function diaEnBogota(iso: string): string {
+  const d = new Date(Date.parse(iso) - 5 * 60 * 60 * 1000);
+  return `${d.getUTCFullYear()}-${dos(d.getUTCMonth() + 1)}-${dos(d.getUTCDate())}`;
+}
+
+/**
+ * Avisos 'info' de captura reciente:
+ *   • «Último gasto registrado: dd/mm (hace N días).» — del `created_at` más
+ *     reciente, convertido a día Bogotá (un gasto de las 21:30 del 4-dic
+ *     es 02:30Z del 5 y debe leerse 04/12).
+ *   • «Los gastos de {mes} pueden estar incompletos…» — si el mes anterior a
+ *     `hoy` cerró hace menos de `DIAS_AVISO_MES_CERRADO` días y cae dentro de
+ *     algún rango de egresos del reporte.
+ *
+ * `hoy` es el día local del lector ('YYYY-MM-DD', `obtenerFechaHoy()`); entra
+ * como argumento para que la función sea pura.
+ */
+export function advertenciaCapturaReciente(
+  gastos: { created_at?: string | null }[],
+  hoy: string,
+  rangos: { desde: string; hasta: string }[]
+): AdvertenciaReporte[] {
+  const avisos: AdvertenciaReporte[] = [];
+  const [anioHoy, mesHoy, diaHoy] = hoy.split('-').map(Number);
+
+  // (a) Último gasto registrado.
+  let ultimoMs = -Infinity;
+  let ultimoIso: string | null = null;
+  for (const g of gastos) {
+    if (!g.created_at) continue;
+    const ms = Date.parse(g.created_at);
+    if (Number.isFinite(ms) && ms > ultimoMs) {
+      ultimoMs = ms;
+      ultimoIso = g.created_at;
+    }
+  }
+  if (ultimoIso) {
+    const dia = diaEnBogota(ultimoIso);
+    const [a, m, d] = dia.split('-');
+    const fecha = Number(a) === anioHoy ? `${d}/${m}` : `${d}/${m}/${a}`;
+    const dias = Math.max(0, diasEntreFechas(dia, hoy));
+    const hace = dias === 0 ? 'hoy' : `hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
+    avisos.push({
+      codigo: 'captura_ultimo_gasto',
+      severidad: 'info',
+      mensaje: `Último gasto registrado: ${fecha} (${hace}).`,
+    });
+  }
+
+  // (b) Mes recién cerrado. Ningún mes dura menos de 15 días, así que solo
+  // el mes anterior a `hoy` puede haber cerrado hace menos de 15 días, y
+  // cerró hace exactamente `diaHoy` días.
+  if (diaHoy < DIAS_AVISO_MES_CERRADO) {
+    const anioMes = mesHoy === 1 ? anioHoy - 1 : anioHoy;
+    const mes = mesHoy === 1 ? 12 : mesHoy - 1;
+    const desdeMes = `${anioMes}-${dos(mes)}-01`;
+    const hastaMes = `${anioMes}-${dos(mes)}-${dos(new Date(Date.UTC(anioMes, mes, 0)).getUTCDate())}`;
+    const enPeriodo = rangos.some((r) => r.desde <= hastaMes && r.hasta >= desdeMes);
+    if (enPeriodo) {
+      const nombre = anioMes === anioHoy ? NOMBRES_MES[mes - 1] : `${NOMBRES_MES[mes - 1]} de ${anioMes}`;
+      avisos.push({
+        codigo: 'captura_mes_reciente',
+        severidad: 'info',
+        mensaje:
+          `Los gastos de ${nombre} pueden estar incompletos: el mes cerró hace ${diaHoy} ` +
+          `${diaHoy === 1 ? 'día' : 'días'} y puede faltar captura.`,
+      });
+    }
+  }
+
+  return avisos;
+}
+
 /** Suma sin sorpresas de punto flotante acumuladas en las líneas. */
 export function redondearPesos(valor: number): number {
   return Math.round(valor);

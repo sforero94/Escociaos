@@ -314,3 +314,36 @@ describe('PEPS por finca — paridad', () => {
     }
   });
 });
+
+// ── Aviso de captura reciente (ESCO-201) ────────────────────────────────────
+// Solo texto informativo: las cifras no cambian. El detalle vive en
+// `capturaRecienteReportes.test.ts`; aquí se fija que ambos motores lo emiten igual.
+
+describe('aviso de captura reciente — paridad', () => {
+  it('P&G y Flujo emiten los mismos mensajes y los mismos totales', () => {
+    const conCaptura = <T extends object>(g: T, i: number) => ({
+      ...g,
+      created_at: `2026-11-${String(10 + i).padStart(2, '0')}T15:00:00+00:00`,
+    });
+    const front: DatosCrudosReportes = {
+      ...datosFrontend,
+      gastos: datosFrontend.gastos.map(conCaptura),
+      leido_en: '2026-12-05',
+    };
+    const edge: DatosReportes = { ...datosEdge, gastos: GASTOS_BASE.map(conCaptura), hoy: '2026-12-05' };
+
+    const pygFront = construirPyG(front, construirPeriodosFrontend(2026, 'trimestres'), { vista: 'global', modo: 'trimestres' });
+    const pygEdge = construirResumenPyG(edge, construirPeriodosEdge(2026, 'trimestres'), 'global', 'trimestres');
+    const avisos = pygFront.advertencias.filter((a) => a.codigo.startsWith('captura_')).map((a) => a.mensaje);
+    expect(avisos).toEqual([
+      'Último gasto registrado: 19/11 (hace 16 días).',
+      'Los gastos de noviembre pueden estar incompletos: el mes cerró hace 5 días y puede faltar captura.',
+    ]);
+    expect(pygEdge.advertencias.filter((m) => avisos.includes(m))).toEqual(avisos);
+    expect(pygEdge.totales).toEqual(construirResumenPyG(datosEdge, construirPeriodosEdge(2026, 'trimestres'), 'global', 'trimestres').totales);
+
+    const flujoEdge = construirResumenFlujoCaja(edge, 'global');
+    expect(flujoEdge.advertencias.filter((m) => avisos.includes(m))).toEqual(avisos);
+    expect(construirFlujoCaja(front, 'global').totales).toEqual(construirFlujoCaja(datosFrontend, 'global').totales);
+  });
+});

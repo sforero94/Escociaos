@@ -55,7 +55,9 @@ export type CodigoAdvertencia =
   | 'ganado_venta_sin_inventario'
   | 'ganado_posible_duplicado'
   | 'cosecha_sin_etiqueta'
-  | 'datos_truncados';
+  | 'datos_truncados'
+  | 'captura_ultimo_gasto'
+  | 'captura_mes_reciente';
 
 export interface AdvertenciaReporte {
   codigo: CodigoAdvertencia;
@@ -204,6 +206,11 @@ export interface GastoCrudo {
   nombre?: string | null;
   /** Proveedor del catálogo. Solo para el detalle por cifra. */
   contraparte?: string | null;
+  /**
+   * `fin_gastos.created_at` (timestamptz, ISO). Solo alimenta el aviso
+   * informativo de captura reciente (ESCO-201); ninguna cifra lo lee.
+   */
+  created_at?: string | null;
 }
 
 export interface TransaccionGanadoCruda {
