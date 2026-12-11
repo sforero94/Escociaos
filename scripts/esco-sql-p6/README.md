@@ -75,7 +75,8 @@ Cada captura añade:
 - `snapshot.recibo`/`snapshot.uso` idénticos a los recibidos, sin perder null.
 - `execution_log`: JSON terminal de aplicación con claves exactas `funcion`,
   `evento`, `turno_id`, `canal`, `estado`, `uso`, `coste`, `consultas`, `errores`,
-  `ms`, `llamadas`, `costoUsd`. funcion es esco-consultas y evento es turno_sql;
+  `ms`, `llamadas`, `costoUsd`, y `revision` (opcional: `{ok, problemas}` con el conteo de
+  problemas, solo si corrió la revisión de ESCO_SQL_REVISION). funcion es esco-consultas y evento es turno_sql;
   identidad/estado/uso/coste coinciden con el recibo. Excluir envoltorios del proveedor,
   actor, contenido, SQL y huellas de contenido/historial.
 

@@ -226,8 +226,8 @@ describe('Esco SQL — prompt', () => {
   it('describe cada vista y las reglas de respuesta', () => {
     const p = construirPrompt(HOY);
     for (const v of VISTAS_ESCO) expect(p).toContain(v.nombre);
-    expect(p).toContain('SOLO con cifras que salieron de una consulta');
-    expect(p).toContain('Nunca lo conviertas en 0');
+    expect(p).toContain('Toda cifra y todo conteo salen de una consulta');
+    expect(p).toContain('Sin dato no es cero');
     expect(p).toContain('$95M');
     expect(p).toContain("ILIKE '%texto%'");
   });
