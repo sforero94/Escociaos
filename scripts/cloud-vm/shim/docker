@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Shim de `docker` para desplegar edge functions desde la VM de Claude Code (cloud).
+# Solo actúa sobre `docker run` de la imagen supabase/edge-runtime (el bundler):
+#   - fuerza --network host (el proxy de la VM escucha en 127.0.0.1)
+#   - pasa HTTPS_PROXY/HTTP_PROXY/NO_PROXY y la CA del proxy (DENO_CERT)
+# Todo lo demás pasa intacto al docker real.
+# Con DEPLOY_VM_DRY_RUN=1 corre el bundle y sale con 1: la CLI aborta ANTES de subir.
+set -euo pipefail
+REAL_DOCKER="${REAL_DOCKER:-/usr/bin/docker}"
+CA="${DEPLOY_VM_CA:-/root/.ccr/ca-bundle.crt}"
+
+if [[ "${1:-}" != "run" ]] || ! printf '%s\n' "$@" | grep -q 'supabase/edge-runtime'; then
+  exec "$REAL_DOCKER" "$@"
+fi
+
+shift
+args=()
+while (($#)); do
+  case "$1" in
+    --network|--net) shift 2 ;;            # se reemplaza por host
+    --network=*|--net=*) shift ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+proxy="${HTTPS_PROXY:-${https_proxy:-}}"
+extra=(--network host -e "DENO_CERT=/etc/ccr-ca.crt" -v "$CA:/etc/ccr-ca.crt:ro")
+if [[ -n "$proxy" ]]; then
+  extra+=(-e "HTTPS_PROXY=$proxy" -e "HTTP_PROXY=$proxy" -e "NO_PROXY=localhost,127.0.0.1")
+fi
+echo "[docker-shim] edge-runtime run: red host + proxy + CA" >&2
+if [[ "${DEPLOY_VM_DRY_RUN:-}" == "1" ]]; then
+  set +e
+  "$REAL_DOCKER" run "${extra[@]}" "${args[@]}"
+  rc=$?
+  [[ -n "${DEPLOY_VM_MARCA:-}" ]] && echo "$rc" >"$DEPLOY_VM_MARCA"
+  echo "[docker-shim] DRY RUN: bundle terminó con código $rc. Aborto para que la CLI no suba nada." >&2
+  exit 1
+fi
+exec "$REAL_DOCKER" run "${extra[@]}" "${args[@]}"
