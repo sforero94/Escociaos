@@ -133,12 +133,66 @@ describe('alertasConHechoRegistrado — servicio_sin_confirmacion', () => {
   });
 });
 
+// ESCO-200 — decisión del dueño (2026-12-10): un parto registrado cierra la
+// alerta de secado abierta de esa vaca. Caso vivo: FLACA #5182, `secado_due`
+// `enviada` con clave `secado:…:2026-05-09` («se debe secar hoy (2026-12-09)»)
+// y un evento `parto` del 2026-12-09 — la alerta seguía abierta y escalando.
+describe('alertasConHechoRegistrado — secado_due (ESCO-200)', () => {
+  const FLACA = 'animal-flaca';
+  function secado(overrides: Partial<AlertaAbiertaConHecho> = {}): AlertaAbiertaConHecho {
+    return {
+      id: 'alerta-secado-flaca',
+      tipo: 'secado_due',
+      estado: 'enviada',
+      regla_clave: `secado:${FLACA}:2026-05-09`,
+      animal_id: FLACA,
+      created_at: '2026-12-09T12:30:00.000Z',
+      datos: { numero: 5182, nombre: 'FLACA', fecha_secar: '2026-12-09', fecha_servicio: '2026-05-09' },
+      ...overrides,
+    };
+  }
+
+  it('FLACA: un parto el mismo día de la fecha de secado retira la alerta abierta', () => {
+    const r = alertasConHechoRegistrado([secado()], [evento('parto', '2026-12-09', FLACA)], AHORA);
+    expect(r).toHaveLength(1);
+    expect(r[0].id).toBe('alerta-secado-flaca');
+    expect(r[0].tipo).toBe('secado_due');
+    expect(r[0].evento_tipo).toBe('parto');
+    expect(r[0].evento_fecha).toBe('2026-12-09');
+    expect(r[0].datos.motivo_descarte).toBe('hecho_registrado');
+    expect(r[0].datos.fecha_secar).toBe('2026-12-09');
+  });
+
+  it('un aborto o un secado_real posteriores al servicio también la retiran', () => {
+    for (const tipo of ['aborto', 'secado_real']) {
+      const r = alertasConHechoRegistrado([secado()], [evento(tipo, '2026-11-20', FLACA)], AHORA);
+      expect(r, tipo).toHaveLength(1);
+      expect(r[0].evento_tipo).toBe(tipo);
+    }
+  });
+
+  it('un parto anterior o igual al servicio ancla (el parto previo) no la retira', () => {
+    expect(alertasConHechoRegistrado([secado()], [evento('parto', '2025-08-01', FLACA)], AHORA)).toEqual([]);
+    expect(alertasConHechoRegistrado([secado()], [evento('parto', '2026-05-09', FLACA)], AHORA)).toEqual([]);
+  });
+
+  it('servicio, confirmación, celo o rechequeo no cierran un secado', () => {
+    const eventos = ['servicio', 'confirmacion_prenez', 'celo', 'rechequeo'].map((t) => evento(t, '2026-12-09', FLACA));
+    expect(alertasConHechoRegistrado([secado()], eventos, AHORA)).toEqual([]);
+  });
+
+  it('una alerta de secado manual del gestor no se retira', () => {
+    const manual = secado({ datos: { origen: 'manual', fecha_servicio: '2026-05-09' } });
+    expect(alertasConHechoRegistrado([manual], [evento('parto', '2026-12-09', FLACA)], AHORA)).toEqual([]);
+  });
+});
+
 describe('alertasConHechoRegistrado — tipos fuera de alcance', () => {
-  it('secado_due, tratamiento_paso, rechequeo_due y tipos desconocidos nunca se retiran por este camino', () => {
+  it('tratamiento_paso, rechequeo_due y tipos desconocidos nunca se retiran por este camino', () => {
     const eventos = ['parto', 'confirmacion_prenez', 'aborto', 'servicio', 'secado_real'].map((t) =>
       evento(t, '2026-09-20'),
     );
-    for (const tipo of ['secado_due', 'tratamiento_paso', 'rechequeo_due', 'otro_modulo']) {
+    for (const tipo of ['tratamiento_paso', 'rechequeo_due', 'otro_modulo']) {
       expect(alertasConHechoRegistrado([alerta({ tipo })], eventos, AHORA)).toEqual([]);
     }
   });

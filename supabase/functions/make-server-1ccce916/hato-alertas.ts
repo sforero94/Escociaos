@@ -1010,12 +1010,16 @@ export interface AlertaRetiradaPorHechoRegistrado {
 }
 
 /** Eventos que responden cada tipo, y si un evento con la MISMA fecha que el
- * ancla cuenta. Solo los dos tipos de gerencia ligados a un servicio: el
- * resto (`secado_due`, `tratamiento_paso`, `rechequeo_due`) se cierra por
- * otros caminos y no se opina sobre ellos aquí. */
+ * ancla cuenta. Solo los tipos ligados a un servicio (los tres anclan en
+ * `datos.fecha_servicio`): el resto (`tratamiento_paso`, `rechequeo_due`) se
+ * cierra por otros caminos y no se opina sobre ellos aquí. */
 const EVENTOS_QUE_RESPONDEN: Partial<Record<TipoAlertaHato, readonly string[]>> = {
   // Solo `parto`: es literalmente el hecho que la alerta anticipa.
   parto_proximo: ['parto'],
+  // ESCO-200 (decisión del dueño 2026-12-10): se secó, parió o abortó
+  // después del servicio -- ya no hay nada que secar de esa preñez. Caso
+  // vivo: FLACA #5182 parió el mismo día de su fecha de secado.
+  secado_due: ['secado_real', 'parto', 'aborto'],
   // Cualquiera de estos cierra la pregunta "¿quedó preñada de este
   // servicio?": confirmada, parió, abortó, o se volvió a servir (ese
   // servicio nuevo genera su propia alerta con su propia clave).
@@ -1049,7 +1053,8 @@ function fechaAnclaHecho(alerta: AlertaAbiertaConHecho): { fecha: string; estric
 }
 
 /**
- * Alertas ABIERTAS de `parto_proximo` / `servicio_sin_confirmacion` cuyo
+ * Alertas ABIERTAS de `parto_proximo` / `servicio_sin_confirmacion` /
+ * `secado_due` (ESCO-200) cuyo
  * hecho ya está en `hato_eventos`. El caller (`hato-alertas-tick.ts`, fase 0)
  * las marca `descartada` con `datos.motivo_descarte = 'hecho_registrado'`.
  *
