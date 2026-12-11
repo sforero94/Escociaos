@@ -155,3 +155,7 @@ esta corrida** — filado como hallazgo contra la operacion.
 - Patrón para lógica Deno no testeada: mover la decisión a un export puro de un módulo que Vitest ya importa (p. ej. `reportes-financieros.ts`) y poner una guarda estática sobre las dos copias de `chat.tsx`. [corrida: 2026-12-04-viernes]
 - `supabaseQueryPage` (chat.tsx) solo pone `source_error:<status>` en el mensaje (código solo para 42703, 42501, PGRST002): la única señal de tabla inexistente del lado de Esco es el 404. [corrida: 2026-12-04-viernes]
 - Línea base `cb2eb40` + ESCO-196: lint 0 errores / 881 warnings, tsc limpio, vitest 458 ficheros / 9.318 pruebas. [corrida: 2026-12-04-viernes]
+
+## Corrida 2026-12-11-viernes
+- ESCO-201 → PR #524 (`154dbeb`). `src/utils/reportesFinancierosComun.ts` y sus motores están en el grafo de imports cerrado de `esco-consultas`: importar ahí un archivo nuevo (p. ej. `./fechas.ts`) rompe `esco2P4Task{2,4,6}*EdgeGraph` si el detector de deriva no lo vigila. `reportesFinancierosComun.ts` ya tiene pruebas (`capturaRecienteReportes.test.ts`). [corrida: 2026-12-11-viernes]
+- Línea base en `8e67ae9` + ramas del día: lint 0 errores / 881 warnings; 464 archivos / 9.433 pruebas en verde (con la variable de ESCO-202). [corrida: 2026-12-11-viernes]

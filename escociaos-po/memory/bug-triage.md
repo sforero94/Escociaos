@@ -915,3 +915,8 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - Navigation: hato_capturas_foto and hato_alertas_respuesta_trazas use creado_en; hato_alertas_tick_runs uses ejecutado_at. In query_logs, function_edge_logs is a `source`, filter with positionCaseInsensitive(event_message,'telegram/webhook'). [corrida: 2026-12-07-lunes]
 - auth/v1/token 400 (grant_type=password|refresh_token) from browsers = login failure, benign. [corrida: 2026-12-07-lunes]
 - fin_inventario_ganado_movimientos is read without fetchAll (useReportesFinancierosData): harmless at 4 rows; needs fetchAll before ~1.000 rows. [corrida: 2026-12-07-lunes]
+
+## Corrida 2026-12-11-viernes (drenaje)
+- ESCO-197 → PR #522 (`bedd601`): en `pendientesDeConciliar`, un traslado registrado oculta solo su par con la clave del índice 208; un `revisado` (finca_destino NULL) oculta el grupo entero. `pendientesDeConciliar` no tiene copia Deno. [corrida: 2026-12-11-viernes]
+- ESCO-200 → PR #523 (`b1bac3e`): `secado_due` se retira por `hecho_registrado` con `secado_real`/`parto`/`aborto` estrictamente después de `datos.fecha_servicio`. **Trampa:** sumar un tipo a `EVENTOS_QUE_RESPONDEN` no basta; la fase 0b de `hato-alertas-tick.ts` (dos árboles, a mano, guardada por `hatoAlertasTickGuardrail.test.ts`) tiene su propia lista de tipos de alerta y de eventos. Cambia los dos sitios. [corrida: 2026-12-11-viernes]
+- `ESTADOS_ALERTA_RESPONSIBLES` incluye `escalada`, así que una alerta escalada (FLACA) también se retira. [corrida: 2026-12-11-viernes]

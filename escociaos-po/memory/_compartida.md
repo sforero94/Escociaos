@@ -2572,3 +2572,13 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 
 ## Racha del jueves — 2026-12-10-jueves
 - Racha = jueves seguidos sin propuesta respondida `si`. 11-26: ESCO-190 sí → 0. 12-03 (ESCO-193, 194): sin respuesta (no hubo sesión de respuesta del sábado 12-05) → 1. Hoy: ESCO-201 nueva, pendiente → 2 como máximo. No aplica la recomendación de poda. [corrida: 2026-12-10-jueves]
+
+## Corrida 2026-12-11-viernes
+| Corrida | Elegibles | FDS preparadas | Racha de vacíos |
+|---|---|---|---|
+| 2026-12-11-viernes | 3 (ESCO-197, 200, 201) → PR #522, #523, #524 | 6 (187, 189, 191, 193, 194, 198; re-verificadas) | **0** |
+- **ESCO-199 arreglado en la práctica**: con #516 fusionado y el entorno de nube, `~/.claude/settings.json` registra `supabase-guard.py` (ruta /home/user/Escociaos) y la marca `/tmp/escocia-po-rutina-desatendida` existe tras la Fase 0. `ATTENDED=1` sigue, pero la marca es la que cuenta. La sesión arranca en /home/user con el repo ya clonado en /home/user/Escociaos. [corrida: 2026-12-11-viernes]
+- **La marca de rutina rompe `supabaseGuardHook.test.ts`** (52/396 fallan, 'deny' en vez de 'ask'). Con `ESCOCIA_PO_MARCA_DESATENDIDA=/tmp/no-existe-marca npx vitest run` la suite queda verde. Usa esa variable en la verificación de cada worktree hasta que se arregle ESCO-202. [corrida: 2026-12-11-viernes]
+- En la rutina de proyecto `mcp__Supabase_Escritura__apply_migration` NO resuelve: hay `Supabase_Routines` (sin apply) y `Supabase`. El viernes caería a Composio `SUPABASE_APPLY_A_MIGRATION`. Hoy no hizo falta (0 `ddl_aditivo`). [corrida: 2026-12-11-viernes]
+- La petición de revisión a `thinksid` da 422 (los PR los abre la misma cuenta); solo funciona el assignee. [corrida: 2026-12-11-viernes]
+- Ledger vivo: última versión `20261211011857`. Estado desplegado de make-server = `302a39e`, sin commits posteriores en rutas vigiladas. [corrida: 2026-12-11-viernes]
