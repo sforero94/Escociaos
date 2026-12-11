@@ -18,6 +18,7 @@ import type {
 import { MESES_LABEL, anioDeFecha, mesDeFecha } from '@/utils/periodosReporte';
 import { esConfirmado } from '@/utils/clasificacionCostos';
 import {
+  advertenciaCapturaReciente,
   advertenciaPendientes,
   detectarDuplicadosGanado,
   redondearPesos,
@@ -177,6 +178,15 @@ export function construirFlujoCaja(
       severidad: 'warning',
       mensaje: 'La consulta alcanzó el límite de filas y el reporte puede estar incompleto.',
     });
+  }
+
+  // Aviso informativo de captura (ESCO-201); mismo criterio que el P&G.
+  if (datos.leido_en) {
+    advertencias.push(
+      ...advertenciaCapturaReciente(datos.gastos, datos.leido_en, [
+        { desde: `${anio}-01-01`, hasta: `${anio}-12-31` },
+      ])
+    );
   }
 
   // ── Ensamblaje ───────────────────────────────────────────────────────────

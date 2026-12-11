@@ -3314,7 +3314,7 @@ async function execPygFlujoCaja(args: Record<string, unknown>): Promise<string> 
       supabaseQuery('fin_categorias_ingresos', 'select=id,nombre'),
       supabaseQueryAll(
         'fin_gastos',
-        `select=id,fecha,negocio_id,valor,estado,categoria_id,concepto_id&fecha=gte.${e(desdeGastos)}&fecha=lte.${e(hastaGastos)}&order=id`
+        `select=id,fecha,negocio_id,valor,estado,categoria_id,concepto_id,created_at&fecha=gte.${e(desdeGastos)}&fecha=lte.${e(hastaGastos)}&order=id`
       ),
       supabaseQueryAll('fin_ingresos', 'select=id,fecha,negocio_id,valor,categoria_id,cosecha,cantidad&order=id'),
       // Histórico COMPLETO: el costeo PEPS por finca del ganado es path-dependent.
@@ -3372,6 +3372,7 @@ async function execPygFlujoCaja(args: Record<string, unknown>): Promise<string> 
         categoria_nombre: cat?.nombre ?? null,
         categoria_tipo_costo: tipoCosto(cat?.tipo_costo),
         concepto_tipo_costo: tipoCosto(con?.tipo_costo),
+        created_at: g.created_at == null ? null : String(g.created_at),
       };
     }),
     ingresos: (ingresosRaw as Record<string, unknown>[]).map((i): IngresoRow => ({
@@ -3409,6 +3410,8 @@ async function execPygFlujoCaja(args: Record<string, unknown>): Promise<string> 
       cabezas: num(m.cabezas),
       costo_cabeza: numONull(m.costo_cabeza),
     })),
+    // ESCO-201: activa el aviso «último gasto registrado» en hora Bogotá.
+    hoy: hoyBogota(),
   };
 
   const pyg = construirResumenPyG(datos, construirPeriodos(anio, modo), vista, modo);

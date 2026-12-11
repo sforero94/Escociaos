@@ -64,6 +64,8 @@ export interface GastoRow {
   categoria_nombre: string | null;
   categoria_tipo_costo: TipoCosto | null;
   concepto_tipo_costo: TipoCosto | null;
+  /** `fin_gastos.created_at`. Solo para el aviso de captura reciente (ESCO-201). */
+  created_at?: string | null;
 }
 
 export interface GanadoRow {
@@ -108,6 +110,12 @@ export interface DatosReportes {
   parametros: { clave: string; anio: number | null; valor: number }[];
   /** Movimientos de inventario de ganado sin dinero (migración 208). */
   inventario_ganado?: MovimientoInventarioGanadoRow[];
+  /**
+   * Día de hoy en Bogotá ('YYYY-MM-DD'). Solo activa el aviso de captura
+   * reciente; sin él no se emite. El servidor corre en UTC: quien llama debe
+   * convertirlo explícitamente (`hoyBogota()` en chat.tsx).
+   */
+  hoy?: string;
 }
 
 export interface PeriodoDef {
@@ -598,6 +606,78 @@ function acumular(mapa: Map<string, number[]>, clave: string, idx: number, n: nu
   arr[idx] += valor;
 }
 
+// ── Aviso de captura reciente (ESCO-201) ────────────────────────────────────
+// Port de `advertenciaCapturaReciente` (src/utils/reportesFinancierosComun.ts).
+// Mismo texto exacto; lo exige `capturaRecienteReportes.test.ts`.
+
+const DIAS_AVISO_MES_CERRADO = 15;
+
+const NOMBRES_MES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/** Día en Bogotá de un timestamptz: UTC−5 fijo (Colombia no tiene horario de verano). */
+function diaBogotaDe(iso: string): string {
+  const d = new Date(Date.parse(iso) - 5 * 60 * 60 * 1000);
+  return `${d.getUTCFullYear()}-${dos(d.getUTCMonth() + 1)}-${dos(d.getUTCDate())}`;
+}
+
+function diasEntreFechas(desde: string, hasta: string): number {
+  return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000);
+}
+
+function dos(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+export function advertenciaCapturaReciente(
+  gastos: { created_at?: string | null }[],
+  hoy: string,
+  rangos: { desde: string; hasta: string }[]
+): { codigo: 'captura_ultimo_gasto' | 'captura_mes_reciente'; mensaje: string }[] {
+  const avisos: { codigo: 'captura_ultimo_gasto' | 'captura_mes_reciente'; mensaje: string }[] = [];
+  const [anioHoy, mesHoy, diaHoy] = hoy.split('-').map(Number);
+
+  let ultimoMs = -Infinity;
+  let ultimoIso: string | null = null;
+  for (const g of gastos) {
+    if (!g.created_at) continue;
+    const ms = Date.parse(g.created_at);
+    if (Number.isFinite(ms) && ms > ultimoMs) {
+      ultimoMs = ms;
+      ultimoIso = g.created_at;
+    }
+  }
+  if (ultimoIso) {
+    const dia = diaBogotaDe(ultimoIso);
+    const [a, m, d] = dia.split('-');
+    const fecha = Number(a) === anioHoy ? `${d}/${m}` : `${d}/${m}/${a}`;
+    const dias = Math.max(0, diasEntreFechas(dia, hoy));
+    const hace = dias === 0 ? 'hoy' : `hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
+    avisos.push({ codigo: 'captura_ultimo_gasto', mensaje: `Último gasto registrado: ${fecha} (${hace}).` });
+  }
+
+  if (diaHoy < DIAS_AVISO_MES_CERRADO) {
+    const anioMes = mesHoy === 1 ? anioHoy - 1 : anioHoy;
+    const mes = mesHoy === 1 ? 12 : mesHoy - 1;
+    const desdeMes = `${anioMes}-${dos(mes)}-01`;
+    const hastaMes = `${anioMes}-${dos(mes)}-${dos(new Date(Date.UTC(anioMes, mes, 0)).getUTCDate())}`;
+    const enPeriodo = rangos.some((r) => r.desde <= hastaMes && r.hasta >= desdeMes);
+    if (enPeriodo) {
+      const nombre = anioMes === anioHoy ? NOMBRES_MES[mes - 1] : `${NOMBRES_MES[mes - 1]} de ${anioMes}`;
+      avisos.push({
+        codigo: 'captura_mes_reciente',
+        mensaje:
+          `Los gastos de ${nombre} pueden estar incompletos: el mes cerró hace ${diaHoy} ` +
+          `${diaHoy === 1 ? 'día' : 'días'} y puede faltar captura.`,
+      });
+    }
+  }
+
+  return avisos;
+}
+
 export function construirResumenPyG(
   datos: DatosReportes,
   periodos: PeriodoDef[],
@@ -734,6 +814,13 @@ export function construirResumenPyG(
         `${huerfanos.length} ingresos de aguacate sin etiqueta de cosecha valida (${Math.round(total)}) quedan fuera de esta vista.`
       );
     }
+  }
+
+  // Aviso informativo de captura (ESCO-201): todos los gastos cargados.
+  if (datos.hoy) {
+    advertencias.push(
+      ...advertenciaCapturaReciente(datos.gastos, datos.hoy, periodos.map((p) => p.egresos)).map((a) => a.mensaje)
+    );
   }
 
   // Indicadores unitarios
@@ -882,6 +969,14 @@ export function construirResumenFlujoCaja(
   if (alcance.incluyeGanado) {
     advertencias.push(
       'La compra de ganado aparece como salida de caja pero NO es gasto en el P&G: es inversion en inventario.'
+    );
+  }
+
+  if (datos.hoy) {
+    advertencias.push(
+      ...advertenciaCapturaReciente(datos.gastos, datos.hoy, [
+        { desde: `${anio}-01-01`, hasta: `${anio}-12-31` },
+      ]).map((a) => a.mensaje)
     );
   }
 

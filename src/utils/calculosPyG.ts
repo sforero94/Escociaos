@@ -35,6 +35,7 @@ import {
   valorInventarioAFecha,
 } from './costoVentaGanado.ts';
 import {
+  advertenciaCapturaReciente,
   advertenciaPendientes,
   detectarDuplicadosGanado,
   redondearPesos,
@@ -340,6 +341,15 @@ export function construirPyG(
       severidad: 'warning',
       mensaje: 'La consulta alcanzó el límite de filas y el reporte puede estar incompleto.',
     });
+  }
+
+  // Aviso informativo de captura (ESCO-201). Lee todos los gastos cargados
+  // —cualquier negocio y estado—: mide si la captura está al día, no el
+  // alcance de la vista. Sin `leido_en` (Esco SQL, tests) no se emite.
+  if (datos.leido_en) {
+    advertencias.push(
+      ...advertenciaCapturaReciente(datos.gastos, datos.leido_en, periodos.map((p) => p.egresos))
+    );
   }
 
   // ── Ensamblaje del array plano de líneas ────────────────────────────────

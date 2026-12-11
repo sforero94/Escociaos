@@ -36,6 +36,7 @@ interface FilaGasto {
   concepto_id: string | null;
   nombre: string | null;
   proveedor_id: string | null;
+  created_at: string | null;
 }
 
 interface FilaIngreso {
@@ -163,7 +164,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
           fetchAll<FilaGasto>((desde, hasta) =>
             supabase
               .from('fin_gastos')
-              .select('id, fecha, negocio_id, valor, estado, categoria_id, concepto_id, nombre, proveedor_id')
+              .select('id, fecha, negocio_id, valor, estado, categoria_id, concepto_id, nombre, proveedor_id, created_at')
               .gte('fecha', desdeGastos)
               .lte('fecha', hastaGastos)
               .order('id')
@@ -252,6 +253,7 @@ export function useReportesFinancierosData(anio: number): EstadoReportesData {
             concepto_tipo_costo: comoTipoCosto(con?.tipo_costo),
             nombre: g.nombre,
             contraparte: g.proveedor_id ? proveedores.get(g.proveedor_id) ?? null : null,
+            created_at: g.created_at,
           };
         });
 
