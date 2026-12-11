@@ -102,6 +102,31 @@ describe('conciliación de ganado', () => {
     expect(p.map((x) => x.ganMovimientoId)).toEqual(['aj1', 'aj3']);
   });
 
+  it('un traslado de un origen a dos fincas solo oculta el par ya registrado (ESCO-197)', () => {
+    const movs = [
+      mov({ tipo: 'traslado_salida', fecha: '2026-11-10', delta: -5, potrero: 'pe1', grupo_id: 'g9' }),
+      mov({ tipo: 'traslado_entrada', fecha: '2026-11-10', delta: 3, potrero: 'ps1', grupo_id: 'g9' }),
+      mov({ tipo: 'traslado_entrada', fecha: '2026-11-10', delta: 2, potrero: 'pm1', grupo_id: 'g9' }),
+    ];
+    const sinRegistrar = pendientesDeConciliar(movs, potreros, fincas, []);
+    expect(sinRegistrar.map((x) => [x.finca, x.fincaDestino, x.cabezas])).toEqual([
+      ['Escocia', 'santimp', 2],
+      ['Escocia', 'Supatá', 3],
+    ]);
+
+    // Registrar Escocia → Supatá deja pendiente Escocia → santimp. La clave es la del índice 208.
+    const p = pendientesDeConciliar(movs, potreros, fincas, [
+      { id: 'r9', fecha: '2026-11-10', tipo: 'traslado', finca: ' escocia ', finca_destino: 'SUPATÁ', cabezas: 3, costo_cabeza: null, gan_grupo_id: 'g9' },
+    ]);
+    expect(p.map((x) => [x.finca, x.fincaDestino, x.cabezas])).toEqual([['Escocia', 'santimp', 2]]);
+
+    // Un «revisado» del grupo (sin finca destino) sigue ocultando el grupo entero.
+    const r = pendientesDeConciliar(movs, potreros, fincas, [
+      { id: 'r10', fecha: '2026-11-10', tipo: 'revisado', finca: 'Escocia', finca_destino: null, cabezas: 5, costo_cabeza: null, gan_grupo_id: 'g9' },
+    ]);
+    expect(r).toEqual([]);
+  });
+
   it('los cierres de mes van del mes del ancla a hoy, sin pasar de hoy', () => {
     expect(cierresDeMes('2026-12-02')).toEqual(['2026-12-02', '2026-11-30', '2026-10-31', '2026-09-30', '2026-08-31']);
   });
