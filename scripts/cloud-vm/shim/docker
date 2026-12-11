@@ -32,6 +32,7 @@ if [[ "${DEPLOY_VM_DRY_RUN:-}" == "1" ]]; then
   set +e
   "$REAL_DOCKER" run "${extra[@]}" "${args[@]}"
   rc=$?
+  [[ -n "${DEPLOY_VM_MARCA:-}" ]] && echo "$rc" >"$DEPLOY_VM_MARCA"
   echo "[docker-shim] DRY RUN: bundle terminó con código $rc. Aborto para que la CLI no suba nada." >&2
   exit 1
 fi

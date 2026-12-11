@@ -28,6 +28,11 @@ EXTRA=()
 for a in "$@"; do
   if [[ "$a" == "--dry-run" ]]; then DRY_RUN=1; else EXTRA+=("$a"); fi
 done
+# Con --use-api la CLI no llama a docker: el shim no puede abortar y el "dry run" subiría de verdad.
+if [[ $DRY_RUN == 1 ]] && printf '%s\n' "${EXTRA[@]}" | grep -qx -- '--use-api'; then
+  echo "--dry-run no funciona con --use-api (la CLI sube sin pasar por docker). No hago nada." >&2
+  exit 2
+fi
 
 PROJECT_REF="${PROJECT_REF:-ywhtjwawnkeqlwxbvgup}"
 CLI_VERSION="${SUPABASE_CLI_VERSION:-2.117.0}"
@@ -56,7 +61,9 @@ fi
 export PATH="$SHIM:$PATH"
 # Valor ficticio con el formato sbp_ + 40 hex; se arma aquí para no dejar un literal con forma de token.
 export SUPABASE_ACCESS_TOKEN="${SUPABASE_ACCESS_TOKEN:-sbp_$(printf "0%.0s" {1..40})}"
-[[ $DRY_RUN == 1 ]] && export DEPLOY_VM_DRY_RUN=1
+MARCA="$LOG_DIR/deploy-vm-bundle-rc.$$"
+rm -f "$MARCA"
+[[ $DRY_RUN == 1 ]] && export DEPLOY_VM_DRY_RUN=1 DEPLOY_VM_MARCA="$MARCA"
 
 cd "$RAIZ"
 echo "→ supabase@$CLI_VERSION functions deploy $FUNCION --project-ref $PROJECT_REF ${EXTRA[*]:-}"
@@ -66,7 +73,14 @@ rc=$?
 set -e
 
 if [[ $DRY_RUN == 1 ]]; then
+  bundle_rc="$(cat "$MARCA" 2>/dev/null || echo "sin-bundle")"
+  rm -f "$MARCA"
   echo "→ DRY RUN: no se subió nada (la CLI falla a propósito después del bundle)."
+  if [[ "$bundle_rc" != "0" ]]; then
+    echo "→ El bundle NO salió bien (código: $bundle_rc). No despliegues; revisa la salida." >&2
+    exit 1
+  fi
+  echo "→ Bundle OK."
   exit 0
 fi
 [[ $rc -ne 0 ]] && exit $rc

@@ -756,11 +756,20 @@ from that one idea:
      the live ledger. If not, do not deploy. This is the lesson of migration
      105: merged security code whose database half has not run is a live mine.
      A PR in the range with no readable deploy order → do not deploy; ask.
-  4. **Mechanism = CLI only** (root `CLAUDE.md`, ESCO-148), exactly these
-     commands:
+  4. **Mechanism = CLI only** (root `CLAUDE.md`, ESCO-148), from a clean
+     checkout of `origin/main`. Preferred route since 2026-12-11: a Claude Code
+     cloud VM, through the script that wraps the CLI:
+     - `scripts/cloud-vm/deploy-edge.sh make-server-1ccce916 --dry-run` first
+       (real Docker bundle, aborts before upload), then the same command
+       without `--dry-run`. The CLI reads `verify_jwt = false` from
+       `supabase/config.toml`. First run: v312 → v313, 7,6 MB eszip through the
+       VM proxy.
+     - `scripts/cloud-vm/deploy-edge.sh esco-consultas --use-api` (no dry run:
+       the script refuses `--dry-run` with `--use-api`).
+     Alternative route, from Santiago's Mac with Docker:
      - `npx supabase functions deploy make-server-1ccce916 --project-ref ywhtjwawnkeqlwxbvgup`
-       (reads `verify_jwt = false` from `supabase/config.toml`)
      - `npx supabase@2.117.0 functions deploy esco-consultas --project-ref ywhtjwawnkeqlwxbvgup --use-api`
+     The route does not change who authorises a deploy (step 1).
      The connector `deploy_edge_function` / bundle-publish path stays **banned**,
      in every session, with or without authorisation.
   5. **Post-check, immediately.** `list_edge_functions` (or the Management API)
@@ -768,7 +777,7 @@ from that one idea:
      - `make-server-1ccce916`: `verify_jwt = false` and anonymous `GET /health` = 200.
      - `esco-consultas`: `verify_jwt = true` and anonymous `GET /health` = 401.
   6. **Failure after publishing** (post-check fails) → redeploy the previously
-     deployed commit with the same command, re-run the post-check, and file a
+     deployed commit (`git checkout --detach <commit>`) with the same command, re-run the post-check, and file a
      P0 against the operation. Never leave a failed post-check in production.
   7. **Record.** Version, commit, `ezbr_sha256`, post-check results and the
      authorising line (or «sesión de mantenimiento») go in the run report and
