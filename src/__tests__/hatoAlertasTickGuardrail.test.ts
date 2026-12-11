@@ -48,6 +48,14 @@ describe('tick: las suscripciones son la única regla de destinatarios', () => {
     }
   });
 
+  it('ambas copias del tick pasan secado_due al retiro por hecho registrado y leen parto/aborto/secado_real (ESCO-200)', () => {
+    for (const rel of COPIAS) {
+      const fuente = readFileSync(resolve(__dirname, '../..', rel), 'utf8');
+      expect(fuente, rel).toContain("a.tipo === 'secado_due'");
+      expect(fuente, rel).toContain(".in('tipo', ['parto', 'confirmacion_prenez', 'aborto', 'servicio', 'secado_real'])");
+    }
+  });
+
   it('las dos copias del tick siguen siendo idénticas en el filtro', () => {
     const [a, b] = COPIAS.map((rel) => readFileSync(resolve(__dirname, '../..', rel), 'utf8'));
     expect(a).toBe(b);

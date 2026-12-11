@@ -35,7 +35,8 @@
 //                    ESCO-134, misma fase: también se retiran las alertas
 //                    abiertas de `parto_proximo` / `servicio_sin_confirmacion`
 //                    cuyo hecho ya está en `hato_eventos` (parto, confirmación,
-//                    aborto, servicio nuevo). Decide `alertasConHechoRegistrado`;
+//                    aborto, servicio nuevo) -- y, desde ESCO-200, las de
+//                    `secado_due` (secado_real, parto, aborto). Decide `alertasConHechoRegistrado`;
 //                    `datos.motivo_descarte = 'hecho_registrado'`.
 //   (a) Generar   -- motor puro `generarAlertasPendientes` (hatoAlertas.ts)
 //                    sobre `v_hato_estado_actual` + pasos de tratamiento
@@ -474,15 +475,15 @@ async function correrTick(
     // -----------------------------------------------------------------------
     // (0b) RETIRAR ALERTAS CUYO HECHO YA ESTÁ REGISTRADO (ESCO-134)
     //
-    // Solo se leen eventos de los animales con una alerta abierta de los dos
-    // tipos que este mecanismo cubre, y solo de los tipos que pueden
-    // responderlas. Mismo contrato que (0): un fallo de lectura o de escritura
+    // Solo se leen eventos de los animales con una alerta abierta de los tres
+    // tipos que este mecanismo cubre (`secado_due` desde ESCO-200), y solo
+    // de los tipos que pueden responderlas. Mismo contrato que (0): un fallo de lectura o de escritura
     // se registra y el tick sigue -- el peor caso es el de antes.
     // -----------------------------------------------------------------------
     const candidatasHecho = ((filasAbiertas ?? []) as AlertaAbiertaConHecho[]).filter(
       (a) =>
         !idsRetiradas.has(a.id) &&
-        (a.tipo === 'parto_proximo' || a.tipo === 'servicio_sin_confirmacion') &&
+        (a.tipo === 'parto_proximo' || a.tipo === 'servicio_sin_confirmacion' || a.tipo === 'secado_due') &&
         !!a.animal_id,
     );
     const animalesCandidatos = [...new Set(candidatasHecho.map((a) => a.animal_id as string))];
@@ -492,7 +493,7 @@ async function correrTick(
           .from('hato_eventos')
           .select('animal_id, tipo, fecha')
           .in('animal_id', animalesCandidatos)
-          .in('tipo', ['parto', 'confirmacion_prenez', 'aborto', 'servicio']),
+          .in('tipo', ['parto', 'confirmacion_prenez', 'aborto', 'servicio', 'secado_real']),
       );
       if (errorEventos) {
         console.error(
