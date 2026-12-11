@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ClienteLLM, RespuestaLLM } from '../utils/esco2/llm.ts';
 import { abreviarDineroEnTexto } from '../utils/escoSql/formatoDinero.ts';
 import { responderPregunta } from '../utils/escoSql/loop.ts';
+import { convertirSqlSeguro } from '../utils/escoSql/consultaSegura.ts';
 import { construirPrompt, VALORES_ESCO } from '../utils/escoSql/prompt.ts';
 
 const PROMPT = construirPrompt('2026-11-09');
@@ -59,11 +60,11 @@ describe('F1 — dinero en formato M, de forma determinista', () => {
 });
 
 describe('F2 — «ventas» frente a «ingresos» en el prompt', () => {
-  it('la regla 11 separa los dos conceptos y manda filtrar es_venta', () => {
-    const r = regla(11);
-    expect(r).toMatch(/"Ventas" son solo las filas con es_venta = true/);
-    expect(r).toMatch(/Rentas, Participación, Otro ni Otros Ingresos/);
-    expect(r).toMatch(/origen = 'fin_transacciones_ganado'/);
+  it('la regla 9 separa los dos conceptos; la vista de ingresos dice qué no es venta y que la ceba ya está dentro', () => {
+    expect(regla(9)).toMatch(/"ventas" es es_venta = true/);
+    expect(PROMPT).toMatch(/Rentas, Participación, Otro y Otros Ingresos son ingresos que NO son ventas/);
+    expect(PROMPT).toMatch(/Las ventas de ceba ya están aquí: no las sumes dos veces/);
+    expect(PROMPT).toMatch(/«Venta de Leche» y «Venta Leche»: súmalas juntas/);
   });
 });
 
@@ -78,16 +79,25 @@ describe('F5 — valores exactos de categoría y nombres de plaga', () => {
     for (const n of ['Ácaro', 'Ácaro Cristalino', 'Huevos de acaro', 'Thrips', 'Monalonion', 'Phytophtora']) expect(plagas).toContain(n);
   });
 
-  it('la regla 10 prohíbe ILIKE de plagas, pide igualdad exacta y separar o preguntar cuando la palabra cubre varias', () => {
-    const r = regla(10);
+  it('la regla 8 prohíbe ILIKE de plagas, pide igualdad exacta y separar cuando la palabra cubre varias', () => {
+    const r = regla(8);
     expect(r).toMatch(/plaga = 'Ácaro'/);
-    expect(r).toMatch(/nunca ILIKE '%ácaro%'/);
-    expect(r).toMatch(/muestra cada una por separado o pregunta cuál/);
-    expect(r).toMatch(/SELECT DISTINCT/);
+    expect(r).toMatch(/nunca ILIKE/);
+    expect(r).toMatch(/muéstralas por separado/);
   });
 
-  it('el ILIKE de la regla 2 se limita a nombres de lote, producto, aplicación y persona', () => {
-    expect(regla(2)).toMatch(/NO vale para las columnas de categoría/);
+  it('las columnas de la lista se filtran con igualdad; las demás de texto con ILIKE o SELECT DISTINCT, y la herramienta sugiere valores', () => {
+    expect(PROMPT).toMatch(/fíltralos con igualdad, sin otra grafía/);
+    expect(PROMPT).toMatch(/fíltralas con ILIKE '%texto%' o mira antes SELECT DISTINCT/);
+    expect(PROMPT).toMatch(/la herramienta te responde con los valores parecidos/);
+  });
+
+  it('las listas largas no van al prompt (dieta 2026-12-10) pero siguen en VALORES_ESCO para la pista', () => {
+    for (const col of ['v_esco_jornales.tipo_tarea', 'v_esco_gastos.categoria', 'v_esco_ingresos.categoria', 'v_esco_inventario.categoria']) {
+      expect(VALORES_ESCO.find((v) => v.columna === col)?.enPrompt, col).toBe(false);
+      expect(PROMPT, col).not.toContain(`- ${col}:`);
+    }
+    expect(PROMPT).toContain('- v_esco_monitoreo.plaga:');
   });
 
   it('aclara tipo_tarea frente a tarea en la vista de jornales', () => {
@@ -106,39 +116,40 @@ describe('F5 — valores exactos de categoría y nombres de plaga', () => {
 });
 
 describe('F6 — pregunta sin período', () => {
-  it('la regla 4 manda preguntar el período y no elegir uno, y deja pasar los seguimientos', () => {
-    const r = regla(4);
-    expect(r).toMatch(/NO elijas un período/);
-    expect(r).toMatch(/UNA pregunta corta/);
+  it('la regla 3 manda preguntar el período antes de consultar, y deja pasar los seguimientos', () => {
+    const r = regla(3);
+    expect(r).toMatch(/período de "cuánto gastamos" sin fecha/);
+    expect(r).toMatch(/UNA pregunta corta antes de consultar/);
     expect(r).toMatch(/seguimiento/);
   });
 });
 
 describe('F7 — cruces', () => {
-  it('la regla 12 manda agregar cada lado antes de unir y avisa que el JOIN directo multiplica', () => {
-    const r = regla(12);
-    expect(r).toMatch(/agregar ANTES cada lado a la llave del cruce/);
+  it('la regla 7 manda agregar cada lado antes de unir y avisa que el JOIN directo multiplica', () => {
+    const r = regla(7);
+    expect(r).toMatch(/agrega ANTES cada lado a la llave del cruce/);
     expect(r).toMatch(/multiplica/);
   });
 });
 
 describe('listas y rangos: ajustes que salieron del eval de dev', () => {
-  it('«cuáles» se responde nombrando los elementos; solo las listas de cientos de filas se resumen (regla 6)', () => {
+  it('«cuáles» se responde nombrando los elementos y su cantidad; sin negocio, toda la finca (regla 4)', () => {
+    const r = regla(4);
+    expect(r).toMatch(/nómbralos \(hasta 30\) y di cuántos son/);
+    expect(r).toMatch(/Sin negocio nombrado, responde para toda la finca/);
+    expect(r).toMatch(/un desglose lleva su total/);
+  });
+
+  it('«hasta hoy» incluye hoy: límite exclusivo = día siguiente (regla 6)', () => {
     const r = regla(6);
-    expect(r).toMatch(/NOMBRA los elementos/);
-    expect(r).toMatch(/Solo si son cientos de filas/);
+    expect(r).toMatch(/"hasta hoy" incluye hoy/);
+    expect(r).toMatch(/día siguiente al último incluido/);
   });
 
-  it('«hasta hoy» y «en lo que va del año» incluyen hoy: límite exclusivo = día siguiente (regla 13)', () => {
-    const r = regla(13);
-    expect(r).toMatch(/INCLUYE hoy: fecha < hoy \+ 1/);
-    expect(r).toMatch(/día SIGUIENTE al último día incluido/);
-  });
-
-  it('una respuesta de lluvia dice cuántos días tuvieron dato y por qué un día queda sin dato (regla 8)', () => {
-    const r = regla(8);
+  it('una respuesta de lluvia dice cuántos días tuvieron dato (regla 5)', () => {
+    const r = regla(5);
     expect(r).toMatch(/LLUVIA/);
-    expect(r).toMatch(/cuántos días del período tuvieron dato y cuántos no/);
+    expect(r).toMatch(/cuántos días tuvieron dato y cuántos no/);
   });
 });
 
@@ -150,16 +161,16 @@ describe('ajustes de ingresos y monitoreo salidos del eval de dev', () => {
     expect(PROMPT).toMatch(/suma cabezas de TODAS las filas es_venta/);
   });
   it('«últimas N rondas» son las N más recientes (ronda_orden <= N), no las que contienen la plaga', () => {
-    expect(PROMPT).toMatch(/ronda_orden <= N/);
-    expect(PROMPT).toMatch(/no se monitoreó en ellas/);
+    expect(PROMPT).toMatch(/«últimas N rondas» = ronda_orden <= N/);
+    expect(PROMPT).toMatch(/Sin fila en una ronda = no se monitoreó/);
   });
   it('«última ronda» es es_ultima_ronda y no se ordena a mano (las filas sin ronda ordenan primero)', () => {
-    expect(PROMPT).toMatch(/es_ultima_ronda = true/);
-    expect(PROMPT).toMatch(/ronda_id NULL\) ordenan primero/);
+    expect(PROMPT).toMatch(/Última ronda = es_ultima_ronda/);
+    expect(PROMPT).toMatch(/las filas sin ronda saltan primero/);
   });
   it('la incidencia de varios lotes o rondas es Σafectados/Σmonitoreados, nunca AVG(incidencia_pct)', () => {
-    expect(PROMPT).toMatch(/NUNCA AVG\(incidencia_pct\)/);
-    expect(PROMPT).toMatch(/SUM\(n_observaciones\), no COUNT/);
+    expect(PROMPT).toMatch(/nunca AVG\(incidencia_pct\)/);
+    expect(PROMPT).toMatch(/para contarlas, SUM\(n_observaciones\)/);
   });
 });
 
@@ -175,18 +186,18 @@ describe('hato: vocabulario y vistas nuevas en el prompt', () => {
 describe('F8 — ningún conteo sin consulta', () => {
   it('la regla 1 exige que todo conteo salga de un COUNT o de n_filas, y un COUNT antes del total si hubo truncado', () => {
     const r = regla(1);
-    expect(r).toMatch(/Todo CONTEO que menciones/);
-    expect(r).toMatch(/COUNT\(\*\) o de n_filas/);
-    expect(r).toMatch(/TRUNCADO a 500, antes de dar un total corre un COUNT\(\*\)/);
+    expect(r).toMatch(/Toda cifra y todo conteo salen de una consulta/);
+    expect(r).toMatch(/COUNT\(\*\) o n_filas/);
+    expect(r).toMatch(/truncado a 500, dilo y corre un COUNT\(\*\)/);
   });
 });
 
 describe('F9 — kg por árbol por año', () => {
   it('la vista de producción dice que los árboles son por cosecha y que un año usa árboles distintos', () => {
     expect(PROMPT).toMatch(/arboles_registrados es por COSECHA/);
-    expect(PROMPT).toMatch(/cada árbol dos veces/);
-    expect(PROMPT).toMatch(/árboles distintos/);
-    expect(PROMPT).toMatch(/Di siempre cuál de las dos calculaste/);
+    expect(PROMPT).toMatch(/cada árbol aparece dos veces/);
+    expect(PROMPT).toMatch(/kg\/árbol de un AÑO = SUM\(kg_totales\) \/ \(MAX\(arboles_registrados\) por lote, sumado\)/);
+    expect(PROMPT).toMatch(/Di cuál calculaste/);
   });
 });
 
@@ -199,20 +210,18 @@ describe('F10 — cobertura de lluvia', () => {
 });
 
 describe('F11 — rangos semiabiertos', () => {
-  it('la regla 13 pide [inicio, fin) y da el ejemplo de 60 días', () => {
-    const r = regla(13);
+  it('la regla 6 pide [inicio, fin) con el ejemplo de octubre', () => {
+    const r = regla(6);
     expect(r).toMatch(/semiabiertos/);
-    expect(r).toMatch(/fecha < hoy \+ 60 \(60 fechas, no 61\)/);
-    expect(r).toMatch(/Nunca uses BETWEEN/);
+    expect(r).toMatch(/>= 2026-10-01 AND < 2026-11-01/);
+    expect(r).toMatch(/Nunca BETWEEN/);
   });
 });
 
 describe('F12 — el punto y coma dentro de un texto', () => {
-  it('P4 conserva una sentencia y permite el literal como parámetro, sin ejecutar su texto', () => {
-    const r = regla(14);
-    expect(r).toMatch(/No envíes varias sentencias/);
-    expect(r).toMatch(/dentro de un texto entre comillas/);
-    expect(r).toMatch(/el texto viaja como parámetro/);
+  it('P4 rechaza varias sentencias y acepta un literal con punto y coma (la regla salió del prompt en la dieta: el parser la hace cumplir)', () => {
+    expect(() => convertirSqlSeguro('SELECT id FROM v_esco_gastos; SELECT id FROM v_esco_gastos')).toThrow();
+    expect(() => convertirSqlSeguro("SELECT id FROM v_esco_gastos WHERE nombre = 'a; b'")).not.toThrow();
   });
 
   it('F12 no toca la RPC: la migración 193 no crea ni reemplaza ninguna función (cambiar esco_sql_lectura es un cambio de seguridad)', () => {
@@ -223,13 +232,14 @@ describe('F12 — el punto y coma dentro de un texto', () => {
 });
 
 describe('el prompt sigue completo y numerado', () => {
-  it('no crece sin límite: 34.563 caracteres con factura y pendientes de gastos de la 216 (2026-12-10)', () => {
-    // Las reglas nuevas entraron recortando texto duplicado. Una regla más tiene que pagar su espacio.
-    // La 212 sumó 9 vistas (≈ 7.200 caracteres); la regla 5 de completitud, ≈ 550 más.
-    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(34600);
+  it('no crece sin límite: 27.816 caracteres tras la dieta del 2026-12-10 (eran 34.613)', () => {
+    // Dieta: 18 reglas → 12, casos borde → EJEMPLOS, listas largas de valores → pista de la herramienta.
+    // Una regla nueva tiene que pagar su espacio recortando otra.
+    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(28000);
   });
-  it('trae las 18 reglas en orden, sin saltos', () => {
+  it('trae las 12 reglas en orden, sin saltos, y una sección de ejemplos', () => {
     const numeros = [...REGLAS.matchAll(/\n(\d+)\. /g)].map((m) => Number(m[1]));
-    expect(numeros).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    expect(numeros).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(PROMPT).toMatch(/\nEJEMPLOS /);
   });
 });

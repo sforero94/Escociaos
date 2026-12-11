@@ -1007,6 +1007,9 @@ function comprobarLimites(consulta: ConsultaSegura): void {
   if (new TextEncoder().encode(JSON.stringify(consulta)).length > LIMITES_CONSULTA.irBytes)
     fallo('limite_excedido');
 }
+/** El catálogo fijo de vistas y columnas (la única entrada del JSON en el grafo del edge). */
+export const CATALOGO_CONSULTA: CatalogoConsulta = catalogoFijo as CatalogoConsulta;
+
 export function convertirSqlSeguro(
   sql: string,
   catalogo: CatalogoConsulta = catalogoFijo as CatalogoConsulta,

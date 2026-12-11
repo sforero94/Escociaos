@@ -19,6 +19,7 @@ import { leerRespuestaFinal, type Aclaracion } from './respuesta.ts';
 import { normalizarHistorialEfectivoSql, type MensajeHistorialSql } from './historial.ts';
 export { MAX_HISTORIAL_SQL, textoHistorialSql } from './historial.ts';
 export type { MensajeHistorialSql } from './historial.ts';
+import { buscarSugerencias, textoPista } from './pista.ts';
 import { CONSULTAS_EXTRA_REVISION, leerVeredicto, MAX_TOKENS_REVISION, mensajeCorreccion, mensajesRevision, type Veredicto } from './revision.ts';
 import { filasPyG, HERRAMIENTA_CONSULTAR_PYG, leerArgumentosPyG, textoResultadoPyG, type ArgumentosPyG, type ReportePyG } from './pyg.ts';
 
@@ -375,7 +376,13 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
         fuentes.push({ ...res });
         consultas.push({ sql: args.sql, proposito: args.proposito, n_filas: res.n_filas, truncado: res.truncado, error: null, filas_muestra: res.filas.slice(0, FILAS_MUESTRA), ms: reloj() - inicioConsulta });
         entrada.onEvento?.({ type: 'consulta_fin', consulta: n, ms: reloj() - inicioConsulta, ok: true, n_filas: res.n_filas });
-        responder(textoResultado(n, res));
+        // 0 filas con un filtro por texto: la herramienta sugiere los valores parecidos que sí existen (pista.ts).
+        let pista = '';
+        if (!res.filas.length) {
+          pista = textoPista(await buscarSugerencias(args.sql, async (sql) => (await entrada.ejecutarSql(sql)).filas));
+          comprobarCancelacion();
+        }
+        responder(textoResultado(n, res) + pista);
       } catch (e) {
         // Sin permiso (42501) o un error de PostgREST (PGRST*: la función no existe, etc.) no son
         // errores de la consulta: el modelo no puede arreglarlos, así que no se le muestran.

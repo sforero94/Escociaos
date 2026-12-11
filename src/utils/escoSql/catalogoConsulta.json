@@ -443,6 +443,21 @@
           "name": "numero_factura",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "tiene_factura",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "lote_producto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "fecha_vencimiento",
+          "type": "date",
+          "sql_type": "date"
         }
       ]
     },

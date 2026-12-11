@@ -169,7 +169,9 @@ describe('212 · vistas contra Postgres', () => {
         `select column_name from information_schema.columns where table_name = $1 order by ordinal_position`, [v]);
       const cat = catalogo.views.find((x) => x.name === v);
       expect(cat, v).toBeDefined();
-      expect(r.rows.map((x) => x.column_name)).toEqual(cat!.columns.map((c) => c.name));
+      // La 216 agrega columnas al final de v_esco_compras; aquí solo corre el cuerpo de la 212.
+      const de216 = v === 'v_esco_compras' ? ['tiene_factura', 'lote_producto', 'fecha_vencimiento'] : [];
+      expect(r.rows.map((x) => x.column_name)).toEqual(cat!.columns.map((c) => c.name).filter((c) => !de216.includes(c)));
     }
   });
 

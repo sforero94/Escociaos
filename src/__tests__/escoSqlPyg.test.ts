@@ -187,7 +187,7 @@ describe('ESCO-180 — loop y prompt', () => {
     expect(con).toContain('tres herramientas');
     expect(sin).toContain('/finanzas/reportes');
     expect(sin).not.toContain('usa consultar_pyg');
-    expect(reglaPyG(true).startsWith('15. ')).toBe(true);
+    expect(reglaPyG(true).startsWith('10. ')).toBe(true);
   });
 });
 
