@@ -5,6 +5,7 @@ import {
   evaluarDeriva,
   parsearUpdatedAt,
   evaluarDerivaPorHash,
+  comandoDespliegue,
   rutaEstadoDriftPorHash,
   mensajeErrorManagementApi,
   resumenFalloParaTelegram,
@@ -153,6 +154,40 @@ describe('evaluarDerivaPorHash', () => {
     expect(r.hayDerivaPorHash).toBe(true);
     expect(r.aviso).toBe(false);
     expect(r.motivo).toMatch(/republic/);
+  });
+
+  it('NO marca deriva de contenido si nadie desplegó: updated_at igual al de la corrida anterior (2026-12-12)', () => {
+    // esco-consultas v32 (2026-12-11 01:55Z) sin tocar; #524 entró a main después.
+    const r = evaluarDerivaPorHash({
+      hashActual: '178d883b',
+      commitActual: 'd05e73bc',
+      estadoPrevio: { commit: '7075ac08', hash: '178d883b', desplegado: '2026-12-11T01:55:13.045Z' },
+      hayDerivaReloj: true,
+      desplegadoActual: '2026-12-11T01:55:13.045Z',
+    });
+    expect(r.hayDerivaPorHash).toBe(false);
+    expect(r.aviso).toBe(false);
+    expect(r.motivo).toMatch(/no hubo despliegue nuevo/);
+    expect(r.motivo).not.toMatch(/republic/);
+  });
+
+  it('SÍ marca deriva de contenido si hubo despliegue nuevo y el hash no se movió con el reloj en rojo', () => {
+    const r = evaluarDerivaPorHash({
+      hashActual: 'abc',
+      commitActual: 'c2',
+      estadoPrevio: { commit: 'c1', hash: 'abc', desplegado: '2026-12-10T00:00:00.000Z' },
+      hayDerivaReloj: true,
+      desplegadoActual: '2026-12-11T00:00:00.000Z',
+    });
+    expect(r.hayDerivaPorHash).toBe(true);
+    expect(r.motivo).toMatch(/republic/);
+  });
+});
+
+describe('comandoDespliegue', () => {
+  it('sugiere la ruta de la VM cloud; esco-consultas con --use-api, make-server sin él', () => {
+    expect(comandoDespliegue('esco-consultas')).toBe('scripts/cloud-vm/deploy-edge.sh esco-consultas --use-api');
+    expect(comandoDespliegue('make-server-1ccce916')).toBe('scripts/cloud-vm/deploy-edge.sh make-server-1ccce916');
   });
 });
 

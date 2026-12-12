@@ -109,7 +109,15 @@ export function evaluarDeriva({ desplegadoEnMs, commitISO }) {
  * expirado (`mensajeErrorManagementApi`), y no se confunde con el reloj
  * ni con este hash sticky.
  *
- * @param {{ hashActual: string, commitActual: string, estadoPrevio: { commit: string, hash: string } | null, hayDerivaReloj?: boolean }} entrada
+ * Sin despliegue nuevo no hay deriva de contenido (2026-12-12). El estado
+ * guarda `desplegado` (updated_at de la Management API). Si el commit del
+ * árbol avanzó pero `updated_at` es el mismo de la corrida anterior, nadie
+ * desplegó: es la misma deriva que ya marca el reloj, y decir «el despliegue
+ * republicó el mismo bundle viejo» describe un despliegue que no existió.
+ * Pasó el 2026-12-12 con esco-consultas (#524 en main, v32 sin tocar). Un
+ * estado viejo sin `desplegado` mantiene el comportamiento anterior.
+ *
+ * @param {{ hashActual: string, commitActual: string, estadoPrevio: { commit: string, hash: string, desplegado?: string } | null, hayDerivaReloj?: boolean, desplegadoActual?: string }} entrada
  * @returns {{ hayDerivaPorHash: boolean, aviso: boolean, motivo: string }}
  */
 export function evaluarDerivaPorHash({
@@ -117,6 +125,7 @@ export function evaluarDerivaPorHash({
   commitActual,
   estadoPrevio,
   hayDerivaReloj = false,
+  desplegadoActual,
 }) {
   if (!estadoPrevio) {
     return {
@@ -139,6 +148,19 @@ export function evaluarDerivaPorHash({
           `${commitActual}) pero ezbr_sha256 no cambió (${hashActual}). ` +
           `La Management API puede devolver un hash sticky aunque el bundle sí se haya publicado; ` +
           `el reloj no marca deriva, así que no se trata como fallo de contenido`,
+      };
+    }
+    if (
+      typeof estadoPrevio.desplegado === 'string' &&
+      typeof desplegadoActual === 'string' &&
+      estadoPrevio.desplegado === desplegadoActual
+    ) {
+      return {
+        hayDerivaPorHash: false,
+        aviso: false,
+        motivo:
+          `no hubo despliegue nuevo desde ${desplegadoActual}: main avanzó a ${commitActual} ` +
+          `y producción sigue con el bundle anterior (${hashActual}). Es la misma deriva que marca el reloj`,
       };
     }
     return {
@@ -357,7 +379,7 @@ function leerEstadoPrevio(ruta) {
 
 /**
  * @param {string} ruta
- * @param {{ commit: string, hash: string }} estado
+ * @param {{ commit: string, hash: string, desplegado?: string }} estado
  */
 function escribirEstadoActual(ruta, estado) {
   mkdirSync(path.dirname(ruta), { recursive: true });
@@ -437,6 +459,18 @@ export async function secretoEsperadoPresente({ proyecto, token, nombre }) {
   return lista.some((s) => s.name === nombre);
 }
 
+/**
+ * Comando de despliegue que el log sugiere. Es la ruta preferida de CLAUDE.md
+ * («Edge Function Deployment», 2026-12-11): el script de la VM cloud.
+ * `esco-consultas` sube con `--use-api` (sin Docker); `make-server-1ccce916`
+ * necesita el bundle en Docker, porque `--use-api` le da 413.
+ * @param {string} funcion
+ */
+export function comandoDespliegue(funcion) {
+  const extra = funcion === 'esco-consultas' ? ' --use-api' : '';
+  return `scripts/cloud-vm/deploy-edge.sh ${funcion}${extra}`;
+}
+
 /** Before provisioning, report a pending gate; after first sighting, removal is drift. */
 export function evaluarSecretoEsperado(presente, vistoAntes) {
   if (presente) return { ok: true, aviso: false, visto: true, motivo: 'secreto esperado presente' };
@@ -484,8 +518,14 @@ async function main() {
     commitActual: commitSha,
     estadoPrevio,
     hayDerivaReloj: hayDeriva,
+    desplegadoActual: desplegado.toISOString(),
   });
-  escribirEstadoActual(rutaEstado, { commit: commitSha, hash, ...(nombreSecreto ? { secretosVistos } : {}) });
+  escribirEstadoActual(rutaEstado, {
+    commit: commitSha,
+    hash,
+    desplegado: desplegado.toISOString(),
+    ...(nombreSecreto ? { secretosVistos } : {}),
+  });
 
   console.log(`edge function : ${funcion} (proyecto ${proyecto})`);
   console.log(`desplegada    : ${desplegado.toISOString()}`);
@@ -521,7 +561,7 @@ async function main() {
   if (hayDeriva) {
     console.error(
       `\nDERIVA DE DESPLIEGUE (reloj): hay codigo en main desde hace ${horasDeDeriva} h que no ` +
-        `esta en produccion.\nDesplegar con:  npx supabase functions deploy ${funcion}`,
+        `esta en produccion.\nDesplegar con:  ${comandoDespliegue(funcion)}`,
     );
   }
   if (hayDerivaPorHash) {
