@@ -2582,3 +2582,7 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - En la rutina de proyecto `mcp__Supabase_Escritura__apply_migration` NO resuelve: hay `Supabase_Routines` (sin apply) y `Supabase`. El viernes caería a Composio `SUPABASE_APPLY_A_MIGRATION`. Hoy no hizo falta (0 `ddl_aditivo`). [corrida: 2026-12-11-viernes]
 - La petición de revisión a `thinksid` da 422 (los PR los abre la misma cuenta); solo funciona el assignee. [corrida: 2026-12-11-viernes]
 - Ledger vivo: última versión `20261211011857`. Estado desplegado de make-server = `302a39e`, sin commits posteriores en rutas vigiladas. [corrida: 2026-12-11-viernes]
+
+## Corrida 2026-12-14-lunes
+- Preflight en verde: Composio supabase/vercel/github activos (escocia-os = supabase_bitis-coward, escocia = vercel_tetric-hash); Notion oficial devuelve el esquema de Mantenimiento; `mcp__Supabase_Routines__query_logs` responde (1.348 filas edge en 24 h, 0 5xx). Marcador de rutina creado, hook cargado en ~/.claude/settings.json, ATTENDED=1. Cero prompts de permiso, cero denegaciones. [corrida: 2026-12-14-lunes]
+- La versión viva de una edge function se lee de `list_edge_functions` o de `scripts/deploy-drift-state/<slug>.json`, nunca del contexto de la corrida: el contexto de esta corrida decía esco-consultas v32 y era v33 (ESCO-203). [corrida: 2026-12-14-lunes]

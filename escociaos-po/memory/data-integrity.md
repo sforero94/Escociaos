@@ -944,3 +944,13 @@ Clima: 09-21..27 todos 288 lecturas, ok salvo 09-26 reconstruido 0,00. Candado 1
 - Hato 12-07..12-10: 4 eventos Telegram correctos (MONA servicio, FLACA parto macho_vendido, RICARENA aborto ~259 d tras servicio 03-25 — confirmar con Martha, VERONICA parto con cría #218 enlazada). FLACA: servicio 05-09 → parto 12-09 = 214 d (ver ESCO-200). [corrida: 2026-12-10-jueves]
 - Navegación: `registros_trabajo.fraccion_jornal` es enum (castear `::text::numeric`); `clima_resumen_diario` usa `lluvia_total_mm` y `lecturas_count`; `tareas` no tiene `aplicacion_id` (el vínculo es `aplicaciones.tarea_id`). [corrida: 2026-12-10-jueves]
 - Líneas base: hato_eventos 816 · animales 181 (68 activas) · chv 1.545 · pesajes 905 (último 11-25) · monitoreos 4.358 · mov_inv 243 · productos 0 negativos · aplicaciones 28 / n_tup_del 26 · md 229 · tareas 83 · rt 3.738 · fin_gastos 4.729 · gan 304 = log · gan_mov 80 · clima_resumen 2.020 · libro vs stock 1 (TecniFeed Boro). [corrida: 2026-12-10-jueves]
+
+## Corrida 2026-12-14-lunes
+- sin_hallazgos. Catálogo→fichero limpio: el objeto vivo de oid más alto es v_esco_gastos_pendientes (216, oid 179961). Método: ordenar pg_class/pg_proc/pg_trigger/pg_policy por oid desc y mapear al fichero. No detecta un CREATE OR REPLACE (conserva el oid). [corrida: 2026-12-14-lunes]
+- 12 funciones heredadas sin fichero en src/sql (generar_codigo_tarea, obtener_jornales_semana, update_*_updated_at…), oids bajos, anteriores a las migraciones. Línea base, no filar. [corrida: 2026-12-14-lunes]
+- La 215 está aplicada: produccion 159, 0 grupos duplicados de nivel lote. No re-auditar. [corrida: 2026-12-14-lunes]
+- ESCO-200 ejercitado en vivo (FLACA secado_due descartada por hecho_registrado el 12-12); ficha cerrada. [corrida: 2026-12-14-lunes]
+- Grupos servicio mismo-día = 32, todos creados ≤2026-09-08. Nueva línea base 32. [corrida: 2026-12-14-lunes]
+- Vigilar: La Vega Principal 2027 a 21–26 kg/árbol (máx histórico 17,8), consistente en produccion y etapas. 36,8 t despachadas sin fin_ingreso (último ingreso P2027 con fecha 10-12): retraso de captura, no defecto. [corrida: 2026-12-14-lunes]
+- Navegación: hato_pesajes_leche usa litros_am/litros_pm; produccion usa ano y no tiene created_by; hato_eventos no tiene detalle; produccion_etapas_lote: etapa clasificado|despachado, kg, fecha_corte; castear relkind/tgname a ::text en uniones de catálogo (42725). [corrida: 2026-12-14-lunes]
+- Deltas: hato_eventos 812→817 · pesajes 905→951 (hueco del 12-02 cerrado por foto el 12-12) · alertas 155→158 · fin_gastos 4.674→4.729 · monitoreos 4.358 (=, último 11-13) · mov_inv 243 (=, último 11-30) · gan 304 = log. [corrida: 2026-12-14-lunes]

@@ -23,6 +23,41 @@ per run is needed. **Do not invent a fourth outlet.**
 
 ---
 
+## 2026-12-14 — corrida lunes (window 2026-12-07 → 2026-12-14)
+
+### Hato Lechero
+- A «se debe secar» (secado_due) alert now closes by itself once a parto, aborto or secado real is registered for the cow after the service; it no longer keeps sending and escalating. First live case: FLACA #5182, retired by the 12-12 tick with motivo `hecho_registrado`. (f04984e, #523; make-server v313)
+
+### Finanzas
+- P&G and Flujo de Caja now show «Último gasto registrado: dd/mm (hace N días)» and warn when the month that just closed may still be missing gastos. No figure changes. (d05e73b, #524; screen and Esco via make-server v313)
+- The Ganado reconciliation card no longer hides a pending traslado to a second finca after the first leg of the same group is registered. (36d3528, #522)
+- Esco's P&G (make-server) now reports an error reading the cattle inventory movements instead of answering with numbers that silently skip them. (eec008a, #508)
+
+### Aguacate · Aplicaciones · Producción
+- The database block on deleting closed aplicaciones (migration 205) was reverted by migration 210; edit protection from 201 stays. (15c6494, #507; 210 applied 2026-12-08)
+- Producción has one lote-level row per cosecha; La Unión Traviesa 2025 reads 2.357 kg. (d4756b6, #518; migration 215 applied 2026-12-10, backup in `respaldos`)
+
+### Esco
+- The separate Esco SQL entry (beta button, menu item, `/esco-sql` route) is gone; the normal Esco panel already runs the SQL engine. (b3c7e2b, #519)
+- Esco SQL reads its own final JSON and follows new interpretation and completeness rules, can use subqueries and window functions, sees 9 more views (presupuesto, compras, kárdex, aplicaciones per lote and per day, tareas, ganado inventory, movements and weights), kg per hectare, invoice and pending-gasto columns, and reviews its answer before sending it. Model changed to `openai/gpt-6-sol` low. (302a39e #502, 3b6e855 #510, 3d08c9a #511, faf8756 #514, e1b6c9e #515, 4bfa586 #517, 7075ac0 #520; migrations 211–214 and 216 applied 2026-12-09 → 12-11; esco-consultas v32 2026-12-11 01:55Z, v33 2026-12-12 12:43Z)
+
+### Interno
+- Edge functions can now be deployed from a Claude Code cloud VM (`scripts/cloud-vm/deploy-edge.sh`); first use v313. (6481af3, #525)
+- The drift detector records `updated_at` and no longer reports a «content» drift when nothing was redeployed. (e481158, #526)
+- The PO guard hook denies in unattended project routines through a marker file. (bb4d2e4, #516)
+- Prompt and CLAUDE.md audit, ledger entries for 210–216, migration files 205/206 committed. (93522a5 #513, e578637 #509, b731ce5 #512, 5819bd8 #521, 15c6494 #507)
+- Drift-state files and PO run reports.
+
+### Caution zones
+- Edge functions: make-server v307 → **v313** (2026-12-11 14:40:31Z, ezbr `2a65cc1c…` = drift-state d05e73b; carries #508, #523, #524). esco-consultas v24 → **v33** (2026-12-12 12:43:44Z, ezbr `93f28697…` = drift-state d05e73b). No edge source changed after d05e73b: both functions = `main`.
+- **esco-consultas v33 has no human record**: CLAUDE.md stops at v32, PR #526 says «sin deploy», and the 12-12 report does not name it. Only the automatic drift-state commit fa616ad shows it.
+- Migrations applied: 210 (12-08), 211 (12-09), 212–215 (12-10), 216 (12-11). Every one has its file on `main`; 205/206 files landed (ESCO-195).
+- Hato and Finanzas engine contracts changed (#523 alert lifecycle; #524 notice in both engine trees, parity kept).
+- Vercel production = 0719037 = `main` HEAD (GitHub deployment 8507302520, state success).
+
+### Requiere despliegue manual
+- None.
+
 ## 2026-12-07 — corrida lunes (window 2026-11-30 → 2026-12-07)
 
 ### Finanzas

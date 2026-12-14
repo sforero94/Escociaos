@@ -920,3 +920,10 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - ESCO-197 → PR #522 (`bedd601`): en `pendientesDeConciliar`, un traslado registrado oculta solo su par con la clave del índice 208; un `revisado` (finca_destino NULL) oculta el grupo entero. `pendientesDeConciliar` no tiene copia Deno. [corrida: 2026-12-11-viernes]
 - ESCO-200 → PR #523 (`b1bac3e`): `secado_due` se retira por `hecho_registrado` con `secado_real`/`parto`/`aborto` estrictamente después de `datos.fecha_servicio`. **Trampa:** sumar un tipo a `EVENTOS_QUE_RESPONDEN` no basta; la fase 0b de `hato-alertas-tick.ts` (dos árboles, a mano, guardada por `hatoAlertasTickGuardrail.test.ts`) tiene su propia lista de tipos de alerta y de eventos. Cambia los dos sitios. [corrida: 2026-12-11-viernes]
 - `ESTADOS_ALERTA_RESPONSIBLES` incluye `escalada`, así que una alerta escalada (FLACA) también se retira. [corrida: 2026-12-11-viernes]
+
+## Corrida 2026-12-14-lunes
+- sin_hallazgos. Línea base main@0719037: vitest 465 ficheros / 9.460 pruebas; 52 rojas, todas en supabaseGuardHook.test.ts (ESCO-202, marcador de rutina); sin ellas 464 / 9.408 verde. tsc 0, lint 0 / 881. [corrida: 2026-12-14-lunes]
+- ESCO-200 verificado en producción: tick 2026-12-12 12:30Z retiró el secado_due de FLACA #5182 (datos->>'motivo_descarte'='hecho_registrado', parto 12-09); prueba también en hato_alertas_tick_runs.cobertura->'retiros_fase_0'. [corrida: 2026-12-14-lunes]
+- hato_alertas_tick_runs no tiene columna resumen; contadores en columnas (generadas, enviadas, escaladas, expiradas) y en cobertura (jsonb). [corrida: 2026-12-14-lunes]
+- BUG_REPORT 3b sigue abierto: 9 de 28 aplicaciones con lista totalmente cubierta (el fichero dice 8 de 23); fetchDatosReporteSemanal.ts:532-535. Cabecera desactualizada (42 reportes, última semana 2026-W49). [corrida: 2026-12-14-lunes]
+- En este carril postgres_logs trae error_severity vacío; buscar errores con positionCaseInsensitive(event_message,'error'). [corrida: 2026-12-14-lunes]

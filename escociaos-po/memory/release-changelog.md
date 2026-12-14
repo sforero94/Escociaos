@@ -674,3 +674,10 @@ mensual sigue siendo la unica legible.**
 - 208 runs with only 4 apertura rows (12-02 17:54Z); check Thursday for the first traslado/muerte/faltante row. [corrida: 2026-12-07-lunes]
 - Cadence Nov 2026: 37.6 commits/week (161), 34 merges, fix share 53.7% (29 fix/25 feat) vs Oct 83.6%, Sep 75.3%. Next monthly signal: Monday 2027-01-04. [corrida: 2026-12-07-lunes]
 - P6 Esco SQL: no acceptance/rollback record by 12-07; filed as FDS decision. [corrida: 2026-12-07-lunes]
+
+## Corrida 2026-12-14-lunes
+- Baseline: HEAD 0719037 · make-server v313 (2026-12-11T14:40:31Z) ezbr 2a65cc1c… = drift-state d05e73b · esco-consultas v33 (2026-12-12T12:43:44Z) ezbr 93f28697… = drift-state d05e73b · migraciones hasta 216, todas con fichero · Vercel prod = HEAD · 0 PRs abiertos · nada espera deploy. Cerradas: ESCO-192, 195, 196, 197, 199, 200, 201. Filada ESCO-203 (v33 sin registro). [corrida: 2026-12-14-lunes]
+- Navegación: desde #526 el JSON de drift-state trae desplegado (= updated_at); es el único registro automático de un deploy que nadie anota. Compararlo con CLAUDE.md cada lunes. [corrida: 2026-12-14-lunes]
+- Navegación: hato_alertas no tiene columna motivo_descarte; leer datos->>'motivo_descarte', datos->>'descartada_por'. [corrida: 2026-12-14-lunes]
+- Navegación: escociaos.vercel.app da 403 del proxy en esta rutina. Probar el SHA de prod con la API de deployments de GitHub + /statuses. [corrida: 2026-12-14-lunes]
+- Estado aceptado: la ruta válida del changelog es siempre escociaos-po/reports/CHANGELOG.md, aunque una tarea nombre memory/. [corrida: 2026-12-14-lunes]
