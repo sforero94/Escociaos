@@ -19,20 +19,28 @@ import { getSupabase } from '@/utils/supabase/client';
 import { useHatoAnimales } from '@/components/hato/hooks/useHatoAnimales';
 import { usePesajesYPartos } from '@/components/hato/hooks/usePesajesYPartos';
 import { construirHatoConfigDesdeFilas, type FilaHatoConfig } from '@/utils/hatoConfigDesdeTabla';
-import { vaciasMasDeNDias, derivarAlertasTablero, contarVacasActivas } from '@/utils/hatoAlertasTablero';
+import {
+  vaciasMasDeNDias,
+  derivarAlertasTablero,
+  contarVacasActivas,
+  textoVentanaVacia,
+} from '@/utils/hatoAlertasTablero';
+import type { HatoConfig } from '@/utils/calculosHato';
 import { calcularPulsoHato, vejezPesajes, type PulsoHatoDatos, type VejezPesajes } from '../pulsoNegocioCalculos';
 import { obtenerFechaHoy } from '@/utils/fechas';
 
 export interface RevisionPulsoHato {
-  /** Vacías con `>= umbralDias` desde el último parto (`vaciasMasDeNDias`). */
+  /** Vacías que pasaron la ventana vacía de su raza desde el último parto
+   *  (`vaciasMasDeNDias`). */
   vacias: number;
   /** Secado vencido (`derivarAlertasTablero(...).secadoVencido`). */
   secadoVencido: number;
-  /** `hato_config.dias_espera_voluntaria_post_parto` -- se muestra en la
-   *  línea de revisión ("hace más de {umbralDias} d"); nunca un "90"
+  /** Texto de la ventana desde `hato_config.dias_ventana_vacia_por_raza`
+   *  (migración 217; respaldo `dias_espera_voluntaria_post_parto`): "60 d"
+   *  o "60–90 d". Se muestra en la línea de revisión; nunca un número
    *  hardcodeado en el componente (CLAUDE.md: ningún umbral de negocio
    *  vive en el código sin ser el propio `hato_config`). */
-  umbralDias: number;
+  ventanaTexto: string;
 }
 
 export interface UsoPulsoHato {
@@ -57,7 +65,10 @@ export function usePulsoHato(): UsoPulsoHato {
   const { animales, loading: cargandoAnimales, error: errorAnimales } = useHatoAnimales();
   const { pesajes, loading: cargandoPesajes, error: errorPesajes } = usePesajesYPartos();
 
-  const [umbralDias, setUmbralDias] = useState<number | null>(null);
+  const [configVentana, setConfigVentana] = useState<Pick<
+    HatoConfig,
+    'dias_espera_voluntaria_post_parto' | 'dias_ventana_vacia_por_raza'
+  > | null>(null);
   const [cargandoConfig, setCargandoConfig] = useState(true);
   const [errorConfig, setErrorConfig] = useState<string | null>(null);
 
@@ -74,7 +85,12 @@ export function usePulsoHato(): UsoPulsoHato {
         const { data, error } = await supabase.from('hato_config').select('clave, valor');
         if (error) throw error;
         const config = construirHatoConfigDesdeFilas((data ?? []) as FilaHatoConfig[]);
-        if (!cancelado) setUmbralDias(config.dias_espera_voluntaria_post_parto);
+        if (!cancelado) {
+          setConfigVentana({
+            dias_espera_voluntaria_post_parto: config.dias_espera_voluntaria_post_parto,
+            dias_ventana_vacia_por_raza: config.dias_ventana_vacia_por_raza,
+          });
+        }
       } catch (err) {
         if (!cancelado) setErrorConfig(err instanceof Error ? err.message : 'Error cargando hato_config');
       } finally {
@@ -104,13 +120,13 @@ export function usePulsoHato(): UsoPulsoHato {
   const vejez = useMemo(() => (cargandoPesajes ? null : vejezPesajes(pesajes, hoy)), [pesajes, cargandoPesajes, hoy]);
 
   const revision = useMemo<RevisionPulsoHato | null>(() => {
-    if (umbralDias === null) return null;
+    if (configVentana === null) return null;
     return {
-      vacias: vaciasMasDeNDias(animales, { dias_espera_voluntaria_post_parto: umbralDias }, hoy).length,
+      vacias: vaciasMasDeNDias(animales, configVentana, hoy).length,
       secadoVencido: derivarAlertasTablero(animales).secadoVencido.length,
-      umbralDias,
+      ventanaTexto: textoVentanaVacia(configVentana),
     };
-  }, [animales, umbralDias, hoy]);
+  }, [animales, configVentana, hoy]);
 
   return {
     cargando: cargandoAnimales || cargandoPesajes || cargandoConfig,

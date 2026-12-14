@@ -12,6 +12,7 @@ import {
   descomponerSX,
   derivarSexoCria,
   derivarEstadoReproductivo,
+  diasVentanaVaciaParaRaza,
   fechaAperturaEstadoReproductivo,
   mesesEnEstadoReproductivo,
   textoEstadoReproductivoConMeses,
@@ -1515,6 +1516,36 @@ describe('derivarEstadoReproductivo', () => {
       const configOtroUmbral: HatoConfig = { ...CONFIG_BASE, dias_servicio_sin_confirmacion: 5 };
       const rIndiferente = derivarEstadoReproductivo(filaReciente, configOtroUmbral, '2024-08-10');
       expect(rIndiferente.vacia_es_problema).toBe(false);
+    });
+
+    it('ventana vacía por raza (217) reemplaza el umbral global: normanda 90, el resto y sin raza 60', () => {
+      // Dueño 2026-12-14: «Reemplaza los 90 días». El global queda en 90 a
+      // propósito para probar que el mapa por raza manda cuando existe.
+      const config: HatoConfig = {
+        ...CONFIG_BASE,
+        dias_espera_voluntaria_post_parto: 90,
+        dias_ventana_vacia_por_raza: { normanda: 90, jersey: 60, _default: 60 },
+      };
+      const parto = '2024-07-01';
+      const a70Dias = '2024-09-09';
+      const normanda: EstadoActualHatoRow = { ...filaBase, ultimo_parto_fecha: parto, raza: 'Normanda' };
+      const jersey: EstadoActualHatoRow = { ...filaBase, ultimo_parto_fecha: parto, raza: 'jersey' };
+      const sinRaza: EstadoActualHatoRow = { ...filaBase, ultimo_parto_fecha: parto, raza: null };
+      const fueraDelMapa: EstadoActualHatoRow = { ...filaBase, ultimo_parto_fecha: parto, raza: 'gyr' };
+      // 70 días: pasada la ventana de 60, dentro de la de 90.
+      expect(derivarEstadoReproductivo(normanda, config, a70Dias).vacia_es_problema).toBe(false);
+      expect(derivarEstadoReproductivo(jersey, config, a70Dias).vacia_es_problema).toBe(true);
+      expect(derivarEstadoReproductivo(sinRaza, config, a70Dias).vacia_es_problema).toBe(true);
+      expect(derivarEstadoReproductivo(fueraDelMapa, config, a70Dias).vacia_es_problema).toBe(true);
+      // 90 días exactos: la normanda ya cuenta.
+      expect(derivarEstadoReproductivo(normanda, config, '2024-09-29').vacia_es_problema).toBe(true);
+    });
+
+    it('sin la clave por raza (217 sin aplicar) cae al umbral global', () => {
+      expect(diasVentanaVaciaParaRaza('normanda', CONFIG_BASE)).toBe(60);
+      expect(
+        diasVentanaVaciaParaRaza('Normanda', { ...CONFIG_BASE, dias_ventana_vacia_por_raza: { normanda: 90, _default: 60 } }),
+      ).toBe(90);
     });
 
     it('la señal de ESTADO explícita prevalece sobre el proxy de tiempo, en cualquier dirección', () => {

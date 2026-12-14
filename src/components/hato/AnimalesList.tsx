@@ -56,6 +56,7 @@ import {
 import { rendimientoPorVaca, fechaAnclaProduccion, vejezPesajes, type RendimientoVaca } from '@/utils/hatoProduccion';
 import { formatNumber, formatShortDate } from '@/utils/format';
 import { obtenerFechaHoy } from '@/utils/fechas';
+import { etiquetaRaza } from '@/utils/hato/razasHato';
 
 /** Texto de la columna "Producción" (litros/día, promedio móvil de la
  * ventana actual de `rendimientoPorVaca` -- MISMA métrica que
@@ -235,7 +236,7 @@ function TablaAnimales({
                 <td className="px-3 py-1.5 whitespace-nowrap text-gray-600">
                   <CeldaProximoEvento animal={animal} hoy={hoy} />
                 </td>
-                <td className="px-3 py-1.5 whitespace-nowrap text-gray-600">{animal.raza ?? '—'}</td>
+                <td className="px-3 py-1.5 whitespace-nowrap text-gray-600">{animal.raza ? etiquetaRaza(animal.raza) : '—'}</td>
                 <td className="px-3 py-1.5 text-right whitespace-nowrap">
                   {produccionTexto(animal, rendimientoPorAnimal)}
                 </td>

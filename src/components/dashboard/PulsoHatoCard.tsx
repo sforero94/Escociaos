@@ -87,7 +87,7 @@ export function PulsoHatoCardView({ cargando, error, datos, vejez, revision, onN
                 {totalPorRevisar} vaca{totalPorRevisar === 1 ? '' : 's'} por revisar
               </p>
               <p className="text-xs text-brand-brown/60">
-                {revision.vacias} vacía{revision.vacias === 1 ? '' : 's'} hace más de {revision.umbralDias} d ·{' '}
+                {revision.vacias} vacía{revision.vacias === 1 ? '' : 's'} hace más de {revision.ventanaTexto} ·{' '}
                 {revision.secadoVencido} con secado vencido
               </p>
             </>

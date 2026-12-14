@@ -22,6 +22,8 @@ import { NumberInput } from '@/components/ui/number-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCrearHatoAnimal } from '../hooks/useCrearHatoAnimal';
 import { ETAPAS } from './EditarAnimalDialog';
+import { RazaSelect } from './RazaSelect';
+import { SIN_RAZA, razaDesdeValorSelect } from '@/utils/hato/razasHato';
 import { esNumeroProvisional, RANGO_NUMEROS_PROVISIONALES } from '@/utils/importHato/overridesChapeta';
 import type { EtapaHato, OrigenAnimalHato } from '@/types/hato';
 
@@ -34,6 +36,7 @@ interface FormState {
   numero: number | undefined;
   nombre: string;
   etapa: EtapaHato;
+  /** Valor del desplegable: clave de `hato_config.razas` o `SIN_RAZA`. */
   raza: string;
   fecha_nacimiento: string;
   origen: OrigenAnimalHato;
@@ -43,7 +46,7 @@ const FORM_INICIAL: FormState = {
   numero: undefined,
   nombre: '',
   etapa: 'ternera',
-  raza: '',
+  raza: SIN_RAZA,
   fecha_nacimiento: '',
   origen: 'compra',
 };
@@ -107,7 +110,7 @@ export function CrearAnimalDialog({
       numero: form.numero ?? null,
       nombre: form.nombre.trim() || null,
       etapa: form.etapa,
-      raza: form.raza.trim() || null,
+      raza: razaDesdeValorSelect(form.raza),
       fecha_nacimiento: form.fecha_nacimiento || null,
       origen: form.origen,
     });
@@ -187,10 +190,11 @@ export function CrearAnimalDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="crear-animal-raza">Raza</Label>
-                <Input
+                <RazaSelect
                   id="crear-animal-raza"
                   value={form.raza}
-                  onChange={(e) => actualizarCampo('raza', e.target.value)}
+                  onChange={(v) => actualizarCampo('raza', v)}
+                  activo={open}
                 />
               </div>
               <div className="space-y-1.5">

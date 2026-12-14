@@ -57,6 +57,11 @@ export interface AjustesHatoForm {
    * guardar en `hato_config` (donde `fn_hato_guardar_quincena_venta` la
    * lee como fracción). */
   retencionIcaLechePorcentaje: number;
+  /** Ventana vacía por raza (migración 217): días máximos entre un parto y el
+   * siguiente servicio. Debe incluir `_default` (razas fuera de la lista y
+   * animales sin raza). Decisión del dueño 2026-12-14: Normanda 3 meses, el
+   * resto 2 meses; 1 mes = 30 días. */
+  diasVentanaVaciaPorRaza: Record<string, number>;
 }
 
 /** Clave reservada para `dia_pesaje_semanal` -- ninguna de las dos fila
@@ -64,9 +69,36 @@ export interface AjustesHatoForm {
  * `validarAjustesHatoParaMotor` (ver cabecera del archivo). */
 export const CLAVE_DIA_PESAJE_SEMANAL = 'dia_pesaje_semanal' as const;
 export const CLAVE_RETENCION_ICA_LECHE = 'retencion_ica_leche' as const;
+export const CLAVE_DIAS_VENTANA_VACIA_POR_RAZA = 'dias_ventana_vacia_por_raza' as const;
+
+/** Días de la ventana vacía cuando la clave aún no existe (migración 217 sin
+ * aplicar) o una raza no tiene valor propio: 2 meses × 30 días. */
+export const DIAS_VENTANA_VACIA_DEFAULT = 60;
 
 /**
- * Traduce `AjustesHatoForm` a las 12 filas `{clave, valor}` que se persisten
+ * Valida la forma de `dias_ventana_vacia_por_raza`: objeto con `_default`, y
+ * cada valor un entero de días mayor que cero. Lanza con un mensaje en
+ * español, igual que el lector estricto del motor.
+ */
+export function validarVentanaVaciaPorRaza(valor: unknown): Record<string, number> {
+  if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) {
+    throw new Error('La ventana vacía por raza debe ser un objeto { raza: días }.');
+  }
+  const mapa = valor as Record<string, unknown>;
+  if (!('_default' in mapa)) {
+    throw new Error('La ventana vacía por raza necesita un valor para "Otras razas" (_default).');
+  }
+  for (const [raza, dias] of Object.entries(mapa)) {
+    if (typeof dias !== 'number' || !Number.isInteger(dias) || dias <= 0) {
+      const nombre = raza === '_default' ? 'Otras razas' : raza;
+      throw new Error(`La ventana vacía de "${nombre}" debe ser un número entero de días mayor que 0.`);
+    }
+  }
+  return mapa as Record<string, number>;
+}
+
+/**
+ * Traduce `AjustesHatoForm` a las 13 filas `{clave, valor}` que se persisten
  * en `hato_config` (UPDATE-por-clave, nunca upsert -- ver
  * `useAjustesHato.ts`). El orden no importa para el guardado, pero se
  * mantiene el mismo orden de las migraciones 058/062/064/085 por
@@ -86,6 +118,7 @@ export function serializarAjustesHato(form: AjustesHatoForm): FilaHatoConfig[] {
     { clave: 'dias_espera_voluntaria_post_parto', valor: form.diasEsperaVoluntariaPostParto },
     { clave: CLAVE_DIA_PESAJE_SEMANAL, valor: form.diaPesajeSemanal },
     { clave: CLAVE_RETENCION_ICA_LECHE, valor: form.retencionIcaLechePorcentaje / 100 },
+    { clave: CLAVE_DIAS_VENTANA_VACIA_POR_RAZA, valor: form.diasVentanaVaciaPorRaza },
   ];
 }
 
@@ -97,6 +130,8 @@ export function serializarAjustesHato(form: AjustesHatoForm): FilaHatoConfig[] {
  * guardado y mostrar el mensaje, nunca persistir de todas formas.
  */
 export function validarAjustesHatoParaMotor(filas: FilaHatoConfig[]): HatoConfig {
+  const ventana = filas.find((f) => f.clave === CLAVE_DIAS_VENTANA_VACIA_POR_RAZA);
+  if (ventana) validarVentanaVaciaPorRaza(ventana.valor);
   const filasParaMotor = filas.filter(
     (f) => f.clave !== CLAVE_DIA_PESAJE_SEMANAL && f.clave !== CLAVE_RETENCION_ICA_LECHE,
   );
@@ -149,9 +184,21 @@ export function formularioDesdeFilas(filas: FilaHatoConfig[]): AjustesHatoForm {
   const retencionIcaLechePorcentaje =
     typeof retencionIcaValor === 'number' && Number.isFinite(retencionIcaValor) ? retencionIcaValor * 100 : 2.25;
 
+  const ventanaValor = porClave.get(CLAVE_DIAS_VENTANA_VACIA_POR_RAZA);
+  const diasVentanaVaciaPorRaza: Record<string, number> =
+    typeof ventanaValor === 'object' && ventanaValor !== null && !Array.isArray(ventanaValor)
+      ? Object.fromEntries(
+          Object.entries(ventanaValor as Record<string, unknown>).filter(
+            (entry): entry is [string, number] => typeof entry[1] === 'number',
+          ),
+        )
+      : {};
+  if (!('_default' in diasVentanaVaciaPorRaza)) diasVentanaVaciaPorRaza._default = DIAS_VENTANA_VACIA_DEFAULT;
+
   return {
     razas,
     mesesSecadoPorRaza,
+    diasVentanaVaciaPorRaza,
     mesesGestacionDefault: numero('meses_gestacion_default', 9),
     umbralPartosReemplazo: numero('umbral_partos_reemplazo', 9),
     ventanaProximaSecarDias: numero('ventana_proxima_secar_dias', 30),

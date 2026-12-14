@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAjustesHato } from './hooks/useAjustesHato';
-import type { AjustesHatoForm } from '@/utils/ajustesHatoValidacion';
+import { DIAS_VENTANA_VACIA_DEFAULT, type AjustesHatoForm } from '@/utils/ajustesHatoValidacion';
 
 const DIAS_SEMANA: { iso: number; nombre: string; label: string }[] = [
   { iso: 1, nombre: 'lunes', label: 'Lunes' },
@@ -46,7 +46,6 @@ const UMBRALES: {
     | 'diasPartoProximoAlerta'
     | 'diasServicioSinConfirmacion'
     | 'diasRechequeoDue'
-    | 'diasEsperaVoluntariaPostParto'
   >;
   label: string;
   ayuda: string;
@@ -58,8 +57,11 @@ const UMBRALES: {
   { campo: 'diasPartoProximoAlerta', label: 'Días — alerta de parto próximo', ayuda: 'Ventana de la alerta parto_proximo (§7.3), distinta de la del tablero.' },
   { campo: 'diasServicioSinConfirmacion', label: 'Días — servicio sin confirmación', ayuda: 'Desde el servicio, sin celo/aborto/parto, antes de alertar.' },
   { campo: 'diasRechequeoDue', label: 'Días — rechequeo pendiente', ayuda: 'Desde el último chequeo del hato antes de marcar rechequeo vencido.' },
-  { campo: 'diasEsperaVoluntariaPostParto', label: 'Días — espera voluntaria post-parto', ayuda: 'Tras el parto, una vaca vacía se considera normal hasta este umbral (default provisional, sin confirmar con el dueño).' },
 ];
+// `diasEsperaVoluntariaPostParto` ya no se edita aquí: desde la migración 217
+// la "Ventana vacía por raza" la reemplaza (decisión del dueño 2026-12-14).
+// El formulario conserva su valor y lo guarda sin cambios, como respaldo del
+// motor si la clave por raza no existiera.
 
 function normalizarRaza(valor: string): string {
   return valor.trim().toLowerCase();
@@ -109,10 +111,12 @@ export function AjustesHato() {
     setLocal((prev) => {
       if (!prev || prev.razas.includes(raza)) return prev;
       const mesesPorDefecto = prev.mesesSecadoPorRaza._default ?? 2;
+      const ventanaPorDefecto = prev.diasVentanaVaciaPorRaza._default ?? DIAS_VENTANA_VACIA_DEFAULT;
       return {
         ...prev,
         razas: [...prev.razas, raza],
         mesesSecadoPorRaza: { ...prev.mesesSecadoPorRaza, [raza]: mesesPorDefecto },
+        diasVentanaVaciaPorRaza: { ...prev.diasVentanaVaciaPorRaza, [raza]: ventanaPorDefecto },
       };
     });
     setNuevaRaza('');
@@ -122,12 +126,24 @@ export function AjustesHato() {
     setLocal((prev) => {
       if (!prev) return prev;
       const { [raza]: _omitido, ...restoMeses } = prev.mesesSecadoPorRaza;
-      return { ...prev, razas: prev.razas.filter((r) => r !== raza), mesesSecadoPorRaza: restoMeses };
+      const { [raza]: _omitidaVentana, ...restoVentana } = prev.diasVentanaVaciaPorRaza;
+      return {
+        ...prev,
+        razas: prev.razas.filter((r) => r !== raza),
+        mesesSecadoPorRaza: restoMeses,
+        diasVentanaVaciaPorRaza: restoVentana,
+      };
     });
   };
 
   const actualizarMesesSecado = (raza: string, valor: number | undefined) => {
     setLocal((prev) => (prev ? { ...prev, mesesSecadoPorRaza: { ...prev.mesesSecadoPorRaza, [raza]: valor ?? 0 } } : prev));
+  };
+
+  const actualizarVentanaVacia = (raza: string, valor: number | undefined) => {
+    setLocal((prev) =>
+      prev ? { ...prev, diasVentanaVaciaPorRaza: { ...prev.diasVentanaVaciaPorRaza, [raza]: valor ?? 0 } } : prev,
+    );
   };
 
   const actualizarDiaPesaje = (iso: string) => {
@@ -226,6 +242,39 @@ export function AjustesHato() {
               id="meses-secado-default"
               value={local.mesesSecadoPorRaza._default}
               onChange={(v) => actualizarMesesSecado('_default', v)}
+              decimals={0}
+              onWheel={(e) => e.currentTarget.blur()}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-primary/10 p-4 lg:p-6 shadow-[0_4px_24px_rgba(115,153,28,0.08)]">
+        <h3 className="text-lg text-foreground mb-1">Ventana vacía por raza (días)</h3>
+        <p className="text-sm text-gray-500 mb-4">
+          Días máximos entre un parto y el siguiente servicio. "Otras razas" aplica a los animales sin raza o con una raza
+          que no está en la lista. Un mes cuenta como 30 días.
+        </p>
+
+        <div className="grid grid-cols-2 gap-4">
+          {local.razas.map((raza) => (
+            <div key={raza} className="space-y-1.5">
+              <Label htmlFor={`ventana-vacia-${raza}`} className="capitalize">{raza}</Label>
+              <NumberInput
+                id={`ventana-vacia-${raza}`}
+                value={local.diasVentanaVaciaPorRaza[raza] ?? local.diasVentanaVaciaPorRaza._default}
+                onChange={(v) => actualizarVentanaVacia(raza, v)}
+                decimals={0}
+                onWheel={(e) => e.currentTarget.blur()}
+              />
+            </div>
+          ))}
+          <div className="space-y-1.5">
+            <Label htmlFor="ventana-vacia-default">Otras razas (_default)</Label>
+            <NumberInput
+              id="ventana-vacia-default"
+              value={local.diasVentanaVaciaPorRaza._default}
+              onChange={(v) => actualizarVentanaVacia('_default', v)}
               decimals={0}
               onWheel={(e) => e.currentTarget.blur()}
             />
