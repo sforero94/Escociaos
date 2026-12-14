@@ -78,8 +78,19 @@ export interface HatoConfig {
    * de espera voluntario), no un problema (D-2, migración 062). Concepto
    * distinto de `dias_servicio_sin_confirmacion`: ese cuenta desde el
    * SERVICIO, este desde el PARTO. Tenerlos separados evita que cambiar uno
-   * mueva en silencio la clasificación del otro. */
+   * mueva en silencio la clasificación del otro.
+   *
+   * Desde la migración 217 es solo el RESPALDO: cuando existe
+   * `dias_ventana_vacia_por_raza`, esa clave manda (decisión del dueño
+   * 2026-12-14: «Reemplaza los 90 días»). */
   dias_espera_voluntaria_post_parto: number;
+  /** Ventana vacía por raza (migración 217): días máximos entre un parto y
+   * el siguiente servicio antes de que una vaca vacía sea "problema". Clave
+   * en minúsculas, con `_default` para razas fuera del mapa y animales sin
+   * raza. Opcional: sin la clave (217 sin aplicar) el motor cae a
+   * `dias_espera_voluntaria_post_parto`. Dueño 2026-12-14: Normanda 3 meses,
+   * el resto 2 meses, 1 mes = 30 días (90 y 60). */
+  dias_ventana_vacia_por_raza?: Record<string, number>;
 }
 
 // ============================================================================
@@ -1016,6 +1027,23 @@ export function calcularFechaSecar(
   return sumarMeses(fechaServicio, config.meses_gestacion_default - mesesSecado);
 }
 
+/**
+ * Ventana vacía de un animal (migración 217): días máximos entre el parto y
+ * el siguiente servicio antes de que una vaca vacía cuente como "problema".
+ * Misma búsqueda que `calcularFechaSecar`: raza en minúsculas, luego
+ * `_default`. Sin la clave `dias_ventana_vacia_por_raza` (217 sin aplicar)
+ * devuelve `dias_espera_voluntaria_post_parto`, el umbral global anterior.
+ */
+export function diasVentanaVaciaParaRaza(
+  raza: string | null | undefined,
+  config: Pick<HatoConfig, 'dias_espera_voluntaria_post_parto' | 'dias_ventana_vacia_por_raza'>,
+): number {
+  const mapa = config.dias_ventana_vacia_por_raza;
+  if (!mapa) return config.dias_espera_voluntaria_post_parto;
+  const clave = raza?.trim().toLowerCase();
+  return clave && mapa[clave] !== undefined ? mapa[clave] : mapa._default;
+}
+
 /** Meses de preñez transcurridos entre el servicio y una fecha de
  * referencia (típicamente la del chequeo), calculados por calendario
  * (meses completos, no aproximación por días/30). DELIBERADAMENTE no lee la
@@ -1889,8 +1917,8 @@ function calcularRechequeoDue(fila: EstadoActualHatoRow, config: HatoConfig, fec
 /** Discrimina "vacía normal" (apta, esperando celo) de "vacía problema"
  * (V14, confirmado por el dueño): primero por la señal explícita de
  * `ultimo_estado_chequeo` (`vacia_apta` -> normal, `vacia_problema` ->
- * problema); si no hay señal, cae a `dias_espera_voluntaria_post_parto`
- * sobre `diasSinProgreso` (días desde el último parto sin un nuevo
+ * problema); si no hay señal, cae a la ventana vacía de su raza
+ * (`diasVentanaVaciaParaRaza`, migración 217) sobre `diasSinProgreso` (días desde el último parto sin un nuevo
  * servicio): dentro del período de espera voluntario una vaca vacía es
  * NORMAL, pasado ese punto es un problema.
  *
@@ -1905,12 +1933,13 @@ function calcularRechequeoDue(fila: EstadoActualHatoRow, config: HatoConfig, fec
 function clasificarVaciaProblema(
   ultimoEstadoChequeo: TipoEstado | null,
   diasSinProgreso: number | null,
+  raza: string | null | undefined,
   config: HatoConfig,
 ): boolean | null {
   if (ultimoEstadoChequeo === 'vacia_problema') return true;
   if (ultimoEstadoChequeo === 'vacia_apta') return false;
   if (diasSinProgreso !== null) {
-    return diasSinProgreso >= config.dias_espera_voluntaria_post_parto;
+    return diasSinProgreso >= diasVentanaVaciaParaRaza(raza, config);
   }
   return null;
 }
@@ -2029,7 +2058,7 @@ export function derivarEstadoReproductivo(
       // solo la señal explícita de `ultimo_estado_chequeo` puede decidir.
       // Una novilla nunca ha entrado al ciclo reproductivo: la pregunta
       // "¿normal o problema?" no aplica todavía.
-      vacia_es_problema: esNovilla ? null : clasificarVaciaProblema(fila.ultimo_estado_chequeo, null, config),
+      vacia_es_problema: esNovilla ? null : clasificarVaciaProblema(fila.ultimo_estado_chequeo, null, fila.raza, config),
       senal_revision: null,
       alertas: { ...SIN_ALERTAS, rechequeo_due: rechequeoDue },
     };
@@ -2073,7 +2102,7 @@ export function derivarEstadoReproductivo(
       // problema?" sí aplica -- pero sin ancla de tiempo utilizable (ver
       // arriba) solo puede responderla la señal explícita del chequeo.
       vacia_es_problema: esAborto
-        ? clasificarVaciaProblema(fila.ultimo_estado_chequeo, null, config)
+        ? clasificarVaciaProblema(fila.ultimo_estado_chequeo, null, fila.raza, config)
         : null,
       senal_revision: {
         tipo: esAborto ? 'aborto' : 'evento_posterior',
@@ -2097,7 +2126,7 @@ export function derivarEstadoReproductivo(
       tiempo_prenez_dias: null,
       tiempo_secada_dias: null,
       proxima_a_reemplazo: proximaAReemplazo,
-      vacia_es_problema: clasificarVaciaProblema(fila.ultimo_estado_chequeo, diasAbiertos, config),
+      vacia_es_problema: clasificarVaciaProblema(fila.ultimo_estado_chequeo, diasAbiertos, fila.raza, config),
       senal_revision: null,
       alertas: { ...SIN_ALERTAS, rechequeo_due: rechequeoDue },
     };

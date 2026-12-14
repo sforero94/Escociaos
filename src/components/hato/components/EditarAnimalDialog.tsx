@@ -31,6 +31,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useActualizarHatoAnimal, type HatoAnimalEdicion } from '../hooks/useActualizarHatoAnimal';
 import { useCandidatosGenealogia } from '../hooks/useCandidatosGenealogia';
+import { RazaSelect } from './RazaSelect';
+import { valorSelectRaza, razaDesdeValorSelect } from '@/utils/hato/razasHato';
 import { candidatasAMadre, etiquetaCandidatoGenealogia } from '@/utils/hato/genealogiaHato';
 import { ordenarPorValor } from '@/utils/ordenarAnimalesHato';
 import type { HatoAnimalRow, EtapaHato, EstadoAnimalHato } from '@/types/hato';
@@ -60,6 +62,7 @@ interface FormState {
   nombre: string;
   etapa: EtapaHato;
   estado: EstadoAnimalHato;
+  /** Valor del desplegable: clave de `hato_config.razas` o `SIN_RAZA`. */
   raza: string;
   fecha_nacimiento: string;
   etapaForzada: boolean;
@@ -79,7 +82,7 @@ function formDesdeAnimal(animal: HatoAnimalRow): FormState {
     nombre: animal.nombre ?? '',
     etapa: animal.etapa,
     estado: animal.estado,
-    raza: animal.raza ?? '',
+    raza: valorSelectRaza(animal.raza),
     fecha_nacimiento: animal.fecha_nacimiento ?? '',
     etapaForzada: animal.etapa_forzada,
     madreId: animal.madre_id ?? SIN_REGISTRAR,
@@ -93,7 +96,7 @@ function edicionDesdeForm(form: FormState): HatoAnimalEdicion {
     nombre: form.nombre.trim() || null,
     etapa: form.etapa,
     estado: form.estado,
-    raza: form.raza.trim() || null,
+    raza: razaDesdeValorSelect(form.raza),
     fecha_nacimiento: form.fecha_nacimiento || null,
     etapa_forzada: form.etapaForzada,
     madre_id: form.madreId === SIN_REGISTRAR ? null : form.madreId,
@@ -235,10 +238,12 @@ export function EditarAnimalDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="editar-animal-raza">Raza</Label>
-                <Input
+                <RazaSelect
                   id="editar-animal-raza"
                   value={form.raza}
-                  onChange={(e) => actualizarCampo('raza', e.target.value)}
+                  onChange={(v) => actualizarCampo('raza', v)}
+                  activo={open}
+                  razaGuardada={animal.raza}
                 />
               </div>
               <div className="space-y-1.5">

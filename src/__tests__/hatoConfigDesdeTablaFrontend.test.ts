@@ -72,3 +72,21 @@ describe('construirHatoConfigDesdeFilas (frontend)', () => {
     expect(() => construirHatoConfigDesdeFilas(filas)).not.toThrow();
   });
 });
+
+describe('dias_ventana_vacia_por_raza (migración 217, opcional)', () => {
+  it('sin la clave, el HatoConfig no la trae (el motor cae al umbral global)', () => {
+    expect(construirHatoConfigDesdeFilas(FILAS_COMPLETAS).dias_ventana_vacia_por_raza).toBeUndefined();
+  });
+
+  it('con la clave, la lee tal cual', () => {
+    const filas = [...FILAS_COMPLETAS, { clave: 'dias_ventana_vacia_por_raza', valor: { normanda: 90, _default: 60 } }];
+    expect(construirHatoConfigDesdeFilas(filas).dias_ventana_vacia_por_raza).toEqual({ normanda: 90, _default: 60 });
+  });
+
+  it('falla explícito si falta _default o un valor no es un entero positivo', () => {
+    const sinDefault = [...FILAS_COMPLETAS, { clave: 'dias_ventana_vacia_por_raza', valor: { normanda: 90 } }];
+    expect(() => construirHatoConfigDesdeFilas(sinDefault)).toThrow(/_default/);
+    const malo = [...FILAS_COMPLETAS, { clave: 'dias_ventana_vacia_por_raza', valor: { normanda: '90', _default: 60 } }];
+    expect(() => construirHatoConfigDesdeFilas(malo)).toThrow(/normanda/);
+  });
+});

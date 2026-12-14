@@ -28,7 +28,7 @@ export interface FilaHatoConfig {
  * `hato-config-desde-tabla.ts` (Deno) -- si esa lista cambia, esta debe
  * cambiar en el mismo commit. */
 const CLAVES_NUMERICAS: ReadonlyArray<
-  Exclude<keyof HatoConfig, 'razas' | 'meses_secado_por_raza'>
+  Exclude<keyof HatoConfig, 'razas' | 'meses_secado_por_raza' | 'dias_ventana_vacia_por_raza'>
 > = [
   'meses_gestacion_default',
   'umbral_partos_reemplazo',
@@ -76,6 +76,31 @@ function leerMesesSecadoPorRaza(valor: unknown, errores: string[]): Record<strin
   return resultado;
 }
 
+/** `dias_ventana_vacia_por_raza` (migración 217) es OPCIONAL: sin la clave
+ * el motor cae a `dias_espera_voluntaria_post_parto`. Si la clave existe,
+ * se valida igual de estricto que el resto: objeto, con `_default`, y cada
+ * valor un entero de días mayor que 0. */
+function leerVentanaVaciaPorRaza(valor: unknown, errores: string[]): Record<string, number> | undefined {
+  if (valor === undefined) return undefined;
+  if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) {
+    errores.push(`hato_config.dias_ventana_vacia_por_raza debería ser un objeto, llegó: ${JSON.stringify(valor)}`);
+    return undefined;
+  }
+  const mapa = valor as Record<string, unknown>;
+  if (!('_default' in mapa)) {
+    errores.push('hato_config.dias_ventana_vacia_por_raza debe traer la clave "_default" -- el motor la usa para animales sin raza o con una raza fuera del mapa.');
+  }
+  const resultado: Record<string, number> = {};
+  for (const [raza, dias] of Object.entries(mapa)) {
+    if (typeof dias !== 'number' || !Number.isInteger(dias) || dias <= 0) {
+      errores.push(`hato_config.dias_ventana_vacia_por_raza.${raza} debería ser un entero de días mayor que 0, llegó: ${JSON.stringify(dias)}`);
+      continue;
+    }
+    resultado[raza] = dias;
+  }
+  return resultado;
+}
+
 /**
  * Construye `HatoConfig` a partir de las filas de `hato_config`. Lanza un
  * único `Error` que lista TODAS las claves faltantes/mal tipadas de una vez.
@@ -94,6 +119,7 @@ export function construirHatoConfigDesdeFilas(filas: FilaHatoConfig[]): HatoConf
 
   const razas = leerRazas(porClave.get('razas'), errores);
   const mesesSecadoPorRaza = leerMesesSecadoPorRaza(porClave.get('meses_secado_por_raza'), errores);
+  const ventanaVaciaPorRaza = leerVentanaVaciaPorRaza(porClave.get('dias_ventana_vacia_por_raza'), errores);
 
   const numeros = {} as Record<(typeof CLAVES_NUMERICAS)[number], number>;
   for (const clave of CLAVES_NUMERICAS) {
@@ -108,5 +134,6 @@ export function construirHatoConfigDesdeFilas(filas: FilaHatoConfig[]): HatoConf
     razas,
     meses_secado_por_raza: mesesSecadoPorRaza,
     ...numeros,
+    ...(ventanaVaciaPorRaza ? { dias_ventana_vacia_por_raza: ventanaVaciaPorRaza } : {}),
   };
 }

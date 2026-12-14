@@ -34,7 +34,7 @@ const datosHatoEjemplo: PulsoHatoDatos = {
   serieLitrosPorVaca: [15.9, 14.7, 13.5, 14.0, 13.9, 14.5, 15.7, 15.4],
 };
 
-const revisionEjemplo: RevisionPulsoHato = { vacias: 11, secadoVencido: 5, umbralDias: 90 };
+const revisionEjemplo: RevisionPulsoHato = { vacias: 11, secadoVencido: 5, ventanaTexto: '60–90 d' };
 
 describe('PulsoHatoCardView', () => {
   it('cargando: pinta el esqueleto, nunca un número a medias', () => {
@@ -93,7 +93,7 @@ describe('PulsoHatoCardView', () => {
       />,
     );
     expect(html).toContain('16 vacas por revisar');
-    expect(html).toContain('11 vacías hace más de 90 d');
+    expect(html).toContain('11 vacías hace más de 60–90 d');
     expect(html).toContain('5 con secado vencido');
   });
 
@@ -104,7 +104,7 @@ describe('PulsoHatoCardView', () => {
         error={null}
         datos={datosHatoEjemplo}
         vejez={{ ultimaFecha: '2026-08-12', semanas: 0, nivel: 'ok' }}
-        revision={{ vacias: 0, secadoVencido: 0, umbralDias: 90 }}
+        revision={{ vacias: 0, secadoVencido: 0, ventanaTexto: '60–90 d' }}
         onNavigate={() => {}}
       />,
     );

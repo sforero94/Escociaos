@@ -16,7 +16,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Droplet, Baby, Stethoscope, Syringe } from 'lucide-react';
 import type { AnimalHatoDerivado } from '@/components/hato/hooks/useHatoAnimales';
-import type { HatoConfig } from '@/utils/calculosHato';
+import { diasVentanaVaciaParaRaza, type HatoConfig } from '@/utils/calculosHato';
 import {
   chipEstadoReproductivo,
   chipVaciaEsProblema,
@@ -175,15 +175,32 @@ export function contarVacasActivas(animales: AnimalHatoDerivado[]): number {
   return animales.filter((a) => a.etapa === 'vaca' && a.estadoAnimal === 'activa').length;
 }
 
+/** Vacías activas que pasaron la ventana vacía de SU raza desde el último
+ * parto (`diasVentanaVaciaParaRaza`, migración 217). Sin la clave por raza
+ * cae al umbral global `dias_espera_voluntaria_post_parto`. */
 export function vaciasMasDeNDias(
   animales: AnimalHatoDerivado[],
-  config: Pick<HatoConfig, 'dias_espera_voluntaria_post_parto'>,
+  config: Pick<HatoConfig, 'dias_espera_voluntaria_post_parto' | 'dias_ventana_vacia_por_raza'>,
   hoy: string,
 ): AnimalHatoDerivado[] {
   return animales.filter((a) => {
     if (a.estadoAnimal !== 'activa') return false;
     if (a.derivado.estado !== 'parida_reciente' && a.derivado.estado !== 'vacia_por_servir') return false;
     if (!a.ultimoPartoFecha) return false;
-    return diferenciaEnDias(a.ultimoPartoFecha, hoy) >= config.dias_espera_voluntaria_post_parto;
+    return diferenciaEnDias(a.ultimoPartoFecha, hoy) >= diasVentanaVaciaParaRaza(a.raza, config);
   });
+}
+
+/** Texto de la ventana vacía para la línea de revisión del tablero: un solo
+ * número si todas las razas comparten la ventana ("60 d"), o el rango
+ * ("60–90 d") si difieren. */
+export function textoVentanaVacia(
+  config: Pick<HatoConfig, 'dias_espera_voluntaria_post_parto' | 'dias_ventana_vacia_por_raza'>,
+): string {
+  const mapa = config.dias_ventana_vacia_por_raza;
+  if (!mapa) return `${config.dias_espera_voluntaria_post_parto} d`;
+  const valores = Object.values(mapa);
+  const min = Math.min(...valores);
+  const max = Math.max(...valores);
+  return min === max ? `${min} d` : `${min}–${max} d`;
 }

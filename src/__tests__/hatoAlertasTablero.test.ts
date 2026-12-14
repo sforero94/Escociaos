@@ -14,6 +14,7 @@ import { describe, it, expect } from 'vitest';
 import {
   derivarAlertasTablero,
   vaciasMasDeNDias,
+  textoVentanaVacia,
   contarVacasActivas,
   nombreAnimalTablero,
   ALERTA_META_TABLERO,
@@ -182,6 +183,27 @@ describe('vaciasMasDeNDias', () => {
       ultimoPartoFecha: HACE_150_DIAS,
     });
     expect(vaciasMasDeNDias([a], CONFIG, HOY).map((x) => x.animalId)).toEqual(['a']);
+  });
+
+  it('con ventana por raza (217): una normanda a 70 días no cuenta, una jersey o una sin raza sí', () => {
+    const configRaza: Pick<HatoConfig, 'dias_espera_voluntaria_post_parto' | 'dias_ventana_vacia_por_raza'> = {
+      dias_espera_voluntaria_post_parto: 90,
+      dias_ventana_vacia_por_raza: { normanda: 90, _default: 60 },
+    };
+    const hace70 = '2026-06-08';
+    const base = { derivado: derivado({ estado: 'parida_reciente' }), ultimoPartoFecha: hace70 };
+    const resultado = vaciasMasDeNDias(
+      [
+        animal({ ...base, animalId: 'normanda', raza: 'normanda' }),
+        animal({ ...base, animalId: 'jersey', raza: 'jersey' }),
+        animal({ ...base, animalId: 'sin-raza', raza: null }),
+      ],
+      configRaza,
+      HOY,
+    );
+    expect(resultado.map((x) => x.animalId)).toEqual(['jersey', 'sin-raza']);
+    expect(textoVentanaVacia(configRaza)).toBe('60–90 d');
+    expect(textoVentanaVacia({ dias_espera_voluntaria_post_parto: 90 })).toBe('90 d');
   });
 
   it('exactamente en el umbral (90 días) cuenta; un día antes (89) NO cuenta', () => {

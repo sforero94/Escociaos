@@ -13,6 +13,7 @@ import {
   formularioDesdeFilas,
   CLAVE_DIA_PESAJE_SEMANAL,
   CLAVE_RETENCION_ICA_LECHE,
+  CLAVE_DIAS_VENTANA_VACIA_POR_RAZA,
   type AjustesHatoForm,
 } from '../utils/ajustesHatoValidacion';
 import type { FilaHatoConfig } from '../utils/hatoConfigDesdeTabla';
@@ -30,12 +31,13 @@ const FORM_VALIDO: AjustesHatoForm = {
   diasEsperaVoluntariaPostParto: 60,
   diaPesajeSemanal: { iso: 3, nombre: 'miercoles' },
   retencionIcaLechePorcentaje: 2.25,
+  diasVentanaVaciaPorRaza: { jersey: 60, holstein: 60, normanda: 90, gyr: 60, _default: 60 },
 };
 
 describe('serializarAjustesHato', () => {
-  it('produce 12 filas, una por clave de hato_config (058+062+064+085)', () => {
+  it('produce 13 filas, una por clave de hato_config (058+062+064+085+217)', () => {
     const filas = serializarAjustesHato(FORM_VALIDO);
-    expect(filas).toHaveLength(12);
+    expect(filas).toHaveLength(13);
     expect(filas.map((f) => f.clave).sort()).toEqual(
       [
         'razas',
@@ -50,6 +52,7 @@ describe('serializarAjustesHato', () => {
         'dias_espera_voluntaria_post_parto',
         CLAVE_DIA_PESAJE_SEMANAL,
         CLAVE_RETENCION_ICA_LECHE,
+        CLAVE_DIAS_VENTANA_VACIA_POR_RAZA,
       ].sort(),
     );
   });
@@ -82,6 +85,7 @@ describe('validarAjustesHatoParaMotor — round-trip contra construirHatoConfigD
       dias_servicio_sin_confirmacion: 45,
       dias_rechequeo_due: 60,
       dias_espera_voluntaria_post_parto: 60,
+      dias_ventana_vacia_por_raza: { jersey: 60, holstein: 60, normanda: 90, gyr: 60, _default: 60 },
     });
   });
 
@@ -142,5 +146,29 @@ describe('formularioDesdeFilas — inverso para poblar el formulario al abrir la
     const filas = serializarAjustesHato(FORM_VALIDO).filter((f) => f.clave !== 'dias_rechequeo_due');
     expect(() => formularioDesdeFilas(filas)).not.toThrow();
     expect(formularioDesdeFilas(filas).diasRechequeoDue).toBe(60);
+  });
+});
+
+describe('ventana vacía por raza (migración 217)', () => {
+  it('serializa el mapa tal cual, con _default', () => {
+    const fila = serializarAjustesHato(FORM_VALIDO).find((f) => f.clave === CLAVE_DIAS_VENTANA_VACIA_POR_RAZA);
+    expect(fila?.valor).toEqual({ jersey: 60, holstein: 60, normanda: 90, gyr: 60, _default: 60 });
+  });
+
+  it('rechaza el guardado si falta _default', () => {
+    const form: AjustesHatoForm = { ...FORM_VALIDO, diasVentanaVaciaPorRaza: { normanda: 90 } };
+    expect(() => validarAjustesHatoParaMotor(serializarAjustesHato(form))).toThrow(/Otras razas/);
+  });
+
+  it('rechaza el guardado si una raza queda en 0 días o con decimales', () => {
+    const cero: AjustesHatoForm = { ...FORM_VALIDO, diasVentanaVaciaPorRaza: { normanda: 0, _default: 60 } };
+    expect(() => validarAjustesHatoParaMotor(serializarAjustesHato(cero))).toThrow(/normanda/);
+    const decimal: AjustesHatoForm = { ...FORM_VALIDO, diasVentanaVaciaPorRaza: { _default: 60.5 } };
+    expect(() => validarAjustesHatoParaMotor(serializarAjustesHato(decimal))).toThrow(/Otras razas/);
+  });
+
+  it('sin la clave en la tabla (217 sin aplicar), el formulario abre con _default = 60', () => {
+    const filas = serializarAjustesHato(FORM_VALIDO).filter((f) => f.clave !== CLAVE_DIAS_VENTANA_VACIA_POR_RAZA);
+    expect(formularioDesdeFilas(filas).diasVentanaVaciaPorRaza).toEqual({ _default: 60 });
   });
 });
