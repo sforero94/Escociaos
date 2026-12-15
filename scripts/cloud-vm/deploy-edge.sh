@@ -43,6 +43,12 @@ LOG_DIR="${TMPDIR:-/tmp}"
 
 # 1. dockerd
 if ! docker info >/dev/null 2>&1; then
+  # Una VM nueva puede heredar /var/run de una VM anterior: el pid file apunta a un
+  # proceso que ya no existe y dockerd se niega a arrancar. Solo se borran si están huérfanos.
+  if [[ -f /var/run/docker.pid ]] && ! kill -0 "$(cat /var/run/docker.pid)" 2>/dev/null; then
+    echo "→ Borro docker.pid y docker.sock huérfanos de una VM anterior"
+    rm -f /var/run/docker.pid /var/run/docker.sock
+  fi
   echo "→ Arranco dockerd"
   nohup dockerd >"$LOG_DIR/dockerd.log" 2>&1 &
   for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
