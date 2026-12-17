@@ -2586,3 +2586,8 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 ## Corrida 2026-12-14-lunes
 - Preflight en verde: Composio supabase/vercel/github activos (escocia-os = supabase_bitis-coward, escocia = vercel_tetric-hash); Notion oficial devuelve el esquema de Mantenimiento; `mcp__Supabase_Routines__query_logs` responde (1.348 filas edge en 24 h, 0 5xx). Marcador de rutina creado, hook cargado en ~/.claude/settings.json, ATTENDED=1. Cero prompts de permiso, cero denegaciones. [corrida: 2026-12-14-lunes]
 - La versión viva de una edge function se lee de `list_edge_functions` o de `scripts/deploy-drift-state/<slug>.json`, nunca del contexto de la corrida: el contexto de esta corrida decía esco-consultas v32 y era v33 (ESCO-203). [corrida: 2026-12-14-lunes]
+
+## Corrida 2026-12-17-jueves
+## Racha del jueves — 2026-12-17-jueves
+- Racha = jueves seguidos sin propuesta respondida `si`. ESCO-201 (12-10) se respondió sí y se entregó (#524, cerrada Arreglado el 12-14) → racha **0**. Propuestas nuevas: ESCO-205, ESCO-206. No aplica la poda. [corrida: 2026-12-17-jueves]
+- Preflight verde: Composio supabase/vercel/github activos (`escocia-os` = supabase_bitis-coward), Notion oficial responde, `query_logs` (Supabase_Routines) 3.182 filas edge, 0 5xx. `ATTENDED=1` + marcador creado + hook en `~/.claude/settings.json`. Cero denegaciones, cero escrituras a la base. [corrida: 2026-12-17-jueves]

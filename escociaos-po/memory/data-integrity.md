@@ -954,3 +954,10 @@ Clima: 09-21..27 todos 288 lecturas, ok salvo 09-26 reconstruido 0,00. Candado 1
 - Vigilar: La Vega Principal 2027 a 21–26 kg/árbol (máx histórico 17,8), consistente en produccion y etapas. 36,8 t despachadas sin fin_ingreso (último ingreso P2027 con fecha 10-12): retraso de captura, no defecto. [corrida: 2026-12-14-lunes]
 - Navegación: hato_pesajes_leche usa litros_am/litros_pm; produccion usa ano y no tiene created_by; hato_eventos no tiene detalle; produccion_etapas_lote: etapa clasificado|despachado, kg, fecha_corte; castear relkind/tgname a ::text en uniones de catálogo (42725). [corrida: 2026-12-14-lunes]
 - Deltas: hato_eventos 812→817 · pesajes 905→951 (hueco del 12-02 cerrado por foto el 12-12) · alertas 155→158 · fin_gastos 4.674→4.729 · monitoreos 4.358 (=, último 11-13) · mov_inv 243 (=, último 11-30) · gan 304 = log. [corrida: 2026-12-14-lunes]
+
+## Corrida 2026-12-17-jueves (sonda P0)
+- Sonda sin hallazgos. Ledger máx `20261214172211` (217), con fichero en main y `ledger.md:368`. Postcondiciones: 0 razas en mayúscula, clave `dias_ventana_vacia_por_raza` existe, respaldo 217 con 20 filas. No re-auditar la 217. [corrida: 2026-12-17-jueves]
+- Un parto por Telegram NO cambia `etapa` novilla→vaca (ESCO-204). Línea base: 1 activa con parto y `etapa<>'vaca'` (PAZ #184). Cualquier aumento es nuevo. [corrida: 2026-12-17-jueves]
+- Monitoreo se reanudó el 2026-12-16 (+24 filas). 2 grupos duplicados de Clara a 1,7 min (sublote ffaba306): vigilar. FUERZA #167 tiene 2 servicios del 04-09 (importación + Telegram 09-08), dentro del balde conocido de 32 grupos. [corrida: 2026-12-17-jueves]
+- Navegación: `hato_eventos` tiene `fuente` y `cria_destino`. `monitoreos` tiene `monitor` (texto), `arboles_monitoreados`, `arboles_afectados`. [corrida: 2026-12-17-jueves]
+- Líneas base: hato_eventos 819 · animales 181 · chv 1.545 · pesajes 951 (último 12-09) · monitoreos 4.382 · mov_inv 243 · aplicaciones 28 / n_tup_del 26 · md 229 / mdp 998 · rt 3.862 · fin_gastos 4.775 · fin_ingresos 255 · gan 304 = log · gan_mov 80 · figm 4 · libro vs stock 1 (TecniFeed Boro) · clima 288/24 h. [corrida: 2026-12-17-jueves]

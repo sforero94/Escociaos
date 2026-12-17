@@ -122,3 +122,9 @@ prompt del agente en cada corrida. **Solo corre el primer lunes de cada mes.**
 - 1 propuesta: ESCO-201, aviso de captura tardía de gastos en P&G/Flujo (advertencia info desde created_at, paridad Deno, requiere_deploy). Baseline % del valor de gastos capturado a 5/15 días del cierre: jun 76/81, jul 94/94, ago 87/94, sep 100/100, oct 84/84, nov 56/100. [corrida: 2026-12-10-jueves]
 - «Datos al corte» (formatoUnidades.ts:34) = hora de lectura (leido_en), NO completitud de captura. El canal para avisos de cifra incompleta es `advertencias` de construirPyG (AdvertenciasReporte.tsx). [corrida: 2026-12-10-jueves]
 - Ingresos también entran en lotes, con poco volumen: no proponer aparte. Notion no tiene decisión previa sobre cierre de mes. No proponer: Esco mientras ESCO-198 siga abierta; «Aplicacion Enmienda» Calculada desde 07-24 (decisión de Santiago); tablas muertas sin demanda. [corrida: 2026-12-10-jueves]
+
+## Corrida 2026-12-17-jueves
+- 1 propuesta: ESCO-205, aviso al registrar parto por Telegram sin servicio en ventana de gestación 240–310 d (criaAutomatica.ts:41-42). Diciembre: 3 de 4 partos fuera de lo normal (PAZ 106 d, FLACA 214 d, FUERZA 244 d); sep–nov 7/7 entre 264 y 286 d. [corrida: 2026-12-17-jueves]
+- Captura de partos: 11/11 desde 2026-09-01 por Telegram. No proponer superficies web de parto. [corrida: 2026-12-17-jueves]
+- Ningún camino (Telegram ni web) promueve etapa novilla→vaca en un parto: es defecto, filado como ESCO-204 (decisión), no propuesta. [corrida: 2026-12-17-jueves]
+- Columnas: hato_animales no tiene num_partos (vive en v_hato_estado_actual); hato_animales.import_meta->>'origen'/'fuente' marca la cría automática. [corrida: 2026-12-17-jueves]

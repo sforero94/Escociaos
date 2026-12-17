@@ -443,3 +443,12 @@ estado de producción es una hipótesis, no un hecho. Esta se refutó con un sol
 - Esco: primera semana con 0 turnos humanos en web y Telegram (evidencia en ESCO-198). [corrida: 2026-12-10-jueves]
 - `hato_pajillas_uso` = 14 filas: sacarla de la lista «lanzado y nunca usado». Siguen sin uso: focos, focos_productos, cosechas, preselecciones, despachos, hato_protocolos, tareas_lotes. [corrida: 2026-12-10-jueves]
 - Navegación: `usuarios.nombre_completo` (no `nombre`); `hato_alertas` no tiene `respondida_en`; `aplicaciones.nombre_aplicacion`; `chat_conversations` no tiene `usuario_id`. [corrida: 2026-12-10-jueves]
+
+## Corrida 2026-12-17-jueves
+- Pulso 12-10→12-17 (w0/w1/avg4): rt 124/98/99,5 · fin_gastos 46/55/33,5 · pesajes 46/0/24,3 · monitoreos 24/0/6,0 (R36 abrió 12-16, cierra un hueco de 32 días) · chat 18/0/8,0 · eventos 5/4 (Telegram) · mov_inv, mov_diarios, compras, aplicaciones 0 (sin aplicación desde 11-28: estacional). 6 humanos + bot 0. [corrida: 2026-12-17-jueves]
+- reportes_semanales: S31–S49 semanales sin hueco, 41/42 manuales, sin cron. S50 falta (ESCO-206). Re-medir el 12-21. [corrida: 2026-12-17-jueves]
+- Completitud del hato: sin_raza 57→48 por 10 updates web el 12-14 · sin_fnac 14 · sin_madre 25 · activas 68 · provisionales 0. [corrida: 2026-12-17-jueves]
+- Pesaje: foto del 12-12 = sesiones 12-02 y 12-09, 23 vacas cada una. Próxima foto esperada ~12-26. [corrida: 2026-12-17-jueves]
+- Inventario quieto: leerlo junto con `aplicaciones.estado`. Si no hay ninguna abierta, 0 movimientos es estacional. [corrida: 2026-12-17-jueves]
+- Navegación: `hato_animales.estado` ('activa'/'vendida'/'muerta'), no `activa`. `hato_capturas_foto` no tiene `estado`. `reportes_semanales` usa `numero_semana`/`generado_por`. `monitoreos` no tiene columna de capturador. function_edge_logs no muestra la generación del reporte semanal. Ratio chat 1.001/319 = 3,14. [corrida: 2026-12-17-jueves]
+- Gastos atrasados: el 12-16 contabilidad cargó 24 gastos fechados 2026-02-23..11-27 (~$22,2M). Vigilar si se repite antes de llamarlo problema de flujo. [corrida: 2026-12-17-jueves]
