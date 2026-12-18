@@ -2591,3 +2591,12 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 ## Racha del jueves — 2026-12-17-jueves
 - Racha = jueves seguidos sin propuesta respondida `si`. ESCO-201 (12-10) se respondió sí y se entregó (#524, cerrada Arreglado el 12-14) → racha **0**. Propuestas nuevas: ESCO-205, ESCO-206. No aplica la poda. [corrida: 2026-12-17-jueves]
 - Preflight verde: Composio supabase/vercel/github activos (`escocia-os` = supabase_bitis-coward), Notion oficial responde, `query_logs` (Supabase_Routines) 3.182 filas edge, 0 5xx. `ATTENDED=1` + marcador creado + hook en `~/.claude/settings.json`. Cero denegaciones, cero escrituras a la base. [corrida: 2026-12-17-jueves]
+
+## Corrida 2026-12-18-viernes
+| Corrida | Elegibles → PR | FDS preparadas | Racha de vacíos |
+|---|---|---|---|
+| 2026-12-18-viernes | 2 (ESCO-202, 203) → PR #528, #529 | 8 (187, 189, 191, 193, 194, 198, 204, 205; re-verificadas) + draft #530 (218, ESCO-204 A) | **0** |
+- ESCO-202 arreglado en #528 (sin fusionar): tras el merge, `supabaseGuardHook.test.ts` pasa con la marca presente y ya no hace falta `ESCOCIA_PO_MARCA_DESATENDIDA=/tmp/no-existe-marca` en la verificación. Hasta el merge, sigue haciendo falta. [corrida: 2026-12-18-viernes]
+- esco-consultas en producción = **v34** (2026-12-15 13:58Z, drift-state `beaf6ac`), no v33. #529 lo registra en CLAUDE.md. [corrida: 2026-12-18-viernes]
+- `po_sonda` con el cuerpo entero de una migración en UN solo paso funciona (varias sentencias y bloques DO). El primer ensayo de 218 atrapó una columna ambigua en la guarda post (`etapa` con `JOIN … USING (id)`): ensayar siempre antes de abrir el PR. [corrida: 2026-12-18-viernes]
+- Próximo número de migración libre: **219** (218 = borrador #530, sin aplicar). Ledger vivo: `20261214172211` (217). [corrida: 2026-12-18-viernes]
