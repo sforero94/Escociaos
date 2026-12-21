@@ -16,13 +16,20 @@ import { afterAll, describe, expect, it } from 'vitest';
 const raiz = resolve(__dirname, '../..');
 const script = resolve(raiz, '.claude/hooks/supabase-guard.py');
 
+// ESCO-202: dentro de una rutina existe la marca real `/tmp/escocia-po-rutina-desatendida`
+// (ESCO-199), y el hook la lee si el entorno no dice otra cosa. Sin esto, todo caso que
+// espera 'ask' recibía 'deny' y el archivo fallaba 52/396 solo en las rutinas. Cada proceso
+// hijo apunta a una ruta que no existe; el bloque de ESCO-199 la sobrescribe con su marca.
+const marcaInexistente = join(tmpdir(), 'po-marca-inexistente-esco-202', 'escocia-po-rutina-desatendida');
+const entornoBase: NodeJS.ProcessEnv = { ...process.env, ESCOCIA_PO_MARCA_DESATENDIDA: marcaInexistente };
+
 function decision(
   tool_name: string,
   tool_input: unknown,
   opciones: { desatendida?: boolean } = {},
 ): string | null {
   const env = {
-    ...process.env,
+    ...entornoBase,
     CLAUDE_PROJECT_DIR: raiz,
     CLAUDE_CODE_REMOTE: 'true',
     CLAUDE_CODE_SESSION_ATTENDED: opciones.desatendida ? '' : '1',
@@ -37,6 +44,11 @@ function decision(
 }
 
 describe('supabase-guard.py', () => {
+  it('no hereda la marca de rutina del host (ESCO-202)', () => {
+    expect(existsSync(marcaInexistente)).toBe(false);
+    expect(decision('mcp__Supabase__apply_migration', { name: 'x', query: 'create index i on t(c)' })).toBe('ask');
+  });
+
   it('cubre todos los conectores de Supabase, no sólo Supabase_Routines', () => {
     for (const conector of ['Supabase', 'Supabase_Routines', 'Supabase_Escritura']) {
       expect(decision(`mcp__${conector}__apply_migration`, { name: 'x', query: 'select 1' })).toBe('ask');
@@ -182,7 +194,7 @@ describe('supabase-guard.py', () => {
       const salida = execFileSync('python3', [script], {
         input: JSON.stringify({ tool_name: 'mcp__Supabase__apply_migration', tool_input: {} }),
         encoding: 'utf8',
-        env: { ...process.env, CLAUDE_CODE_REMOTE: '', CLAUDE_CODE_SESSION_ATTENDED: '' },
+        env: { ...entornoBase, CLAUDE_CODE_REMOTE: '', CLAUDE_CODE_SESSION_ATTENDED: '' },
       }).trim();
       expect(JSON.parse(salida).hookSpecificOutput.permissionDecision).toBe('ask');
     });
@@ -795,7 +807,7 @@ describe('adversarial (qa 2026-10-26)', () => {
       const salida = execFileSync('python3', [script], {
         input: entrada,
         encoding: 'utf8',
-        env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_SESSION_ATTENDED: '' },
+        env: { ...entornoBase, CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_SESSION_ATTENDED: '' },
       }).trim();
       // Sin salida = «sin opinión»: la herramienta (always_allow en la Routine) correría sin filtro.
       expect(salida).not.toBe('');
@@ -892,7 +904,7 @@ describe('endurecimiento tras la revisión de QA', () => {
       salida = execFileSync('python3', [script], {
         input: entrada,
         encoding: 'utf8',
-        env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_SESSION_ATTENDED: desatendida ? '' : '1' },
+        env: { ...entornoBase, CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_SESSION_ATTENDED: desatendida ? '' : '1' },
       });
     } catch (err) {
       const fallo = err as { status?: number | null; stdout?: string };
@@ -1219,7 +1231,7 @@ describe('endurecimiento tras la ronda 2 de QA', () => {
       return join(hooks, 'supabase-guard.py');
     };
     const evento = JSON.stringify({ tool_name: 'mcp__Supabase__deploy_edge_function', tool_input: {} });
-    const env = { ...process.env, CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_SESSION_ATTENDED: '' };
+    const env = { ...entornoBase, CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_SESSION_ATTENDED: '' };
 
     it('sin -I (segunda capa): sigue decidiendo aunque haya json.py, re.py, os.py… al lado', () => {
       const copia = preparar();
@@ -1324,7 +1336,7 @@ describe('marca de rutina desatendida (ESCO-199)', () => {
       input: JSON.stringify({ tool_name, tool_input, cwd: raiz }),
       encoding: 'utf8',
       env: {
-        ...process.env,
+        ...entornoBase,
         CLAUDE_PROJECT_DIR: raiz,
         CLAUDE_CODE_REMOTE: remota ? 'true' : '',
         CLAUDE_CODE_SESSION_ATTENDED: '1',
