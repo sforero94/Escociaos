@@ -23,6 +23,26 @@ per run is needed. **Do not invent a fourth outlet.**
 
 ---
 
+## 2026-12-21 — corrida lunes (window 2026-12-14 → 2026-12-21)
+
+A quiet week: one product change.
+
+### Hato Lechero
+- The cow's ficha (create and edit) now offers raza as a dropdown of the breeds in Configuración → Hato, instead of free text. A raza saved outside the catalog is shown flagged and is never lost. (beaf6ac, #527)
+- «Vacía problema» now uses a per-breed empty window (`dias_ventana_vacia_por_raza`, days from parto to next servicio): normanda 90, every other breed and no breed 60. It is editable in Configuración → Hato and replaces the global voluntary-wait value, which stays as fallback. Engine, tablero, the Tablero General hato card, the alert engine (make-server) and Esco's hato answers (esco-consultas) all read it. (beaf6ac, #527)
+
+### Interno
+- Drift-state files (make-server and esco-consultas at `beaf6ac`) and PO run reports 12-17, 12-18, 12-19.
+
+### Caution zones
+- Migration 217 `hato_raza_catalogo_ventana_vacia` applied 2026-12-14 17:22:11Z (ledger `20261214172211`): normalizes 20 razas to lowercase keys with backup, seeds the new key. File and ledger entry on `main`.
+- Hato engine contract changed in both edge trees (`calculos-hato.ts`, `hato-config-desde-tabla.ts`).
+- Edge functions: make-server v313 → **v314** (2026-12-14 17:57:35Z, ezbr `01587e30…` = drift-state `beaf6ac`, 26 min after merge). esco-consultas v33 → **v34** (2026-12-15 13:58:38Z, ezbr `3fb5972e…` = drift-state `beaf6ac`): a dependency redeploy, because `src/utils/esco2/hato.ts` and `leche.ts` import the changed hato engines. Its approval is not recorded (ESCO-203, PR #529 open).
+- Vercel production = `08f145b` = `main` HEAD (GitHub deployment 8688333246, success); `beaf6ac` itself deployed 38 s after merge.
+
+### Requiere despliegue manual
+- None.
+
 ## 2026-12-14 — corrida lunes (window 2026-12-07 → 2026-12-14)
 
 ### Hato Lechero

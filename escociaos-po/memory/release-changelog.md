@@ -681,3 +681,10 @@ mensual sigue siendo la unica legible.**
 - Navegación: hato_alertas no tiene columna motivo_descarte; leer datos->>'motivo_descarte', datos->>'descartada_por'. [corrida: 2026-12-14-lunes]
 - Navegación: escociaos.vercel.app da 403 del proxy en esta rutina. Probar el SHA de prod con la API de deployments de GitHub + /statuses. [corrida: 2026-12-14-lunes]
 - Estado aceptado: la ruta válida del changelog es siempre escociaos-po/reports/CHANGELOG.md, aunque una tarea nombre memory/. [corrida: 2026-12-14-lunes]
+
+## Corrida 2026-12-21-lunes
+- sin_hallazgos. Baseline: HEAD 08f145b · make-server v314 (2026-12-14T17:57:35Z) ezbr 01587e30… = drift-state beaf6ac · esco-consultas v34 (2026-12-15T13:58:38Z) ezbr 3fb5972e… = drift-state beaf6ac · migrations up to 217 (ledger 20261214172211), all with file · Vercel prod = HEAD · open PRs #528, #529, #530 (draft). Nothing waits for a deploy. [corrida: 2026-12-21-lunes]
+- Navigation: esco-consultas depends on the hato engines (`src/utils/esco2/hato.ts` imports `../calculosHato.ts` and `../hatoConfigDesdeTabla.ts`; `leche.ts` imports `calculosHato`). A hato engine change needs an esco-consultas redeploy too, not only make-server. Check `git grep -l "calculosHato\|hatoConfigDesdeTabla" src/utils/esco2` before calling a new esco-consultas version an orphan. [corrida: 2026-12-21-lunes]
+- Accepted state: make-server versions are not all recorded in CLAUDE.md (v304–v307, v314). Drift-state + run report is enough; only esco-consultas versions are tracked line by line (ESCO-203). [corrida: 2026-12-21-lunes]
+- ESCO-194 evidence: ronda 36 (12-16..17, 42 obs) covered lotes 1–4 only; active lote 10. Santa Rosa last monitored 2026-04-25. Eradicated lotes 5/6/8/9 have `activo=false` + `fecha_erradicacion` — filter them before counting stale lotes. [corrida: 2026-12-21-lunes]
+- Cadence (12-14 → 12-21): 7 commits, 1 product (#527), 0 fix; quiet week. #527 merge→deploy lag: Vercel 38 s, make-server 27 min, esco-consultas 20 h 28 min. Next monthly signal: Monday 2027-01-04. [corrida: 2026-12-21-lunes]

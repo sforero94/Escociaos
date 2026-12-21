@@ -465,3 +465,8 @@ usuario, y por eso tiene usuario propio a proposito** — es lo que hace que sus
 - Nota: v_esco_inventario es auto-actualizable y authenticated tiene arwd; inerte porque security_invoker aplica la RLS de productos al invocador. No hallazgo. [corrida: 2026-12-14-lunes]
 - Navegación: el diff del bundle (get_edge_function → files[].content contra el worktree; rutas con prefijo supabase/functions/) sirve para esco-consultas. v33 = main, 79/79. [corrida: 2026-12-14-lunes]
 - Nota pendiente, no hallazgo: statement_timeout en esco_sql_consultar_v1; 213 permite FULL JOIN y subconsultas (riesgo de costo, no de datos; solo Gerencia). [corrida: 2026-12-14-lunes]
+
+## Corrida 2026-12-21-lunes
+- sin_hallazgos. Baselines: 120/120 RLS, 331 políticas, 17 SECURITY DEFINER (0 sin search_path; md5 sin cambio). Advisors security 80 lints / 4 categorías; rls_enabled_no_policy 71 (+respaldos.backup_217_hato_animales_raza). Padrón 6G+4A, 0 inactivas; auth.users 10 (última alta 2026-08-30); telegram_usuarios 5. Always-true de escritura 0 (16.ª corrida). npm audit: mismos 9 paquetes. 0 secretos en 7 commits desde 12-14. Storage 8 buckets / 0 públicos / 28 políticas. 0 vistas public sin security_invoker. [corrida: 2026-12-21-lunes]
+- Estado aceptado: 217 no cambia superficie (sin grants, DEFINER, vistas ni políticas); backup_217 = patrón 081 (RLS sin políticas, relacl solo postgres). #527 en edge = cálculo puro, sin rutas nuevas. hato_config: escrituras por es_usuario_gerencia(), SELECT true TO authenticated (config no sensible). No re-barrer salvo cambio. [corrida: 2026-12-21-lunes]
+- Edge: make-server v314 (2026-12-14 17:57Z, redeploy post-#527) verify_jwt=false; esco-consultas v34 (2026-12-15 13:58Z) verify_jwt=true. [corrida: 2026-12-21-lunes]

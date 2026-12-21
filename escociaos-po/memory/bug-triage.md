@@ -927,3 +927,10 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - hato_alertas_tick_runs no tiene columna resumen; contadores en columnas (generadas, enviadas, escaladas, expiradas) y en cobertura (jsonb). [corrida: 2026-12-14-lunes]
 - BUG_REPORT 3b sigue abierto: 9 de 28 aplicaciones con lista totalmente cubierta (el fichero dice 8 de 23); fetchDatosReporteSemanal.ts:532-535. Cabecera desactualizada (42 reportes, última semana 2026-W49). [corrida: 2026-12-14-lunes]
 - En este carril postgres_logs trae error_severity vacío; buscar errores con positionCaseInsensitive(event_message,'error'). [corrida: 2026-12-14-lunes]
+
+## Corrida 2026-12-21-lunes
+- sin_hallazgos. Línea base main@08f145b: vitest 466 ficheros / 9.478 pruebas; 52 rojas, todas en supabaseGuardHook.test.ts (ESCO-202, #528 sin fusionar); sin ellas 465 / 9.426 verde. tsc 0, lint 0 / 881. Delta vs 12-14: +1 fichero / +18 pruebas (#527). [corrida: 2026-12-21-lunes]
+- #527 (beaf6ac) revisado sin defecto: árboles edge idénticos (calculos-hato.ts, hato-config-desde-tabla.ts); calculosHato src = Deno; hatoAlertas.ts no se tocó (hatoAlertasTablero.ts es solo frontend). make-server y esco-consultas desplegados en beaf6ac. [corrida: 2026-12-21-lunes]
+- Estado aceptado: desde la 217, vacía problema = `diasVentanaVaciaParaRaza` (raza en minúsculas, luego `_default`). En producción normanda 90 y el resto / _default 60; `dias_espera_voluntaria_post_parto`=90 queda solo como respaldo y ya no se edita en la UI. Un aumento de «vacías» en el tablero tras el 12-14 es la regla nueva (60 < 90), no un defecto. [corrida: 2026-12-21-lunes]
+- Navegación: hato_correcciones NO tiene created_at (42703); revisar su esquema antes de filtrar por fecha. [corrida: 2026-12-21-lunes]
+- BUG_REPORT 3b sigue abierto; código en fetchDatosReporteSemanal.ts:527-538. [corrida: 2026-12-21-lunes]
