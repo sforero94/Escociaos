@@ -7,7 +7,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import catalogo from '../utils/escoSql/catalogoConsulta.json';
+import { CATALOGO_HISTORICO as catalogo } from './fixtures/catalogoHistorico.ts';
 import { convertirSqlSeguro } from '../utils/escoSql/consultaSegura.ts';
 import type { CatalogoConsulta, ConsultaSegura } from '../utils/escoSql/contratoConsulta.ts';
 
@@ -63,7 +63,7 @@ beforeAll(async () => {
     grant usage on schema public to anon,authenticated,service_role;
     create function public.esco_sql_lectura(text) returns jsonb language sql as $$select '{}'::jsonb$$;`);
   // La guarda de la 213 cuenta las 23 vistas de la 212: las vistas que agregan migraciones posteriores no van.
-  for (const v of (catalogo as CatalogoConsulta).views.filter((v) => v.name !== 'v_esco_gastos_pendientes')) {
+  for (const v of (catalogo as CatalogoConsulta).views.filter((v) => CATALOGO_212.includes(`"${v.name}"`))) {
     const t = id('qa_' + v.name);
     await db.exec(`create table ${t}(qa_owner uuid, ${v.columns.map((c) => id(c.name) + ' ' + TIPO_SQL[c.type]).join(',')});
       alter table ${t} enable row level security;

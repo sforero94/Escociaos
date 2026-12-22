@@ -11,8 +11,8 @@ import { construirResumenPyG, construirPeriodos as periodosClasico, type DatosRe
 import type { ClienteLLM, RespuestaLLM, SolicitudLLM } from '../utils/esco2/llm.ts';
 import { responderPregunta } from '../utils/escoSql/loop.ts';
 import { construirPrompt, reglaPyG } from '../utils/escoSql/prompt.ts';
-import { armarDatosPyG, calcularPyG, filasPyG, leerArgumentosPyG, type FilasCrudasPyG } from '../utils/escoSql/pyg.ts';
-import { ejecutorPygSupabase, type ClienteTablas } from '../../supabase/functions/esco-consultas/manejadorSql.ts';
+import { armarDatosPyG, calcularPyG, filasFlujoCaja, filasPyG, leerArgumentosPyG, type FilasCrudasPyG, type ReportePyG } from '../utils/escoSql/pyg.ts';
+import { ejecutorPygActor, ejecutorPygSupabase, type ClienteTablas } from '../../supabase/functions/esco-consultas/manejadorSql.ts';
 
 // ── Fixture: filas como las devuelve PostgREST ───────────────────────────────
 
@@ -236,7 +236,7 @@ describe('ESCO-180 — ejecutor con el JWT del usuario', () => {
       fin_transacciones_ganado: [...CRUDAS.ganado, { id: 'h', fecha: '2026-03-01', tipo: 'venta', cantidad_cabezas: 2, valor_total: 5, es_hato: true }],
       fin_parametros: CRUDAS.parametros,
     });
-    const r = await ejecutorPygSupabase(cliente)({ vista: 'aguacate', anio: 2026, modo: 'trimestres' });
+    const r = (await ejecutorPygSupabase(cliente)({ vista: 'aguacate', anio: 2026, modo: 'trimestres' })) as ReportePyG;
     const gastos = llamadas.filter((l) => l.tabla === 'fin_gastos');
     expect(gastos.length).toBe(3);
     expect(gastos[0].filtros).toEqual(['fecha=gte.2025-01-01', 'fecha=lte.2026-12-31']);
@@ -290,9 +290,61 @@ describe('consultar_pyg usa el costeo PEPS por finca de la pantalla', () => {
       fin_parametros: CRUDAS.parametros,
       fin_inventario_ganado_movimientos: inventarioGanado,
     });
-    const r = await ejecutorPygSupabase(cliente)({ vista: 'ganado', anio: 2026, modo: 'trimestres' });
+    const r = (await ejecutorPygSupabase(cliente)({ vista: 'ganado', anio: 2026, modo: 'trimestres' })) as ReportePyG;
     expect(llamadas.some((l) => l.tabla === 'fin_inventario_ganado_movimientos')).toBe(true);
     const esperado = calcularPyG({ vista: 'ganado', anio: 2026, modo: 'trimestres' }, conInventario);
     expect(r.totales.costos_directos).toEqual(esperado.totales.costos_directos);
+  });
+});
+
+describe('consultar_pyg por mes, por trimestre suelto y flujo de caja (2026-12-22)', () => {
+  const columna = (r: ReportePyG, clave: string) => {
+    const i = r.periodos.findIndex((p) => p.key === clave);
+    return { ingresos: r.totales.ingresos[i], utilidad: r.totales.utilidad_operativa[i] };
+  };
+
+  it('en el año en curso corta en el mes actual; en un año cerrado trae los 12', () => {
+    expect(leerArgumentosPyG('{"vista":"global","anio":2026,"modo":"meses"}', '2026-05-09')).toEqual({ vista: 'global', anio: 2026, modo: 'meses', hastaMes: 5 });
+    expect(leerArgumentosPyG('{"vista":"global","anio":2025,"modo":"flujo_caja"}', '2026-05-09')).toEqual({ vista: 'global', anio: 2025, modo: 'flujo_caja' });
+  });
+
+  it('los meses sueltos suman el año y el año es el de la pantalla', () => {
+    const meses = calcularPyG({ vista: 'global', anio: 2026, modo: 'meses' }, CRUDAS) as ReportePyG;
+    const trimestres = calcularPyG({ vista: 'global', anio: 2026, modo: 'trimestres_sueltos' }, CRUDAS) as ReportePyG;
+    const oficial = calcularPyG({ vista: 'global', anio: 2026, modo: 'trimestres' }, CRUDAS) as ReportePyG;
+    const anual = columna(meses, 'ANIO');
+    expect(meses.periodos).toHaveLength(13);
+    expect(anual.utilidad).toBe(oficial.totales.utilidad_operativa.at(-1));
+    for (const r of [meses, trimestres]) {
+      expect(r.totales.utilidad_operativa.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(anual.utilidad, 2);
+      expect(r.totales.ingresos.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(anual.ingresos, 2);
+    }
+  });
+
+  it('marca el mes en curso y no inventa meses futuros', () => {
+    const r = calcularPyG({ vista: 'global', anio: 2026, modo: 'meses', hastaMes: 2 }, CRUDAS) as ReportePyG;
+    expect(r.periodos.map((p) => p.label)).toEqual(['Ene 2026', 'Feb 2026 (en curso)', 'Año 2026 (en curso)']);
+    const cerrado = calcularPyG({ vista: 'global', anio: 2025, modo: 'meses' }, CRUDAS) as ReportePyG;
+    expect(cerrado.periodos.some((p) => p.label.includes('en curso'))).toBe(false);
+  });
+
+  it('en el flujo de caja la compra de ganado sí es salida', () => {
+    const r = calcularPyG({ vista: 'ganado', anio: 2026, modo: 'flujo_caja', hastaMes: 10 }, CRUDAS);
+    const filas = filasFlujoCaja(r);
+    const compra = filas.find((f) => /compra/i.test(String(f.concepto)));
+    expect(compra?.TOTAL).toBe(276757500);
+    expect(Object.keys(filas[0])).not.toContain('Nov');
+  });
+
+  it('en Telegram solo calcula para una Gerencia activa y no lee finanzas si no lo es', async () => {
+    const tablas = { fin_negocios: [{ id: N.agua, nombre: 'Aguacate Hass' }] };
+    for (const usuario of [{ rol: 'Administrador', activo: true }, { rol: 'Gerencia', activo: false }]) {
+      const sim = clienteSimulado({ ...tablas, usuarios: [{ id: 'u1', ...usuario }] });
+      const from = vi.spyOn(sim.cliente, 'from');
+      await expect(ejecutorPygActor(sim.cliente, 'u1')({ vista: 'global', anio: 2026, modo: 'trimestres' })).rejects.toThrow('sin permiso');
+      expect(from.mock.calls.map((c) => c[0])).toEqual(['usuarios']);
+    }
+    const sim = clienteSimulado({ ...tablas, usuarios: [{ id: 'u1', rol: 'Gerencia', activo: true }] });
+    await expect(ejecutorPygActor(sim.cliente, 'u1')({ vista: 'global', anio: 2026, modo: 'trimestres' })).resolves.toMatchObject({ anio: 2026 });
   });
 });

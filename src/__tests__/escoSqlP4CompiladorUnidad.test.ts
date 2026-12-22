@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import catalogo from '../utils/escoSql/catalogoConsulta.json';
+import { CATALOGO_HISTORICO as catalogo } from './fixtures/catalogoHistorico.ts';
 const migracion = readFileSync(new URL('../sql/migrations/194_esco_sql_ejecutor_compartido.sql', import.meta.url), 'utf8');
 const tipos: Record<string, string> = { boolean: 'boolean', integer: 'integer', bigint: 'bigint', numeric: 'numeric', text: 'text', date: 'date', timestamptz: 'timestamptz', timestamp: 'timestamp', uuid: 'uuid', interval: 'interval' };
 let db: PGlite;

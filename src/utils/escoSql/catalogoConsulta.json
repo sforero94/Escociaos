@@ -88,6 +88,36 @@
           "name": "jornales_utilizados",
           "type": "numeric",
           "sql_type": "numeric"
+        },
+        {
+          "name": "proposito",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "blanco_biologico",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "agronomo_responsable",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "fecha_recomendacion",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "costo_por_arbol",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "observaciones_cierre",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -158,6 +188,41 @@
           "name": "costo",
           "type": "numeric",
           "sql_type": "numeric"
+        },
+        {
+          "name": "responsable",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "equipo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "hora_inicio",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "hora_fin",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "condiciones_clima",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -313,6 +378,11 @@
           "name": "ultima_fecha_real",
           "type": "date",
           "sql_type": "date"
+        },
+        {
+          "name": "mezclas_y_dosis",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -381,6 +451,171 @@
         },
         {
           "name": "tiene_fila",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "humedad_pct_min",
+          "type": "numeric",
+          "sql_type": "numeric(5,2)"
+        },
+        {
+          "name": "humedad_pct_max",
+          "type": "numeric",
+          "sql_type": "numeric(5,2)"
+        },
+        {
+          "name": "viento_dir_grados",
+          "type": "numeric",
+          "sql_type": "numeric(5,1)"
+        },
+        {
+          "name": "radiacion_wm2_max",
+          "type": "numeric",
+          "sql_type": "numeric(8,2)"
+        },
+        {
+          "name": "uv_index_max",
+          "type": "integer",
+          "sql_type": "integer"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_clima_hoy",
+      "columns": [
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "ultima_lectura",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "minutos_sin_lectura",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "temp_c_actual",
+          "type": "numeric",
+          "sql_type": "numeric(5,2)"
+        },
+        {
+          "name": "temp_c_min",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "temp_c_max",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "temp_c_avg",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "humedad_pct_actual",
+          "type": "numeric",
+          "sql_type": "numeric(5,2)"
+        },
+        {
+          "name": "viento_kmh_actual",
+          "type": "numeric",
+          "sql_type": "numeric(6,2)"
+        },
+        {
+          "name": "rafaga_kmh_max",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "lluvia_mm_hoy",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "radiacion_wm2_actual",
+          "type": "numeric",
+          "sql_type": "numeric(8,2)"
+        },
+        {
+          "name": "uv_index_max",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "lecturas_hoy",
+          "type": "integer",
+          "sql_type": "integer"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_colmenas",
+      "columns": [
+        {
+          "name": "lectura_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "apiario",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "ubicacion",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "total_colmenas",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "colmenas_fuertes",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "colmenas_debiles",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "colmenas_muertas",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "colmenas_con_reina",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "monitor",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "es_ultima_apiario",
           "type": "boolean",
           "sql_type": "boolean"
         }
@@ -458,6 +693,141 @@
           "name": "fecha_vencimiento",
           "type": "date",
           "sql_type": "date"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_conductividad",
+      "columns": [
+        {
+          "name": "lectura_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "lote_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "valor_ce",
+          "type": "numeric",
+          "sql_type": "numeric(6,2)"
+        },
+        {
+          "name": "ph",
+          "type": "numeric",
+          "sql_type": "numeric(4,2)"
+        },
+        {
+          "name": "num_arboles",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "monitor",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "es_ultima_lote",
+          "type": "boolean",
+          "sql_type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_floracion",
+      "columns": [
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "ronda",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "lote_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "sublote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "arboles_monitoreados",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_sin_flor",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_con_brotes",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_flor_madura",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_con_cuaje",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "brotes_pct",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "flor_madura_pct",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "cuaje_pct",
+          "type": "numeric",
+          "sql_type": "numeric"
         }
       ]
     },
@@ -518,6 +888,16 @@
           "name": "ultimo_peso_fecha",
           "type": "date",
           "sql_type": "date"
+        },
+        {
+          "name": "ubicacion",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "hectareas_finca",
+          "type": "numeric",
+          "sql_type": "numeric(10,2)"
         }
       ]
     },
@@ -598,6 +978,21 @@
           "name": "transaccion_ganado_id",
           "type": "uuid",
           "sql_type": "uuid"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
         }
       ]
     },
@@ -638,6 +1033,86 @@
           "name": "peso_promedio_kg",
           "type": "numeric",
           "sql_type": "numeric(7,1)"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_ganado_transacciones",
+      "columns": [
+        {
+          "name": "transaccion_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "tipo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "finca",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "contraparte",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "cabezas",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "kilos_pagados",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "precio_kilo",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "valor_total",
+          "type": "numeric",
+          "sql_type": "numeric(15,2)"
+        },
+        {
+          "name": "valor_por_cabeza",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "kilos_por_cabeza",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "movimiento_registrado",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
         }
       ]
     },
@@ -693,6 +1168,26 @@
           "name": "tiene_factura",
           "type": "boolean",
           "sql_type": "boolean"
+        },
+        {
+          "name": "medio_pago",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
         }
       ]
     },
@@ -753,6 +1248,26 @@
           "name": "estado",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "medio_pago",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
         }
       ]
     },
@@ -868,6 +1383,121 @@
           "name": "estado_pantalla",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "madre",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "padre",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "origen",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_hato_chequeos",
+      "columns": [
+        {
+          "name": "chequeo_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "veterinario",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "animal_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "chapeta",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "nombre",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "estado_chequeo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "pl",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "num_partos",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "fecha_servicio",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "toro",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tipo_servicio",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "meses_prenez",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "fecha_secar",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "fecha_probable_parto",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "anotacion",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tratamiento",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "es_ultimo_chequeo",
+          "type": "boolean",
+          "sql_type": "boolean"
         }
       ]
     },
@@ -938,6 +1568,61 @@
           "name": "cria_estado",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "cria_sexo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_hato_pajillas",
+      "columns": [
+        {
+          "name": "pajilla_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "toro",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "raza",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "toro_activo",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "cantidad_inicial",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "usos",
+          "type": "bigint",
+          "sql_type": "bigint"
+        },
+        {
+          "name": "cantidad_actual",
+          "type": "bigint",
+          "sql_type": "bigint"
         }
       ]
     },
@@ -978,6 +1663,16 @@
           "name": "fuente",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "litros_am",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "litros_pm",
+          "type": "numeric",
+          "sql_type": "numeric"
         }
       ]
     },
@@ -1023,6 +1718,161 @@
           "name": "origen_dato",
           "type": "text",
           "sql_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_hato_tratamientos",
+      "columns": [
+        {
+          "name": "tratamiento_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "animal_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "chapeta",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "nombre",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tratamiento",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "protocolo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "fecha_inicio",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "paso_num",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "paso",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "fecha_programada",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "fecha_ejecutada",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "estado_paso",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_informes_visita",
+      "columns": [
+        {
+          "name": "informe_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "agronoma",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "finca",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "fenologia",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "materia_seca",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "proyeccion_cosecha",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "archivo_nombre",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "tipo_apunte",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "apunte",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "insumo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "plaga",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "temas",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "es_ultimo_informe",
+          "type": "boolean",
+          "sql_type": "boolean"
         }
       ]
     },
@@ -1103,6 +1953,91 @@
           "name": "origen",
           "type": "text",
           "sql_type": "text"
+        },
+        {
+          "name": "medio_pago",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_insumos_faltantes",
+      "columns": [
+        {
+          "name": "producto_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "producto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "categoria",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "unidad",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "aplicaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "primera_fecha_planeada",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "cantidad_planeada",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "cantidad_usada",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "cantidad_pendiente",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "inventario_actual",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "faltante",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "costo_estimado",
+          "type": "numeric",
+          "sql_type": "numeric"
         }
       ]
     },
@@ -1183,6 +2118,16 @@
           "name": "provisional",
           "type": "boolean",
           "sql_type": "boolean"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -1231,6 +2176,51 @@
         },
         {
           "name": "activo",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "ingredientes_activos",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registro_ica",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "blanco_biologico",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "periodo_carencia_dias",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "periodo_reingreso_horas",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "nutrientes",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "presentacion_kg_l",
+          "type": "numeric",
+          "sql_type": "numeric(10,2)"
+        },
+        {
+          "name": "precio_por_presentacion",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "permitido_gerencia",
           "type": "boolean",
           "sql_type": "boolean"
         }
@@ -1293,6 +2283,101 @@
           "name": "costo",
           "type": "numeric",
           "sql_type": "numeric"
+        },
+        {
+          "name": "categoria_tarea",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_lotes",
+      "columns": [
+        {
+          "name": "lote_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "activo",
+          "type": "boolean",
+          "sql_type": "boolean"
+        },
+        {
+          "name": "area_hectareas",
+          "type": "numeric",
+          "sql_type": "numeric(10,2)"
+        },
+        {
+          "name": "total_arboles",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_grandes",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_medianos",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_pequenos",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_clonales",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "arboles_por_ha",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "fecha_siembra",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "fecha_erradicacion",
+          "type": "date",
+          "sql_type": "date"
+        },
+        {
+          "name": "n_sublotes",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "sublotes",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -1398,6 +2483,26 @@
           "name": "es_ultima_ronda_lote",
           "type": "boolean",
           "sql_type": "boolean"
+        },
+        {
+          "name": "individuos_encontrados",
+          "type": "bigint",
+          "sql_type": "bigint"
+        },
+        {
+          "name": "gravedad_max",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "monitores",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -1512,6 +2617,76 @@
       ]
     },
     {
+      "name": "v_esco_presupuesto_ejecucion",
+      "columns": [
+        {
+          "name": "anio",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "negocio",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "categoria",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "concepto",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "monto_anual",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "ejecutado",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "disponible",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "ejecucion_pct",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "ejecutado_t1",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "ejecutado_t2",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "ejecutado_t3",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "ejecutado_t4",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "tiene_presupuesto",
+          "type": "boolean",
+          "sql_type": "boolean"
+        }
+      ]
+    },
+    {
       "name": "v_esco_produccion",
       "columns": [
         {
@@ -1550,16 +2725,6 @@
           "sql_type": "numeric"
         },
         {
-          "name": "kg_exportacion",
-          "type": "numeric",
-          "sql_type": "numeric"
-        },
-        {
-          "name": "kg_nacional",
-          "type": "numeric",
-          "sql_type": "numeric"
-        },
-        {
           "name": "nivel",
           "type": "text",
           "sql_type": "text"
@@ -1568,6 +2733,61 @@
           "name": "area_hectareas",
           "type": "numeric",
           "sql_type": "numeric(10,2)"
+        }
+      ]
+    },
+    {
+      "name": "v_esco_produccion_sublotes",
+      "columns": [
+        {
+          "name": "lote_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "lote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "sublote_id",
+          "type": "uuid",
+          "sql_type": "uuid"
+        },
+        {
+          "name": "sublote",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "ano",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "cosecha_tipo",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "kg_totales",
+          "type": "numeric",
+          "sql_type": "numeric(12,2)"
+        },
+        {
+          "name": "arboles_registrados",
+          "type": "integer",
+          "sql_type": "integer"
+        },
+        {
+          "name": "kg_por_arbol",
+          "type": "numeric",
+          "sql_type": "numeric"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
         }
       ]
     },
@@ -1638,6 +2858,36 @@
           "name": "jornales_registrados",
           "type": "numeric",
           "sql_type": "numeric"
+        },
+        {
+          "name": "categoria_tarea",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "descripcion",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "observaciones",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "responsable",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_por",
+          "type": "text",
+          "sql_type": "text"
+        },
+        {
+          "name": "registrado_en",
+          "type": "date",
+          "sql_type": "date"
         }
       ]
     }

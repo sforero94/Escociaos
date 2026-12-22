@@ -3,7 +3,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import catalogo from '../utils/escoSql/catalogoConsulta.json';
+import { CATALOGO_HISTORICO as catalogo } from './fixtures/catalogoHistorico.ts';
 import { convertirSqlSeguro } from '../utils/escoSql/consultaSegura.ts';
 import { manejar, type ClienteUsuario, type Dependencias } from '../../supabase/functions/esco-consultas/manejador.ts';
 import type { RespuestaLLM } from '../utils/esco2/llm.ts';
@@ -193,7 +193,8 @@ describe('QA P4 — IR validada por PostgreSQL, sin pasar por el parser', () => 
     }
     expect(resultado).toMatchObject({ motor: 'sql', texto: 'Total disponible', respuesta: 'Total disponible', bloques: [{ tipo: 'tarjeta', consulta: 1, items: [{ columna: 'total', valor: servicio ? 2 : 1.5 }] }] });
     expect(JSON.stringify(resultado.consultas)).not.toContain('filas_muestra');
-    expect(llamadasRpc).toEqual([servicio ? 'esco_sql_consultar_actor_v1' : 'esco_sql_consultar_v1']);
+    const rpcEsperada = servicio ? 'esco_sql_consultar_actor_v1' : 'esco_sql_consultar_v1';
+    expect(llamadasRpc).toEqual([rpcEsperada, rpcEsperada]); // la consulta y su lectura de cobertura, con el mismo actor
   });
   it.each([ADMIN, INACTIVO])('Given actor sin Gerencia activa, When usa RPC web y actor, Then ambas rechazan42501', async (uid) => {
     const ir = consulta(query([projection(param(0), 'valor')]), [{ type: 'integer', value: '1' }]);

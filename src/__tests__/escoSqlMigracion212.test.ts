@@ -157,8 +157,9 @@ describe('212 · contrato del archivo', () => {
     expect(M212).toContain("'d4b9e47f8ec0e686ddc69252fb4e691d'");
   });
 
-  it('el catálogo del compilador tiene las 23 vistas de la 212 más v_esco_gastos_pendientes (216)', () => {
-    expect(catalogo.views).toHaveLength(24);
+  it('el catálogo del compilador conserva las vistas de la 212 (37 en total desde la 221)', () => {
+    expect(catalogo.views).toHaveLength(37);
+    for (const v of NUEVAS) expect(catalogo.views.map((x) => x.name)).toContain(v);
   });
 });
 
@@ -169,9 +170,9 @@ describe('212 · vistas contra Postgres', () => {
         `select column_name from information_schema.columns where table_name = $1 order by ordinal_position`, [v]);
       const cat = catalogo.views.find((x) => x.name === v);
       expect(cat, v).toBeDefined();
-      // La 216 agrega columnas al final de v_esco_compras; aquí solo corre el cuerpo de la 212.
-      const de216 = v === 'v_esco_compras' ? ['tiene_factura', 'lote_producto', 'fecha_vencimiento'] : [];
-      expect(r.rows.map((x) => x.column_name)).toEqual(cat!.columns.map((c) => c.name).filter((c) => !de216.includes(c)));
+      // La 216 y la 221 agregan columnas AL FINAL; aquí solo corre el cuerpo de la 212.
+      expect(r.rows.length, v).toBeGreaterThan(0);
+      expect(cat!.columns.map((c) => c.name).slice(0, r.rows.length)).toEqual(r.rows.map((x) => x.column_name));
     }
   });
 
