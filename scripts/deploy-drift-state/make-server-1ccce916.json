@@ -1,7 +1,7 @@
 {
-  "commit": "beaf6acfd2b78405408f10bfa2a3aeb1f7828358",
-  "hash": "01587e308813d59e18cc07dcfe2c797b10905b712d9e3c2424d779c8fd2ee11a",
-  "desplegado": "2026-12-14T17:57:35.573Z",
+  "commit": "22e09cf0ae4c352a4045d3f243cf3f16c6ac37f6",
+  "hash": "03e727174d27771c0e4489601f52a69ae111b8fc4bf5414495d351014940f2d6",
+  "desplegado": "2026-12-22T16:17:39.210Z",
   "secretosVistos": {
     "ESCO_TELEGRAM_SECRET": true
   }
