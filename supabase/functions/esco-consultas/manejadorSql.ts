@@ -87,7 +87,7 @@ export function observarClienteSql(llm: ClienteLLM) {
   });
   return { cliente, uso, coste };
 }
-import { calcularPyG, type ArgumentosPyG, type FilasCrudasPyG, type ReportePyG } from "../../../src/utils/escoSql/pyg.ts";
+import { calcularPyG, type ArgumentosPyG, type FilasCrudasPyG, type ReporteFlujoCaja, type ReportePyG } from "../../../src/utils/escoSql/pyg.ts";
 
 /** Forma mínima de supabase-js que usa el motor SQL. */
 export interface ClienteRpc {
@@ -205,7 +205,7 @@ async function leerTodo(
 }
 
 /** Mismas tablas, columnas y filtros que la pantalla (`useReportesFinancierosData.ts`). */
-export function ejecutorPygSupabase(cliente: ClienteTablas): (args: ArgumentosPyG) => Promise<ReportePyG> {
+export function ejecutorPygSupabase(cliente: ClienteTablas): (args: ArgumentosPyG) => Promise<ReportePyG | ReporteFlujoCaja> {
   return async (args) => {
     const [negocios, categoriasGastos, conceptos, categoriasIngresos, gastos, ingresos, ganado, parametros, inventarioGanado] = await Promise.all([
       leerTodo(cliente, 'fin_negocios', 'id,nombre'),
@@ -222,6 +222,21 @@ export function ejecutorPygSupabase(cliente: ClienteTablas): (args: ArgumentosPy
     ]);
     const crudas: FilasCrudasPyG = { negocios, categoriasGastos, conceptos, categoriasIngresos, gastos, ingresos, ganado, parametros, inventarioGanado };
     return calcularPyG(args, crudas);
+  };
+}
+
+/**
+ * El mismo cálculo para el actor de Telegram. El service role no pasa por la RLS, así que aquí se exige
+ * lo mismo que la RLS de fin_*: usuario activo con rol Gerencia, leído de la base en ese momento.
+ */
+export function ejecutorPygActor(cliente: ClienteTablas, usuarioId: string): (args: ArgumentosPyG) => Promise<ReportePyG | ReporteFlujoCaja> {
+  const calcular = ejecutorPygSupabase(cliente);
+  return async (args) => {
+    const { data, error } = await cliente.from('usuarios').select('id,rol,activo').eq('id', usuarioId).range(0, 0);
+    if (error) throw new ErrorAccesoSql(error.message ?? 'sin permiso');
+    const fila = Array.isArray(data) ? (data[0] as { rol?: unknown; activo?: unknown } | undefined) : undefined;
+    if (fila?.rol !== 'Gerencia' || fila.activo !== true) throw new ErrorAccesoSql('sin permiso');
+    return calcular(args);
   };
 }
 
@@ -303,12 +318,17 @@ export async function manejarSql(entrada: {
       historial,
       llm: observacion.cliente,
       ejecutarSql: ejecutorSqlSupabase(entrada.cliente, entrada.usuarioIdActor),
-      // Solo con el JWT del usuario (web). El camino de actor (Telegram) usa el service role,
-      // que salta la RLS: ahí no se ofrece y el prompt remite a /finanzas/reportes.
-      ejecutarPyg: !entrada.usuarioIdActor && tieneTablas(entrada.cliente) ? ejecutorPygSupabase(entrada.cliente) : undefined,
+      // Web: con el JWT del usuario, así que la RLS aplica. Telegram: con el service role, que la salta;
+      // por eso `ejecutorPygActor` vuelve a comprobar al actor antes de cada lectura de fin_*.
+      ejecutarPyg: tieneTablas(entrada.cliente)
+        ? entrada.usuarioIdActor
+          ? ejecutorPygActor(entrada.cliente, entrada.usuarioIdActor)
+          : ejecutorPygSupabase(entrada.cliente)
+        : undefined,
       hoy: entrada.hoy,
       config: entrada.modelo,
       revision: entrada.revision,
+      cobertura: true,
       onEvento: (evento) => {
         numeroConsultas = Math.max(numeroConsultas, evento.consulta);
         if (evento.type === "consulta_fin" && !evento.ok) erroresConsultas++;

@@ -240,10 +240,10 @@ describe('F12 — el punto y coma dentro de un texto', () => {
 });
 
 describe('el prompt sigue completo y numerado', () => {
-  it('no crece sin límite: 27.816 caracteres tras la dieta del 2026-12-10 (eran 34.613)', () => {
+  it('no crece sin límite: tope de 30.000 caracteres (Santiago, 2026-12-22; 24 vistas ocupaban 28.221 y 37 caben porque se acortaron las descripciones)', () => {
     // Dieta: 18 reglas → 12, casos borde → EJEMPLOS, listas largas de valores → pista de la herramienta.
     // Una regla nueva tiene que pagar su espacio recortando otra.
-    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(28500);
+    for (const hoy of ['2026-11-09', '2026-11-11']) expect(construirPrompt(hoy, { pyg: true }).length).toBeLessThanOrEqual(30_000);
   });
   it('trae las 12 reglas en orden, sin saltos, y una sección de ejemplos', () => {
     const numeros = [...REGLAS.matchAll(/\n(\d+)\. /g)].map((m) => Number(m[1]));

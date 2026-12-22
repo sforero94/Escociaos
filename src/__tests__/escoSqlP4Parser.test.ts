@@ -43,6 +43,10 @@ describe('P4 parser SQL determinista', () => {
       'concepto',
       'proveedor',
       'tiene_factura',
+      'medio_pago',
+      'observaciones',
+      'registrado_por',
+      'registrado_en',
     ]);
   });
   it('resuelve CTE y JOIN y alias del ORDER BY', () => {

@@ -3,7 +3,7 @@
 // escoSqlCatalogoSincronia). Una migración aplicada no se regenera: cuando cambie el catálogo,
 // escribe una migración nueva con los marcadores y apunta MIGRACION aquí.
 import { readFileSync, writeFileSync } from 'node:fs';
-export const MIGRACION = '216_esco_sql_gastos_factura_pendientes.sql';
+export const MIGRACION = '221_esco_sql_columnas_y_vistas.sql';
 const catalogo = JSON.parse(readFileSync(new URL('../../src/utils/escoSql/catalogoConsulta.json', import.meta.url), 'utf8'));
 const ruta = new URL(`../../src/sql/migrations/${MIGRACION}`, import.meta.url);
 const sql = readFileSync(ruta, 'utf8');

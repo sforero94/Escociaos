@@ -13,24 +13,36 @@
 // así que la RLS Gerencia-only de fin_* aplica). Aquí solo se mapean y se calculan.
 
 import { construirPyG } from '../calculosPyG.ts';
-import { construirPeriodos } from '../periodosReporte.ts';
+import { construirFlujoCaja } from '../calculosFlujoCaja.ts';
+import { construirPeriodos, MESES_LABEL } from '../periodosReporte.ts';
 import type {
   DatosCrudosReportes,
   GastoCrudo,
   IngresoCrudo,
   ModoReporte,
   MovimientoInventarioGanadoCrudo,
+  PeriodoDef,
+  ReporteFlujoCaja,
   ReportePyG,
   TransaccionGanadoCruda,
   VistaReporte,
 } from '../../types/reportesFinancieros.ts';
 
-export type { ReportePyG };
+export type { ReporteFlujoCaja, ReportePyG };
+
+/**
+ * Los dos modos de la pantalla (trimestres acumulados y cosecha) más tres que solo cambian el corte:
+ * meses, trimestres sueltos y el Flujo de Caja (mismo motor de la pantalla, otro reporte).
+ */
+export type ModoEsco = ModoReporte | 'trimestres_sueltos' | 'meses' | 'flujo_caja';
+export const MODOS_ESCO: readonly ModoEsco[] = ['trimestres', 'trimestres_sueltos', 'meses', 'cosecha', 'flujo_caja'];
 
 export interface ArgumentosPyG {
   vista: VistaReporte;
   anio: number;
-  modo: ModoReporte;
+  modo: ModoEsco;
+  /** Último mes ya empezado, solo si el año pedido es el año en curso: un mes futuro no es un 0. */
+  hastaMes?: number;
 }
 
 /** Filas tal como salen de PostgREST, sin mapear. */
@@ -60,14 +72,14 @@ export const HERRAMIENTA_CONSULTAR_PYG = {
   function: {
     name: 'consultar_pyg',
     description:
-      'P&G oficial (el mismo cálculo de /finanzas/reportes): ingresos, costos directos (incluye el costo de venta del ganado), margen de contribución, gastos indirectos y utilidad operativa. Úsalo SIEMPRE para utilidad, PyG, P&G, margen, rentabilidad o "cuánto ganó/perdió". Columnas acumuladas por trimestre (Q1, Q1–Q2, Q1–Q3, Año) o por cosecha (solo aguacate). Cuenta como una consulta.',
+      'P&G y Flujo de Caja oficiales (el mismo cálculo de /finanzas/reportes). P&G: ingresos, costos directos (incluye el costo de venta del ganado), margen de contribución, gastos indirectos y utilidad operativa; úsalo SIEMPRE para utilidad, PyG, P&G, margen, rentabilidad o "cuánto ganó/perdió". Flujo de caja: entradas y salidas de plata por mes (ahí la compra de ganado sí es salida). Cuenta como una consulta.',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
         vista: { type: 'string', enum: VISTAS_PYG, description: 'global = todos los negocios; aguacate, ganado o hato.' },
         anio: { type: 'integer', minimum: 2020, maximum: 2100 },
-        modo: { type: 'string', enum: ['trimestres', 'cosecha'], description: 'cosecha solo aplica a aguacate.' },
+        modo: { type: 'string', enum: MODOS_ESCO, description: 'trimestres = P&G acumulado (Q1, Q1–Q2, Q1–Q3, Año), por defecto; trimestres_sueltos = cada trimestre por separado; meses = P&G de cada mes; cosecha = solo aguacate; flujo_caja = Flujo de Caja por mes.' },
       },
       required: ['vista', 'anio'],
     },
@@ -75,14 +87,17 @@ export const HERRAMIENTA_CONSULTAR_PYG = {
 } as const;
 
 /** null si los argumentos no sirven. El modo cosecha solo vale en aguacate (como en la pantalla y el clásico). */
-export function leerArgumentosPyG(bruto: string): ArgumentosPyG | null {
+export function leerArgumentosPyG(bruto: string, hoy?: string): ArgumentosPyG | null {
   let a: { vista?: unknown; anio?: unknown; modo?: unknown };
   try { a = JSON.parse(bruto) as typeof a; } catch { return null; }
   if (typeof a.vista !== 'string' || !(VISTAS_PYG as readonly string[]).includes(a.vista)) return null;
   const anio = Number(a.anio);
   if (!Number.isInteger(anio) || anio < 2020 || anio > 2100) return null;
   const vista = a.vista as VistaReporte;
-  const modo: ModoReporte = a.modo === 'cosecha' && vista === 'aguacate' ? 'cosecha' : 'trimestres';
+  const pedido = (MODOS_ESCO as readonly unknown[]).includes(a.modo) ? (a.modo as ModoEsco) : 'trimestres';
+  const modo: ModoEsco = pedido === 'cosecha' && vista !== 'aguacate' ? 'trimestres' : pedido;
+  const cortaPorMes = modo === 'meses' || modo === 'trimestres_sueltos' || modo === 'flujo_caja';
+  if (cortaPorMes && hoy && Number(hoy.slice(0, 4)) === anio) return { vista, anio, modo, hastaMes: Number(hoy.slice(5, 7)) };
   return { vista, anio, modo };
 }
 
@@ -169,9 +184,53 @@ export function armarDatosPyG(anio: number, c: FilasCrudasPyG): DatosCrudosRepor
   };
 }
 
-export function calcularPyG(args: ArgumentosPyG, crudas: FilasCrudasPyG): ReportePyG {
-  return construirPyG(armarDatosPyG(args.anio, crudas), construirPeriodos(args.anio, args.modo), { vista: args.vista, modo: args.modo });
+/** Períodos SUELTOS (no acumulados): cada mes o cada trimestre, más el año al final. */
+export function periodosSueltos(anio: number, modo: 'meses' | 'trimestres_sueltos', hastaMes?: number): PeriodoDef[] {
+  const paso = modo === 'meses' ? 1 : 3;
+  const dosDigitos = (n: number) => String(n).padStart(2, '0');
+  const periodo = (key: string, label: string, desdeMes: number, hasta: number): PeriodoDef => {
+    const ultimoDia = new Date(Date.UTC(anio, hasta, 0)).getUTCDate();
+    const rango = { desde: `${anio}-${dosDigitos(desdeMes)}-01`, hasta: `${anio}-${dosDigitos(hasta)}-${ultimoDia}` };
+    const enCurso = hastaMes !== undefined && hastaMes >= desdeMes && hastaMes <= hasta ? ' (en curso)' : '';
+    return { key, label: `${label}${enCurso}`, egresos: rango, ingresos: { modo: 'fecha', ...rango }, descripcion: `${rango.desde} a ${rango.hasta}` };
+  };
+  const periodos: PeriodoDef[] = [];
+  for (let mes = 1; mes <= (hastaMes ?? 12); mes += paso) {
+    periodos.push(paso === 1 ? periodo(MESES_LABEL[mes - 1], `${MESES_LABEL[mes - 1]} ${anio}`, mes, mes) : periodo(`T${(mes + 2) / 3}`, `Trimestre ${(mes + 2) / 3}`, mes, mes + 2));
+  }
+  return [...periodos, periodo('ANIO', `Año ${anio}`, 1, 12)];
 }
+
+export function calcularPyG(args: ArgumentosPyG & { modo: 'flujo_caja' }, crudas: FilasCrudasPyG): ReporteFlujoCaja;
+export function calcularPyG(args: ArgumentosPyG & { modo: Exclude<ModoEsco, 'flujo_caja'> }, crudas: FilasCrudasPyG): ReportePyG;
+export function calcularPyG(args: ArgumentosPyG, crudas: FilasCrudasPyG): ReportePyG | ReporteFlujoCaja;
+export function calcularPyG(args: ArgumentosPyG, crudas: FilasCrudasPyG): ReportePyG | ReporteFlujoCaja {
+  const datos = armarDatosPyG(args.anio, crudas);
+  if (args.modo === 'flujo_caja') {
+    const r = construirFlujoCaja(datos, args.vista);
+    // Los meses que no han empezado salen del reporte: un 0 futuro se lee como "no hubo plata".
+    return args.hastaMes ? { ...r, meses_label: r.meses_label.slice(0, args.hastaMes) } : r;
+  }
+  if (args.modo === 'meses' || args.modo === 'trimestres_sueltos') {
+    return construirPyG(datos, periodosSueltos(args.anio, args.modo, args.hastaMes), { vista: args.vista, modo: 'trimestres' });
+  }
+  return construirPyG(datos, construirPeriodos(args.anio, args.modo), { vista: args.vista, modo: args.modo });
+}
+
+export const esFlujoCaja = (r: ReportePyG | ReporteFlujoCaja): r is ReporteFlujoCaja => 'meses_label' in r;
+
+/** Una fila por línea del Flujo de Caja y una columna por mes ya empezado, más TOTAL. */
+export function filasFlujoCaja(r: ReporteFlujoCaja): Record<string, unknown>[] {
+  return r.lineas.map((l) => {
+    const f: Record<string, unknown> = { tipo: l.tipo, concepto: l.etiqueta, signo: l.signo };
+    r.meses_label.forEach((m, i) => { f[m] = l.meses[i] ?? null; });
+    // El acumulado no se suma: su total es el del último mes ya empezado.
+    f.TOTAL = l.id === 'flujo_acumulado' ? l.meses[r.meses_label.length - 1] ?? null : l.total;
+    return f;
+  });
+}
+
+export const filasReporte = (r: ReportePyG | ReporteFlujoCaja): Record<string, unknown>[] => (esFlujoCaja(r) ? filasFlujoCaja(r) : filasPyG(r));
 
 /**
  * Filas para mostrar_visual y para el modelo: una por línea del P&G (sin los encabezados de
@@ -179,8 +238,10 @@ export function calcularPyG(args: ArgumentosPyG, crudas: FilasCrudasPyG): Report
  * nunca en 0: es la diferencia entre "el margen fue 0%" y "no hubo ventas".
  */
 export function filasPyG(r: ReportePyG): Record<string, unknown>[] {
+  // Con muchos períodos (meses) el detalle por concepto no cabe en el contexto: queda la categoría.
+  const conDetalle = r.periodos.length <= 5;
   return r.lineas
-    .filter((l) => l.tipo !== 'seccion')
+    .filter((l) => l.tipo !== 'seccion' && (conDetalle || l.nivel < 2))
     .map((l) => {
       const f: Record<string, unknown> = { tipo: l.tipo, concepto: l.etiqueta, formato: l.formato, resta: l.esResta };
       r.periodos.forEach((p, i) => { f[p.key] = l.sinDato?.[i] ? null : l.valores[i] ?? null; });
@@ -189,8 +250,14 @@ export function filasPyG(r: ReportePyG): Record<string, unknown>[] {
 }
 
 /** Lo que ve el modelo: periodos, líneas y advertencias del mismo cálculo de la pantalla. */
-export function textoResultadoPyG(n: number, r: ReportePyG): string {
+export function textoResultadoPyG(n: number, r: ReportePyG | ReporteFlujoCaja): string {
+  if (esFlujoCaja(r)) {
+    const avisos = r.advertencias.length ? ` Advertencias: ${r.advertencias.map((a) => a.mensaje).join(' | ')}.` : '';
+    const saldo = r.saldo_inicial_es_supuesto ? ' No hay saldo inicial cargado: el acumulado es el del período, no el saldo del banco.' : '';
+    return `Resultado de la consulta ${n} (consultar_pyg, Flujo de Caja oficial de ${r.vista_nombre} ${r.anio}). Un mes por columna y TOTAL. Es plata por fecha de registro, no utilidad: la compra de ganado sí es salida.${saldo} Valores positivos; "signo" dice entrada o salida. Las filas quedan disponibles para mostrar_visual (columnas concepto, ${r.meses_label.join(', ')}, TOTAL).${avisos}\n${JSON.stringify(filasFlujoCaja(r))}`;
+  }
+  const acumulado = r.periodos.length > 1 && r.periodos.every((p) => p.egresos.desde === r.periodos[0].egresos.desde);
   const periodos = r.periodos.map((p) => `${p.key} = ${p.label} (${p.descripcion})`).join('; ');
   const advertencias = r.advertencias.length ? ` Advertencias: ${r.advertencias.map((a) => a.mensaje).join(' | ')}.` : '';
-  return `Resultado de la consulta ${n} (consultar_pyg, P&G oficial de ${r.vista_nombre} ${r.anio}). Columnas: ${periodos}. Las columnas de trimestre son ACUMULADAS. Los valores son siempre positivos: "resta": true significa que la línea se resta. Los costos directos ya incluyen el costo de venta del ganado; la compra de ganado no es gasto. null = sin dato calculable (nunca lo conviertas en 0). Las filas quedan disponibles para mostrar_visual (columnas tipo, concepto, ${r.periodos.map((p) => p.key).join(', ')}).${advertencias}\n${JSON.stringify({ totales: r.totales, lineas: filasPyG(r) })}`;
+  return `Resultado de la consulta ${n} (consultar_pyg, P&G oficial de ${r.vista_nombre} ${r.anio}). Columnas: ${periodos}. ${acumulado ? 'Las columnas de trimestre son ACUMULADAS. ' : ''}Los valores son siempre positivos: "resta": true significa que la línea se resta. Los costos directos ya incluyen el costo de venta del ganado; la compra de ganado no es gasto. null = sin dato calculable (nunca lo conviertas en 0). Las filas quedan disponibles para mostrar_visual (columnas tipo, concepto, ${r.periodos.map((p) => p.key).join(', ')}).${advertencias}\n${JSON.stringify({ totales: r.totales, lineas: filasPyG(r) })}`;
 }

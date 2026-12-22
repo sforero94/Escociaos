@@ -14,16 +14,16 @@ import type {
   LineaFlujo,
   ReporteFlujoCaja,
   VistaReporte,
-} from '@/types/reportesFinancieros';
-import { MESES_LABEL, anioDeFecha, mesDeFecha } from '@/utils/periodosReporte';
-import { esConfirmado } from '@/utils/clasificacionCostos';
+} from '../types/reportesFinancieros.ts';
+import { MESES_LABEL, anioDeFecha, mesDeFecha } from './periodosReporte.ts';
+import { esConfirmado } from './clasificacionCostos.ts';
 import {
   advertenciaCapturaReciente,
   advertenciaPendientes,
   detectarDuplicadosGanado,
   redondearPesos,
   resolverAlcance,
-} from '@/utils/reportesFinancierosComun';
+} from './reportesFinancierosComun.ts';
 
 const N_MESES = 12;
 

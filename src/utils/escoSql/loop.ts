@@ -21,7 +21,8 @@ export { MAX_HISTORIAL_SQL, textoHistorialSql } from './historial.ts';
 export type { MensajeHistorialSql } from './historial.ts';
 import { buscarSugerencias, textoPista } from './pista.ts';
 import { CONSULTAS_EXTRA_REVISION, leerVeredicto, MAX_TOKENS_REVISION, mensajeCorreccion, mensajesRevision, type Veredicto } from './revision.ts';
-import { filasPyG, HERRAMIENTA_CONSULTAR_PYG, leerArgumentosPyG, textoResultadoPyG, type ArgumentosPyG, type ReportePyG } from './pyg.ts';
+import { filasReporte, HERRAMIENTA_CONSULTAR_PYG, leerArgumentosPyG, textoResultadoPyG, type ArgumentosPyG, type ReporteFlujoCaja, type ReportePyG } from './pyg.ts';
+import { textoCobertura } from './cobertura.ts';
 
 export const MAX_CONSULTAS = 4;
 /** Tope de caracteres de filas que se le muestran al modelo por consulta (el resto se avisa). */
@@ -102,7 +103,7 @@ export interface EntradaPregunta {
    * ESCO-180: P&G oficial. Si falta, la herramienta consultar_pyg no se ofrece y el prompt
    * manda a /finanzas/reportes en vez de calcular utilidad restando gastos de ingresos.
    */
-  ejecutarPyg?: (args: ArgumentosPyG) => Promise<ReportePyG>;
+  ejecutarPyg?: (args: ArgumentosPyG) => Promise<ReportePyG | ReporteFlujoCaja>;
   /** Fecha de hoy en Bogotá, AAAA-MM-DD. */
   hoy: string;
   config?: { modelo: string; esfuerzo: Esfuerzo };
@@ -117,6 +118,8 @@ export interface EntradaPregunta {
    * pregunta y las consultas; si encuentra un problema, el modelo corrige una vez. Apagada por defecto.
    */
   revision?: boolean;
+  /** Aviso de cobertura junto a cada resultado (cobertura.ts). Una lectura corta más por vista. */
+  cobertura?: boolean;
 }
 
 const columnaVisual = {
@@ -202,6 +205,7 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
   let numeroLlamada = 0;
   let limiteConsultas = MAX_CONSULTAS;
   let veredicto: Veredicto | undefined;
+  const vistasCubiertas = new Set<string>();
 
   const mensajes: MensajeLLM[] = [{ role: 'system', content: construirPrompt(entrada.hoy, { pyg: Boolean(entrada.ejecutarPyg) }) }];
   const historialEfectivo = normalizarHistorialEfectivoSql(entrada.historial ?? []);
@@ -322,7 +326,7 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
           continue;
         }
         const n = consultas.length + 1;
-        const args = leerArgumentosPyG(llamada.argumentos);
+        const args = leerArgumentosPyG(llamada.argumentos, entrada.hoy);
         const traza = `-- consultar_pyg ${args ? JSON.stringify(args) : llamada.argumentos.slice(0, 200)}`;
         const proposito = 'P&G oficial';
         entrada.onEvento?.({ type: 'consulta_inicio', consulta: n, proposito });
@@ -337,7 +341,7 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
         try {
           const resumen = await entrada.ejecutarPyg(args);
           comprobarCancelacion();
-          const filas = filasPyG(resumen);
+          const filas = filasReporte(resumen);
           fuentes.push({ filas, n_filas: filas.length, truncado: false });
           consultas.push({ sql: traza, proposito, n_filas: filas.length, truncado: false, error: null, filas_muestra: filas.slice(0, FILAS_MUESTRA), ms: reloj() - inicioPyg });
           entrada.onEvento?.({ type: 'consulta_fin', consulta: n, ms: reloj() - inicioPyg, ok: true, n_filas: filas.length });
@@ -382,7 +386,12 @@ export async function responderPregunta(entrada: EntradaPregunta): Promise<Resul
           pista = textoPista(await buscarSugerencias(args.sql, async (sql) => (await entrada.ejecutarSql(sql)).filas));
           comprobarCancelacion();
         }
-        responder(textoResultado(n, res) + pista);
+        // Aviso automático: desde y hasta cuándo hay datos, y los huecos conocidos de cada vista usada.
+        const cobertura = entrada.cobertura
+          ? await textoCobertura(args.sql, vistasCubiertas, async (sql) => (await entrada.ejecutarSql(sql)).filas)
+          : '';
+        comprobarCancelacion();
+        responder(textoResultado(n, res) + pista + cobertura);
       } catch (e) {
         // Sin permiso (42501) o un error de PostgREST (PGRST*: la función no existe, etc.) no son
         // errores de la consulta: el modelo no puede arreglarlos, así que no se le muestran.

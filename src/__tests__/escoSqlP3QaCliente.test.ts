@@ -63,9 +63,9 @@ describe('QA P3 — recorrido cliente, SSE y snapshot', () => {
     expect(meta.bloques).toEqual([{ tipo: 'tabla', consulta: 1, titulo: 'Detalle sintético', truncado: false, columnas: [{ columna: 'serie', etiqueta: 'Serie', formato: 'texto' }, { columna: 'total', etiqueta: 'Total', formato: 'numero' }], filas: [{ serie: 'A', total: 1.25 }, { serie: 'B', total: null }], total_filas: 2 }]);
     expect(JSON.stringify(meta.consultas)).not.toContain('filas_muestra');
     expect(JSON.stringify(meta)).not.toContain('columna_interna');
-    expect(s.rpc).toHaveBeenCalledOnce();
+    expect(s.rpc).toHaveBeenCalledTimes(2); // la consulta y su lectura de cobertura
     expect(leerMetadataSql(structuredClone(meta))!.bloques).toEqual(meta.bloques);
-    expect(s.rpc).toHaveBeenCalledOnce();
+    expect(s.rpc).toHaveBeenCalledTimes(2); // la consulta y su lectura de cobertura
   });
 
   it('continúa una conversación previa sin heredar mensajes legacy de la memoria local', async () => {
@@ -91,6 +91,6 @@ describe('QA P3 — recorrido cliente, SSE y snapshot', () => {
     const s = escenario({ errorGuardar: true });
     await expect(enviarMensajeSql(CONVERSACION, 'Consulta sintética', [], () => {})).rejects.toThrow(/guardar/);
     expect(s.guardados).toHaveLength(0);
-    expect(s.rpc).toHaveBeenCalledOnce();
+    expect(s.rpc).toHaveBeenCalledTimes(2); // la consulta y su lectura de cobertura
   });
 });
