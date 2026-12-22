@@ -4,7 +4,7 @@
 
 Santiago aceptó el motor SQL como motor oficial de Esco el 2026-12-22, después de una evaluación con el uso
 real de las semanas anteriores. En la misma decisión aprobó hacer un solo bloque estructural en vez de agregar
-una columna por cada fallo. Aplicar la migración 221 y desplegar `esco-consultas` esperan su sí aparte.
+una columna por cada fallo. La migración 221 se aplicó el mismo día con su sí. Desplegar `esco-consultas` espera otro sí.
 
 ## Por qué
 
