@@ -6,9 +6,14 @@
 // todo (el navegador da el mensaje claro, la base garantiza).
 
 /** Procesos programados que mandan alertas por Telegram. Lista literal,
- * igual a la de la migración 175: los crons de clima no mandan alertas y
+ * igual a la de la migración 219 (que reemplaza la de la 175): los crons de clima no mandan alertas y
  * no se pueden mover desde la pantalla. */
-export const JOBS_HORARIO_ALERTAS = ['hato-alertas-tick', 'ronda-inventario-tick'] as const;
+export const JOBS_HORARIO_ALERTAS = [
+  'hato-alertas-tick',
+  'ronda-inventario-tick',
+  'monitoreo-vencido-tick',
+  'reporte-semanal-tick',
+] as const;
 
 export type JobHorarioAlertas = (typeof JOBS_HORARIO_ALERTAS)[number];
 
@@ -21,11 +26,19 @@ export const ETIQUETA_JOB_HORARIO: Record<JobHorarioAlertas, { titulo: string; d
     titulo: 'Ronda de inventario',
     descripcion: 'Recordatorio del mes, revisión del día 15 y reporte de cierre.',
   },
+  'monitoreo-vencido-tick': {
+    titulo: 'Lotes sin monitoreo (lunes)',
+    descripcion: 'Avisa solo si algún lote lleva más de 14 días sin monitoreo.',
+  },
+  'reporte-semanal-tick': {
+    titulo: 'Reporte semanal faltante (martes)',
+    descripcion: 'Avisa solo si no se generó el reporte de la semana anterior.',
+  },
 };
 
 export interface FilaHorarioAlertas {
   jobname: string;
-  /** 'HH:MM' en hora de Colombia, o null si el schedule no es diario. */
+  /** 'HH:MM' en hora de Colombia, o null si el schedule no es diario ni semanal. */
   hora_bogota: string | null;
   activo: boolean;
 }

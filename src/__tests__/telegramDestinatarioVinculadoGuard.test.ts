@@ -31,6 +31,8 @@ const RAIZ = resolve(__dirname, '../..');
 const RESOLVEDORES: ReadonlyArray<{ fichero: string; funcion: string }> = [
   { fichero: 'src/supabase/functions/server/ronda-inventario-tick.ts', funcion: 'resolverDestinatarios' },
   { fichero: 'supabase/functions/make-server-1ccce916/ronda-inventario-tick.ts', funcion: 'resolverDestinatarios' },
+  { fichero: 'src/supabase/functions/server/alertas-semanales-tick.ts', funcion: 'resolverDestinatarios' },
+  { fichero: 'supabase/functions/make-server-1ccce916/alertas-semanales-tick.ts', funcion: 'resolverDestinatarios' },
   { fichero: 'src/supabase/functions/server/hato-alertas-tick.ts', funcion: 'resolverFilasSuscripcion' },
   { fichero: 'supabase/functions/make-server-1ccce916/hato-alertas-tick.ts', funcion: 'resolverFilasSuscripcion' },
   { fichero: 'src/supabase/functions/server/telegram/ronda-helpers.ts', funcion: 'obtenerDestinatariosModuloRonda' },

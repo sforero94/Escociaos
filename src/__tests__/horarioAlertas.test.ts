@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  JOBS_HORARIO_ALERTAS,
   esFuncionHorarioAusente,
   esJobHorarioAlertas,
   formatearHoraAlertas,
@@ -28,9 +27,11 @@ describe('horario de alertas (migración 175)', () => {
     expect(formatearHoraAlertas(null)).toBe('sin hora');
   });
 
-  it('solo reconoce los dos procesos que mandan alertas', () => {
+  it('solo reconoce los procesos que mandan alertas', () => {
     expect(esJobHorarioAlertas('hato-alertas-tick')).toBe(true);
     expect(esJobHorarioAlertas('ronda-inventario-tick')).toBe(true);
+    expect(esJobHorarioAlertas('monitoreo-vencido-tick')).toBe(true);
+    expect(esJobHorarioAlertas('reporte-semanal-tick')).toBe(true);
     expect(esJobHorarioAlertas('clima-sync-wu')).toBe(false);
   });
 
@@ -40,12 +41,12 @@ describe('horario de alertas (migración 175)', () => {
     expect(esFuncionHorarioAusente(null)).toBe(false);
   });
 
-  it('la lista de procesos del navegador es la misma que la de la migración', () => {
+  // La lista completa de procesos se compara con la 219 en alertasSemanales.test.ts.
+  it('la 175 deja las funciones cerradas a Gerencia', () => {
     const sql = readFileSync(
       resolve(__dirname, '..', 'sql/migrations/175_hato_alertas_tick_0730.sql'),
       'utf8',
     );
-    for (const job of JOBS_HORARIO_ALERTAS) expect(sql).toContain(`'${job}'`);
     expect(sql).toMatch(/SECURITY DEFINER/);
     expect(sql).toContain('es_usuario_gerencia()');
     expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.fn_alertas_horario_cambiar\(TEXT, TEXT\) FROM PUBLIC, anon/);

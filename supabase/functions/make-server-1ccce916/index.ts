@@ -16,6 +16,7 @@ import { handleHatoPesajeFoto } from "./hato-pesaje-foto.ts";
 import { handleHatoPesajeCommit } from "./hato-pesaje-commit.ts";
 import { handleHatoAlertasTick } from "./hato-alertas-tick.ts";
 import { handleRondaInventarioTick } from "./ronda-inventario-tick.ts";
+import { handleAlertasSemanalesTick } from "./alertas-semanales-tick.ts";
 import { handleProponerSnippets } from "./informes-visita-proponer.ts";
 import { handleWebhook } from "./telegram/bot.ts";
 
@@ -218,6 +219,12 @@ app.post("/make-server-1ccce916/hato/alertas/tick", async (c) => {
 // JWT+Gerencia -- ver ronda-inventario-tick.ts.
 app.post("/make-server-1ccce916/inventario/ronda/tick", async (c) => {
   return await handleRondaInventarioTick(c);
+});
+
+// Avisos semanales por Telegram (migración 219): lunes, lotes sin monitoreo;
+// martes, reporte semanal sin generar. Cron con secreto o JWT+Gerencia.
+app.post("/make-server-1ccce916/alertas/semanales/tick", async (c) => {
+  return await handleAlertasSemanalesTick(c);
 });
 
 // Informes de visita agronómica: el modelo propone snippets. Nunca escribe DB.

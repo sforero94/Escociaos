@@ -70,8 +70,8 @@ export function AlertasHorario() {
   return (
     <div className="space-y-3">
       <p className="text-sm text-gray-600">
-        Hora de Colombia a la que el sistema revisa y envía las alertas cada día. El cambio vale desde el día siguiente
-        si la hora nueva ya pasó hoy.
+        Hora de Colombia a la que el sistema revisa y envía las alertas. Si la hora nueva ya pasó hoy, el cambio vale
+        desde el próximo envío.
       </p>
       {filas.filter((f) => esJobHorarioAlertas(f.jobname)).map((fila) => {
         const etiqueta = ETIQUETA_JOB_HORARIO[fila.jobname as keyof typeof ETIQUETA_JOB_HORARIO];
@@ -90,7 +90,7 @@ export function AlertasHorario() {
               </p>
               <p className="text-xs text-gray-500">{etiqueta.descripcion}</p>
               <p className="text-xs text-gray-500 mt-1">
-                Hoy: {formatearHoraAlertas(fila.hora_bogota)}
+                Hora actual: {formatearHoraAlertas(fila.hora_bogota)}
                 {!fila.activo && ' · proceso pausado'}
               </p>
             </div>

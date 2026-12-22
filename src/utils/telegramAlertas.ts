@@ -53,6 +53,7 @@ const MODULO_LABELS: Record<string, string> = {
   hato: 'Hato Lechero',
   aguacate: 'Aguacate',
   ganado: 'Ganado',
+  reportes: 'Reportes',
 };
 
 export function labelModulo(modulo: string): string {
