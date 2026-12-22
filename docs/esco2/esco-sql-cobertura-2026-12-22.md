@@ -34,3 +34,18 @@ un gasto, y contaba el ganado comprado desde los movimientos de potrero, que omi
 
 El pronóstico del clima (es un servicio externo, no la base) y la búsqueda en el texto completo de los informes de
 la agrónoma (solo los apuntes).
+
+## Medición: las últimas 15 preguntas reales
+
+Una corrida, 2026-12-22, commit `d6b05105`, contrastada a mano con las tablas base (runner:
+`scripts/esco-sql-eval/repetir-chat.mts`). Las preguntas y respuestas son privadas y viven fuera del repo.
+
+| | Versión viva (v34) | Motor nuevo |
+|---|---|---|
+| Correctas | 12 de 15 | 15 de 15 |
+| Costo por pregunta | USD 0,022 | USD 0,029 |
+
+Los tres fallos que se cierran son los que motivaron el bloque: quién registró un gasto, y compras y ventas de
+ganado (dos preguntas). Límites: una sola corrida, y son las mismas preguntas que sirvieron para diseñar el
+cambio, así que no mide preguntas nuevas. Defecto menor visto: en una respuesta larga Esco mostró dos tablas con
+las mismas filas.
