@@ -65,6 +65,11 @@ seguimiento de `dev`; excluye sus resultados de lo que publiques. El runner tamb
 `--experimental-transform-types` es necesario porque `loop.ts` usa propiedades de parámetro en el constructor.
 La llave de OpenRouter se lee de `.env.local` y nunca se imprime.
 
+## Repetir las preguntas reales
+
+`repetir-chat.mts --dir <carpeta fuera del repo> --n 15` repite las últimas preguntas del chat con el motor de este
+checkout y guarda la respuesta de ese día junto a la nueva. No califica: contrasta las dos con las tablas base.
+
 ## Costo y tiempo
 
 Cada corrida (Esco + juez) cuesta del orden de USD 0,005. Las llamadas a la base por Composio son lo lento:
