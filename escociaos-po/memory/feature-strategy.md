@@ -128,3 +128,4 @@ prompt del agente en cada corrida. **Solo corre el primer lunes de cada mes.**
 - Captura de partos: 11/11 desde 2026-09-01 por Telegram. No proponer superficies web de parto. [corrida: 2026-12-17-jueves]
 - Ningún camino (Telegram ni web) promueve etapa novilla→vaca en un parto: es defecto, filado como ESCO-204 (decisión), no propuesta. [corrida: 2026-12-17-jueves]
 - Columnas: hato_animales no tiene num_partos (vive en v_hato_estado_actual); hato_animales.import_meta->>'origen'/'fuente' marca la cría automática. [corrida: 2026-12-17-jueves]
+- ESCO-193 (nombres de labores en Esco SQL) cerrada por Santiago como cubierta por #502. Re-filar solo con un caso nuevo. [corrida: 2026-12-22-respuesta]
