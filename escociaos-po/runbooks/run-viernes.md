@@ -11,7 +11,8 @@ accumulated until the board stopped being a to-do list and became a graveyard.
 files no new finding — with exactly two exceptions, both about itself: a finding
 against the operation (§ Failure handling), and a finding it *causes* while
 fixing something. If Friday ever reports "we also noticed X in the codebase",
-that is a defect in how it was run.
+that is a defect in how it was run. The dead-code cleanup of Phase 1b is not a
+sweep: it deletes with spare capacity, and it files nothing.
 
 **Since 2026-10-26 Friday has two jobs** (cycle in constitution §3): **execute**
 every `Ruta = VIERNES` ficha it may touch, and **prepare** every `Ruta = FDS`
@@ -57,7 +58,7 @@ Its rules, caps, eligibility, guardrails, roster and cadence are Santiago's
 
 ### Caps, per run
 
-- **5** `codigo` PRs.
+- **5** `codigo` PRs. The cleanup PR of Phase 1b counts as one of the five.
 - **1** `ddl_aditivo` migration. One. Not "one per finding".
 
 If more qualify, take the highest `Severidad × Esfuerzo⁻¹` (P2 before P3, S
@@ -102,8 +103,8 @@ Plus one Friday-specific step:
 - Read the open backlog from Notion and compute the eligible set above, and the
   set of `Ruta = FDS` fichas still `Not started`. **If both are empty, say so and
   stop.** A Friday with nothing to drain is the goal state, not a failure — go
-  straight to Phase 4 (aging) and Phase 6. If only the eligible set is empty, go
-  to Phase 3b.
+  to Phase 1b (cleanup), then Phase 4 (aging) and Phase 6. If only the eligible
+  set is empty, go to Phase 1b and then Phase 3b.
 
 **Phase 1 — Fix (`codigo` lane)**
 
@@ -120,6 +121,53 @@ Each agent must, in this order:
 3. Fix. Confirm the test passes and `npm run lint`, `npm run typecheck` and
    `npm test` are all green.
 4. Push `claude/po-viernes-<slug>` and open one PR per finding.
+
+**Phase 1b — Dead-code cleanup (one PR, only with spare capacity)**
+
+Approved by Santiago on 2026-12-24. It has no ficha: this section is its
+authorisation, and it covers deletion of dead code and nothing else.
+
+**Run it only if all three hold.** Otherwise write one line in the report with
+the reason, and continue:
+- Phase 1 opened **fewer than 5** `codigo` PRs, and all its agents have finished.
+- No earlier `claude/po-viernes-limpieza-*` PR is still open. One waits for
+  Santiago at a time.
+- At least 30 minutes remain before the run deadline.
+
+One agent, with `.claude/agents/code-quality.md` as its brief, in its own worktree:
+
+1. **Find candidates** from the repo root. The version is pinned; `knip` is not a
+   dependency of the project:
+   ```bash
+   npx -y knip@6.58.0 --production --include files --no-exit-code --reporter compact
+   npx -y knip@6.58.0 --include exports,types --no-exit-code --reporter compact
+   ```
+   `knip.json` leaves out what must not be touched. **Never widen a deletion past
+   it**: `src/utils/esco*` (active work of Santiago, ESCO-173), files mirrored
+   into the edge functions, `src/components/ui/`, `archive/` and the generated
+   `database.ts`. A third source: one-time release files (`.github/workflows/*-once.yml`
+   and their `scripts/*-once*`), one family per PR, only if nothing else calls them.
+2. **Prove that each candidate is dead. `knip` alone is not proof.**
+   - A file: `npx vite build --sourcemap --outDir <scratch>`, and the path is in
+     no `.map`. Never write `build/` inside the worktree.
+   - Every candidate: `git grep` of its name over the whole repo, tests, `scripts/`,
+     `supabase/`, `.github/` and docs included. A string, a dynamic `import()` or a
+     static guard test that reads the file counts as a use.
+   - `git log` of the file: if it changed in the last 60 days, leave it. It can be
+     work in progress.
+3. **Delete, do not refactor.** At most **10 files and 500 lines**. No renames, no
+   moves, no "while I am here" edits. If only a test uses the code, delete it with
+   its test only when the test covers nothing else, and name both in the PR. Never
+   delete a migration, a document or anything whose removal changes behaviour.
+4. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` are green.
+   Then the skill `verify` on the module that lost files.
+5. Push `claude/po-viernes-limpieza-<YYYY-MM-DD>` and open one PR. The body lists
+   each deletion with its proof, and the lines removed. Saturday picks it up from
+   the open `claude/po-*` PRs.
+
+If there is doubt about a candidate, leave it and add it to
+`memory/code-quality.md` with the reason, so that the next Friday does not study
+it again. No candidate left is a good result: say so in one line.
 
 **Phase 2 — Prepare and apply (`ddl_aditivo` lane). At most one per run.**
 
@@ -271,6 +319,7 @@ message under `NO CORRIÓ` as `Bot Log — sin guardar`.
 DRENADO
 - <n> hallazgos → PR abierto · <n> migraciones aplicadas · <n> cerrados por obsoletos
 - quedan <n> elegibles sin tocar (cap del dia)
+- limpieza: PR <url>, <n> archivos y <n> lineas menos | no corrio: <motivo>
 
 APLICADO SIN FUSIONAR
 - migracion <NNN> → PR <url> — produccion ya la corre, main todavia no la tiene

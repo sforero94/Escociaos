@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@6.58.0/schema.json",
+  "entry": [
+    "src/main.tsx!",
+    "supabase/functions/*/index.ts!",
+    "scripts/**/*.{mjs,ts}!"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}!",
+    "supabase/functions/**/*.ts!",
+    "!src/__tests__/**!"
+  ],
+  "ignore": [
+    "archive/**",
+    "src/supabase/**",
+    "supabase/functions/make-server-1ccce916/**",
+    "src/components/ui/**",
+    "src/types/database.ts",
+    "src/utils/esco*.ts",
+    "src/utils/esco2/**",
+    "src/utils/escoEvals/**",
+    "src/utils/escoSql/**",
+    "src/utils/hatoLiquidacionPomar.ts",
+    "src/utils/importHato/**",
+    "src/utils/informesVisita/**",
+    "src/utils/rondaInventario/**"
+  ],
+  "ignoreExportsUsedInFile": true
+}

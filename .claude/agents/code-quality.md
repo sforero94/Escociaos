@@ -59,6 +59,8 @@ function has no test?"**
 - Copy-pasted Supabase query blocks that should be one shared fetcher.
 
 ### 4. Dead weight
+Friday deletes dead code itself when it has spare capacity (`run-viernes.md`
+Phase 1b, with `knip.json`). Do not file a finding for what that phase covers.
 - Components with no import path from a route.
 - `src/sql/` scripts superseded by migrations.
 - Unused exports, unreferenced types, orphaned assets.
