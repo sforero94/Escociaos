@@ -572,6 +572,7 @@ Five module contracts live as **nested `CLAUDE.md` files** (hato, inventory, apl
 
 | Document | Location | Purpose |
 |----------|----------|---------|
+| Verify skill | `.claude/skills/verify/SKILL.md` | How to prove a change works: static checks, real app in Chromium against a simulated Supabase (never production), mirrors, migrations |
 | Informes de visita | `src/components/informesVisita/CLAUDE.md` | Word agronómico, confirm-before-persist, FTS, Esco (auto-loads under that dir) |
 | Hato Lechero contract | `src/components/hato/CLAUDE.md` | Full module contract (auto-loads under that dir) |
 | Ronda de Inventario contract | `src/components/inventory/CLAUDE.md` | Full module contract — state machine, RPCs, Telegram surface, tick, two known gaps (auto-loads under that dir) |
