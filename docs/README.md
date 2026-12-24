@@ -2,6 +2,14 @@
 
 Esta carpeta contiene documentación vigente para operar, mantener y extender el sistema. Los planes cerrados, incidentes resueltos y guías de una sola vez están en [`archive/`](./archive/README.md).
 
+## Principios — empieza aquí
+
+Tres documentos cortos. Dicen cómo se decide, no cómo está hecho cada módulo.
+
+- [`PRODUCT.md`](./PRODUCT.md) — para quién es, principios de producto y qué no hacemos.
+- [`DESIGN.md`](./DESIGN.md) — principios de interfaz y decisiones visuales firmes.
+- [`SECURITY.md`](./SECURITY.md) — fronteras de confianza, modelo de amenazas y lista para cambios sensibles.
+
 ## Referencias vigentes
 
 - [Esco: integración de fidelidad](esco/faithfulness/INTEGRATION.md) — primer alcance independiente, pruebas y dependencias pendientes; [avance](esco/faithfulness/PROGRESS.md).

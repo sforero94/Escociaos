@@ -572,6 +572,9 @@ Five module contracts live as **nested `CLAUDE.md` files** (hato, inventory, apl
 
 | Document | Location | Purpose |
 |----------|----------|---------|
+| Product principles | `docs/PRODUCT.md` | Read before proposing or changing a feature: users, principles, what we do not build |
+| Design principles | `docs/DESIGN.md` | Read before creating or changing a screen: principles and settled visual decisions |
+| Security principles | `docs/SECURITY.md` | Read before touching access, RLS, `service_role`, the bot or secrets: trust boundaries, threat model. The repo is public: never write open weaknesses there |
 | Verify skill | `.claude/skills/verify/SKILL.md` | How to prove a change works: static checks, real app in Chromium against a simulated Supabase (never production), mirrors, migrations |
 | Informes de visita | `src/components/informesVisita/CLAUDE.md` | Word agronómico, confirm-before-persist, FTS, Esco (auto-loads under that dir) |
 | Hato Lechero contract | `src/components/hato/CLAUDE.md` | Full module contract (auto-loads under that dir) |
