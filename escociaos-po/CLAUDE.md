@@ -98,7 +98,8 @@ split is the whole point of the Friday run. Before it existed the operation had
 no scheduled capacity to close anything, so P2s accumulated — 15 open on
 2026-08-21, the oldest 18 days, every one `Confianza: Alta` and none of them
 noise. That is a throughput problem, not a triage problem, and no severity
-rubric fixes it. **Friday and Saturday never file a new finding**; a Friday or
+rubric fixes it. **Friday and Saturday never file a new finding** (Friday's
+dead-code cleanup PR, `run-viernes.md` Phase 1b, deletes and files nothing); a Friday or
 Saturday report containing one (other than against the operation itself) means
 it was run wrong.
 

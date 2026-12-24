@@ -159,3 +159,9 @@ esta corrida** — filado como hallazgo contra la operacion.
 ## Corrida 2026-12-11-viernes
 - ESCO-201 → PR #524 (`154dbeb`). `src/utils/reportesFinancierosComun.ts` y sus motores están en el grafo de imports cerrado de `esco-consultas`: importar ahí un archivo nuevo (p. ej. `./fechas.ts`) rompe `esco2P4Task{2,4,6}*EdgeGraph` si el detector de deriva no lo vigila. `reportesFinancierosComun.ts` ya tiene pruebas (`capturaRecienteReportes.test.ts`). [corrida: 2026-12-11-viernes]
 - Línea base en `8e67ae9` + ramas del día: lint 0 errores / 881 warnings; 464 archivos / 9.433 pruebas en verde (con la variable de ESCO-202). [corrida: 2026-12-11-viernes]
+
+## Limpieza de los viernes — punto de partida (2026-12-24)
+- `knip.json` nuevo. Primer resultado: 3 archivos sin uso, 18 módulos con exports sin uso y 9 con tipos sin uso. Sin la configuración `knip` da 170 archivos, casi todos falsos positivos (espejos de edge functions, `archive/`).
+- Archivos muertos, confirmados también con el sourcemap del build: `src/components/produccion/components/{GraficoRendimientoSublotes,GraficoTendenciasHistorico,KPICardsProduccion}.tsx`. Empieza por ellos.
+- No son muertos aunque `knip` sin configuración lo diga: `src/utils/{importHato,rondaInventario,informesVisita}/` y `hatoLiquidacionPomar.ts` son la fuente de copias que usan las edge functions.
+- Siguen pendientes los 13 workflows `*-once.yml` y sus scripts (ver la corrida 2026-11-05-jueves).
