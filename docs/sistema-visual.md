@@ -138,6 +138,9 @@ tabla sea el mismo siempre?"*
 | Archivos con `<table>` escrito a mano | **46** |
 | Sistemas de estilo conviviendo | `.tabla-financiera`, `.tabla-scroll`, y 46 tablas independientes |
 
+> **Actualizado 2026-12-24:** la tabla de arriba es la foto del 2026-08-07. Hoy 34 archivos de `src/components`
+> importan el primitivo, y `tableCrudoTrinquete.test.ts` impide sumar tablas crudas nuevas. La regla no cambia.
+
 **El primitivo ya está construido y nadie lo usa.** Es el mismo patrón que `.touch-target` (regla
 correcta, cero consumidores) y que el apéndice `!important` de `index.css`: alguien resolvió el
 problema y la solución quedó invisible. Por eso no hay "un formato de tabla" — hay 46, y cada una se
