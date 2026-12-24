@@ -2600,3 +2600,9 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - esco-consultas en producción = **v34** (2026-12-15 13:58Z, drift-state `beaf6ac`), no v33. #529 lo registra en CLAUDE.md. [corrida: 2026-12-18-viernes]
 - `po_sonda` con el cuerpo entero de una migración en UN solo paso funciona (varias sentencias y bloques DO). El primer ensayo de 218 atrapó una columna ambigua en la guarda post (`etapa` con `JOIN … USING (id)`): ensayar siempre antes de abrir el PR. [corrida: 2026-12-18-viernes]
 - Próximo número de migración libre: **219** (218 = borrador #530, sin aplicar). Ledger vivo: `20261214172211` (217). [corrida: 2026-12-18-viernes]
+
+## Corrida 2026-12-24-jueves
+- Racha del jueves (sin propuesta respondida `si`): ESCO-205 (12-17) recibió «si» → racha **0**. Propuestas nuevas: ESCO-208, ESCO-209. No aplica la poda. [corrida: 2026-12-24-jueves]
+- Preflight verde, `ATTENDED=1` + marcador + hook, cero escrituras a la base. Única denegación: `notion-get-context` (herramienta nueva del conector oficial; el hook no la conoce). No hace falta: usar `notion-query-data-sources`. [corrida: 2026-12-24-jueves]
+- ESCO-205 pasó de FDS a VIERNES + `preaprobado` (cita del 12-17). Elegibles para el viernes 12-25: ESCO-204 (código) y ESCO-205, las dos con `requiere_deploy` de make-server. Cerradas: ESCO-198, 202, 203. [corrida: 2026-12-24-jueves]
+- Próximo número de migración libre: **222** (barrer ramas igual). [corrida: 2026-12-24-jueves]

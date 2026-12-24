@@ -452,3 +452,10 @@ estado de producción es una hipótesis, no un hecho. Esta se refutó con un sol
 - Inventario quieto: leerlo junto con `aplicaciones.estado`. Si no hay ninguna abierta, 0 movimientos es estacional. [corrida: 2026-12-17-jueves]
 - Navegación: `hato_animales.estado` ('activa'/'vendida'/'muerta'), no `activa`. `hato_capturas_foto` no tiene `estado`. `reportes_semanales` usa `numero_semana`/`generado_por`. `monitoreos` no tiene columna de capturador. function_edge_logs no muestra la generación del reporte semanal. Ratio chat 1.001/319 = 3,14. [corrida: 2026-12-17-jueves]
 - Gastos atrasados: el 12-16 contabilidad cargó 24 gastos fechados 2026-02-23..11-27 (~$22,2M). Vigilar si se repite antes de llamarlo problema de flujo. [corrida: 2026-12-17-jueves]
+
+## Corrida 2026-12-24-jueves
+- Pulso 12-17→12-24 (semana / anterior / prom. 4 previas): registros_trabajo 37/124/99,5 · fin_gastos 46/46/33,5 · monitoreos 18/24/6 (R36 completa: 42 obs, 12 sublotes) · pesajes 0/46 · hato_eventos 1/3 · Esco 7/9 turnos, 1 usuario. Escribieron 4 personas. Sin caída real. [corrida: 2026-12-24-jueves]
+- FILADO ESCO-209: el aviso de mes incompleto termina el día 15; oct 19 % y nov 24 % del valor entró desde ese día. Corrige la base «nov 100 %» del 12-10. [corrida: 2026-12-24-jueves]
+- REFUTADO: medir datos tardíos del reporte semanal con `reportes_semanales.created_at`. Regenerar es un upsert que no lo cambia; usar `storage.objects.updated_at` del PDF y `datos_entrada`. [corrida: 2026-12-24-jueves]
+- Festivo: las labores del 12-19 al 01-03 del año pasado entraron juntas el 2026-01-05 (75 filas). Cero labores es señal solo después del ~2027-01-08. [corrida: 2026-12-24-jueves]
+- Aplicaciones: 22 de 29 se crean después de iniciar y 11 de 29 después de terminar; estable desde enero. `fin_gastos.proveedor_id` NULL en 590 de 593 desde 06-01. Conductividad: faltan 12-05 y 12-12. [corrida: 2026-12-24-jueves]

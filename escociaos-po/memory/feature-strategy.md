@@ -129,3 +129,9 @@ prompt del agente en cada corrida. **Solo corre el primer lunes de cada mes.**
 - Ningún camino (Telegram ni web) promueve etapa novilla→vaca en un parto: es defecto, filado como ESCO-204 (decisión), no propuesta. [corrida: 2026-12-17-jueves]
 - Columnas: hato_animales no tiene num_partos (vive en v_hato_estado_actual); hato_animales.import_meta->>'origen'/'fuente' marca la cría automática. [corrida: 2026-12-17-jueves]
 - ESCO-193 (nombres de labores en Esco SQL) cerrada por Santiago como cubierta por #502. Re-filar solo con un caso nuevo. [corrida: 2026-12-22-respuesta]
+
+## Corrida 2026-12-24-jueves
+- 1 propuesta: ESCO-208, devolver el stock al eliminar una aplicación (`AplicacionesList.tsx:225-331` borra las salidas sin tocar `productos`). 2 de 2 Cerradas borradas dejaron stock descontado: efb7d569 (11-23, 6 movimientos a mano, 1 de 6 exacto) y dca063d6 (12-21, faltan 0,04 L de Acetogan y Roundup). [corrida: 2026-12-24-jueves]
+- La cita de Santiago del 12-07 cubre solo conservar el botón de eliminar Cerradas. No hay cita suya sobre el stock: la frase «sin devolver stock, decidido el 12-07» del reporte 12-10 no se sostiene. [corrida: 2026-12-24-jueves]
+- Los 15 días de `DIAS_AVISO_MES_CERRADO` salieron de la spec de ESCO-201, no de Santiago. `reportesFinancierosComun.ts`, `calculosPyG.ts` y `calculosFlujoCaja.ts` están en las rutas vigiladas de esco-consultas: tocarlos pide redeploy de las dos funciones. [corrida: 2026-12-24-jueves]
+- DESCARTADO: proveedor obligatorio en gastos (sin necesidad declarada); modo «registrar aplicación ya hecha» (7 de 8 desde el 10-01 se crean después de iniciar, sin daño probado). [corrida: 2026-12-24-jueves]
