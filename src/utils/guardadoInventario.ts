@@ -1,15 +1,31 @@
 import type { Json } from '@/types/database';
 
-export type OperacionInventario = 'movimiento' | 'compra' | 'eliminar_compra';
+export type OperacionInventario = 'movimiento' | 'compra' | 'eliminar_compra' | 'eliminar_aplicacion';
 export interface IntentoInventario {
   id: string;
   operacion: OperacionInventario;
   datos: { [clave: string]: Json };
 }
+type RespuestaRpc = PromiseLike<{ data: Json; error: { code?: string; message: string } | null }>;
 export interface ClienteGuardadoInventario {
   rpc: (nombre: 'fn_inventario_guardar', args: {
     p_solicitud_id: string; p_operacion: string; p_datos: Json;
-  }) => PromiseLike<{ data: Json; error: { code?: string; message: string } | null }>;
+  }) => RespuestaRpc;
+}
+interface ClienteEliminarAplicacion {
+  rpc: (nombre: 'fn_eliminar_aplicacion', args: { p_solicitud_id: string; p_aplicacion_id: string }) => RespuestaRpc;
+}
+
+// Eliminar una aplicación tiene su propio RPC (222), con el mismo recibo de la 185.
+function llamarRpc(cliente: ClienteGuardadoInventario, intento: IntentoInventario) {
+  if (intento.operacion === 'eliminar_aplicacion') {
+    return (cliente as unknown as ClienteEliminarAplicacion).rpc('fn_eliminar_aplicacion', {
+      p_solicitud_id: intento.id, p_aplicacion_id: String(intento.datos.aplicacion_id),
+    });
+  }
+  return cliente.rpc('fn_inventario_guardar', {
+    p_solicitud_id: intento.id, p_operacion: intento.operacion, p_datos: intento.datos,
+  });
 }
 
 function claveIntento(usuarioId: string, operacion: OperacionInventario) {
@@ -35,13 +51,11 @@ function liberarIntento(usuarioId: string, intento: IntentoInventario) {
 }
 
 async function enviarIntento(cliente: ClienteGuardadoInventario, usuarioId: string, intento: IntentoInventario, esReintento = false) {
-  const { data, error } = await cliente.rpc('fn_inventario_guardar', {
-    p_solicitud_id: intento.id, p_operacion: intento.operacion, p_datos: intento.datos,
-  });
+  const { data, error } = await llamarRpc(cliente, intento);
   if (error) {
     // Solo errores que confirman rechazo/rollback liberan el intento. Un
     // timeout, error HTTP o desconexión NO demuestra que no hubo COMMIT.
-    if (/^(22|23|40)/.test(error.code ?? '') || error.code === 'P0001' ||
+    if (/^(22|23|40)/.test(error.code ?? '') || ['P0001', 'P0002'].includes(error.code ?? '') ||
         (!esReintento && ['42501', 'PGRST202', 'PGRST301'].includes(error.code ?? ''))) {
       liberarIntento(usuarioId, intento);
     }

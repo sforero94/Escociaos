@@ -122,6 +122,8 @@ export function crearManejador(escenario, registro) {
       if (!url.pathname.startsWith(prefijo)) continue;
       const nombre = tramo(prefijo);
       registro.llamadas.push({ clase, nombre, cuerpo: cuerpo() });
+      const error = escenario.errores?.[`${clase} ${nombre}`]; // 'rpc fn_x', 'funcion ruta'
+      if (error) return responder(error.status ?? 400, { code: error.code ?? 'XX000', message: error.message ?? 'error simulado' });
       if (nombre in mapa) return responder(200, await resolver(mapa[nombre]));
       registro.sinSimular.add(`${clase}:${nombre}`);
       return responder(404, { code: 'PGRST202', message: `verify: ${clase} ${nombre} sin simular` });

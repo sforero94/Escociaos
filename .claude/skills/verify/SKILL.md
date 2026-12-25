@@ -64,7 +64,7 @@ export default {                       // o un arreglo de escenarios
   rpc: { fn_x: { ok: true } },         // valor o función ({ url, metodo, cuerpo })
   funciones: { 'make-server-1ccce916/ruta': {} },
   escrituras: { 'POST fin_gastos': [{ id: 'x' }] },
-  errores: { fin_gastos: { status: 500 }, 'PATCH fin_gastos': { status: 403 } },
+  errores: { fin_gastos: { status: 500 }, 'PATCH fin_gastos': { status: 403 }, 'rpc fn_x': { status: 403 } },
   erroresEsperados: [/status of 403/],
   async pasos({ pagina, vista, registro, captura, asentar }) {
     // `pagina` es una Page de Playwright. Tras cada clic que consulta: await asentar()

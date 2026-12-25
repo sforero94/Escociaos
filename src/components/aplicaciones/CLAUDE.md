@@ -109,6 +109,18 @@ no tiene CHECK >= 0, así que el RPC lo valida él mismo antes de escribir nada)
 (`reg.fraccion_jornal.toString()`, igual que la versión no transaccional), y el RPC solo hace
 `::fraccion_jornal` sobre ese texto sin reformatearlo.
 
+## Eliminar devuelve el inventario (migración 222, ESCO-208/210)
+
+La Lista elimina con un solo RPC, `fn_eliminar_aplicacion`: devuelve a `productos.cantidad_actual` cada
+«Salida por Aplicación» y borra todo en una transacción. **No vuelvas a los `.delete()` sueltos**: borraban
+el movimiento sin devolver la cantidad, y volver a crear la aplicación la descontaba dos veces.
+
+- **Una salida con un «Ajuste» posterior del mismo producto NO se devuelve**: ese saldo ya viene de un conteo
+  físico. `anticiparDevolucion` (`src/utils/devolucionInventarioAplicacion.ts`) repite esa regla solo para
+  mostrarla antes de confirmar; la base decide, y el aviso final usa su respuesta. Si cambia una, cambia la otra.
+- Si la lectura previa falla, el botón Eliminar queda bloqueado: nunca se muestra como «el inventario no cambia».
+- Usa `useGuardadoInventario('eliminar_aplicacion')`: una respuesta perdida se verifica con la misma solicitud.
+
 ## Productos alternativos (ESCO-165 · migración 189)
 
 Una línea del plan (`aplicaciones_productos`) puede llevar 0..n **alternativos**
