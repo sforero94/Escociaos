@@ -105,6 +105,12 @@ describe('criaAutomatica — los escritores la usan de verdad', () => {
     expect(src).toMatch(/cria_id:\s*cria\?\.id/);
   });
 
+  it.each(CONVERSACIONES)('%s avisa el parto sin servicio, sin bloquear (ESCO-205)', (rel) => {
+    const src = leer(rel);
+    expect(src).toMatch(/avisoPartoSinServicio\(servicios, fecha, fechaLegible\)/);
+    expect(src).toMatch(/if \(avisoServicio\) advertencias\.push\(avisoServicio\)/);
+  });
+
   it.each(BOTS)('%s decide el Deshacer con decidirDeshacerCria', (rel) => {
     const src = leer(rel);
     expect(src).toContain('../hato-cria-automatica.ts');

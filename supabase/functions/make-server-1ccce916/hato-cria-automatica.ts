@@ -157,6 +157,51 @@ function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86400000);
 }
 
+function sumarDias(fecha: string, dias: number): string {
+  const [a, m, d] = fecha.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+}
+
+/** Servicios que pudieron dar este parto: entre 240 y 310 días antes. Es la
+ * única definición de la ventana; la usan el toro padre y el aviso de abajo. */
+export function serviciosEnVentanaGestacion<S extends { fecha: string }>(
+  servicios: S[],
+  fechaParto: string,
+): S[] {
+  return servicios.filter((s) => {
+    const dias = diasEntre(s.fecha, fechaParto);
+    return dias >= GESTACION_MIN_DIAS && dias <= GESTACION_MAX_DIAS;
+  });
+}
+
+/**
+ * Aviso para el resumen de un parto cuando ningún servicio registrado lo
+ * explica (ESCO-205, aprobado por Santiago el 2026-12-17), o `null` si hay
+ * uno. Nunca bloquea: el parto es un hecho; lo que falta es el servicio, y
+ * este es el momento en que alguien que conoce la vaca puede recordarlo.
+ * `formatear` entra como argumento porque este módulo no tiene imports.
+ */
+export function avisoPartoSinServicio(
+  servicios: { fecha: string }[],
+  fechaParto: string,
+  formatear: (fecha: string) => string,
+): string | null {
+  if (serviciosEnVentanaGestacion(servicios, fechaParto).length > 0) return null;
+  const como = 'Si sabes cuándo quedó preñada, regístralo después con /evento (Monta o Inseminación).';
+  const ultimo = servicios
+    .map((s) => s.fecha)
+    .filter((f) => f < fechaParto)
+    .sort()
+    .pop();
+  if (!ultimo) return `Esta vaca no tiene ningún servicio registrado antes de este parto. ${como}`;
+  const desde = formatear(sumarDias(fechaParto, -GESTACION_MAX_DIAS));
+  const hasta = formatear(sumarDias(fechaParto, -GESTACION_MIN_DIAS));
+  return (
+    `No hay servicio registrado entre el ${desde} y el ${hasta}, que es cuando debió quedar preñada. ` +
+    `El último servicio es del ${formatear(ultimo)}, ${diasEntre(ultimo, fechaParto)} días antes del parto. ${como}`
+  );
+}
+
 /**
  * Toro del servicio que dio este parto, o `null` si no se puede saber sin
  * adivinar. Se consideran solo los servicios de la madre dentro de la
@@ -167,10 +212,7 @@ export function elegirToroDelServicio(
   servicios: ServicioMadre[],
   fechaParto: string,
 ): string | null {
-  const enVentana = servicios.filter((s) => {
-    const dias = diasEntre(s.fecha, fechaParto);
-    return dias >= GESTACION_MIN_DIAS && dias <= GESTACION_MAX_DIAS;
-  });
+  const enVentana = serviciosEnVentanaGestacion(servicios, fechaParto);
   if (enVentana.length === 0) return null;
   if (enVentana.some((s) => s.toro_id == null)) return null;
   const toros = new Set(enVentana.map((s) => s.toro_id as string));

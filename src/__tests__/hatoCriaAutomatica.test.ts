@@ -9,6 +9,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  avisoPartoSinServicio,
   CHAPETA_PROVISIONAL_DESDE,
   NOMBRE_CRIA_SIN_NOMBRE,
   ORIGEN_CRIA_AUTOMATICA,
@@ -360,5 +361,43 @@ describe('decidirDeshacerCria', () => {
     expect(
       decidirDeshacerCria({ cria: criaIntacta, madreId: 'madre-1', referencias: 1 }).accion,
     ).toBe('rechazar');
+  });
+});
+
+describe('avisoPartoSinServicio (ESCO-205)', () => {
+  const PARTO = '2026-12-16';
+  const antes = (dias: number) => {
+    const d = new Date(Date.UTC(2026, 11, 16 - dias));
+    return { fecha: d.toISOString().slice(0, 10), toro_id: 'toro-1' };
+  };
+  const aviso = (servicios: { fecha: string }[]) => avisoPartoSinServicio(servicios, PARTO, (f) => f);
+
+  it('un servicio 106 días antes no explica el parto: avisa con la ventana y el último servicio', () => {
+    const texto = aviso([antes(106)]);
+    expect(texto).toContain('entre el 2026-02-09 y el 2026-04-20');
+    expect(texto).toContain('2026-09-01, 106 días antes del parto');
+  });
+
+  it('un servicio 277 días antes lo explica: sin aviso', () => {
+    expect(aviso([antes(277)])).toBeNull();
+  });
+
+  it('basta uno en la ventana aunque haya otros fuera', () => {
+    expect(aviso([antes(30), antes(280), antes(600)])).toBeNull();
+  });
+
+  it('sin servicios lo dice, y no inventa una fecha', () => {
+    expect(aviso([])).toContain('no tiene ningún servicio registrado');
+  });
+
+  it('nombra el último servicio sin depender del orden e ignora los posteriores al parto', () => {
+    expect(aviso([antes(400), antes(100), antes(200), antes(-5)])).toContain('100 días antes');
+  });
+
+  it.each([239, 240, 310, 311])('límite %i: avisa exactamente cuando el toro padre no se puede asignar', (dias) => {
+    const servicios = [antes(dias)];
+    const dentro = dias >= 240 && dias <= 310;
+    expect(aviso(servicios) === null).toBe(dentro);
+    expect(elegirToroDelServicio(servicios, PARTO)).toBe(dentro ? 'toro-1' : null);
   });
 });
