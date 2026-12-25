@@ -136,9 +136,6 @@ export function advertenciaPendientes(total: number, cantidad: number): Adverten
 // Hay una copia a mano en `reportes-financieros.ts` (ambos árboles edge);
 // `capturaRecienteReportes.test.ts` exige que produzcan el mismo texto.
 
-/** Días tras el cierre de un mes durante los que se avisa que puede faltar captura. */
-export const DIAS_AVISO_MES_CERRADO = 15;
-
 const NOMBRES_MES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -170,9 +167,11 @@ function diaEnBogota(iso: string): string {
  *   • «Último gasto registrado: dd/mm (hace N días).» — del `created_at` más
  *     reciente, convertido a día Bogotá (un gasto de las 21:30 del 4-dic
  *     es 02:30Z del 5 y debe leerse 04/12).
- *   • «Los gastos de {mes} pueden estar incompletos…» — si el mes anterior a
- *     `hoy` cerró hace menos de `DIAS_AVISO_MES_CERRADO` días y cae dentro de
- *     algún rango de egresos del reporte.
+ *   • «Los gastos de {mes} pueden estar incompletos…» — para el mes anterior a
+ *     `hoy`, si cae dentro de algún rango de egresos del reporte. Se mantiene
+ *     todo el mes siguiente al cierre (ESCO-209, decisión de Santiago
+ *     2026-12-24): antes se apagaba el día 15, y el 19 % del gasto de octubre
+ *     y el 24 % del de noviembre de 2026 se registraron desde ese día.
  *
  * `hoy` es el día local del lector ('YYYY-MM-DD', `obtenerFechaHoy()`); entra
  * como argumento para que la función sea pura.
@@ -209,25 +208,22 @@ export function advertenciaCapturaReciente(
     });
   }
 
-  // (b) Mes recién cerrado. Ningún mes dura menos de 15 días, así que solo
-  // el mes anterior a `hoy` puede haber cerrado hace menos de 15 días, y
-  // cerró hace exactamente `diaHoy` días.
-  if (diaHoy < DIAS_AVISO_MES_CERRADO) {
-    const anioMes = mesHoy === 1 ? anioHoy - 1 : anioHoy;
-    const mes = mesHoy === 1 ? 12 : mesHoy - 1;
-    const desdeMes = `${anioMes}-${dos(mes)}-01`;
-    const hastaMes = `${anioMes}-${dos(mes)}-${dos(new Date(Date.UTC(anioMes, mes, 0)).getUTCDate())}`;
-    const enPeriodo = rangos.some((r) => r.desde <= hastaMes && r.hasta >= desdeMes);
-    if (enPeriodo) {
-      const nombre = anioMes === anioHoy ? NOMBRES_MES[mes - 1] : `${NOMBRES_MES[mes - 1]} de ${anioMes}`;
-      avisos.push({
-        codigo: 'captura_mes_reciente',
-        severidad: 'info',
-        mensaje:
-          `Los gastos de ${nombre} pueden estar incompletos: el mes cerró hace ${diaHoy} ` +
-          `${diaHoy === 1 ? 'día' : 'días'} y puede faltar captura.`,
-      });
-    }
+  // (b) Mes recién cerrado: siempre el mes anterior a `hoy`, que cerró hace
+  // exactamente `diaHoy` días.
+  const anioMes = mesHoy === 1 ? anioHoy - 1 : anioHoy;
+  const mes = mesHoy === 1 ? 12 : mesHoy - 1;
+  const desdeMes = `${anioMes}-${dos(mes)}-01`;
+  const hastaMes = `${anioMes}-${dos(mes)}-${dos(new Date(Date.UTC(anioMes, mes, 0)).getUTCDate())}`;
+  const enPeriodo = rangos.some((r) => r.desde <= hastaMes && r.hasta >= desdeMes);
+  if (enPeriodo) {
+    const nombre = anioMes === anioHoy ? NOMBRES_MES[mes - 1] : `${NOMBRES_MES[mes - 1]} de ${anioMes}`;
+    avisos.push({
+      codigo: 'captura_mes_reciente',
+      severidad: 'info',
+      mensaje:
+        `Los gastos de ${nombre} pueden estar incompletos: el mes cerró hace ${diaHoy} ` +
+        `${diaHoy === 1 ? 'día' : 'días'} y puede faltar captura.`,
+    });
   }
 
   return avisos;

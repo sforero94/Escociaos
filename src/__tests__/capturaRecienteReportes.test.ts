@@ -4,8 +4,10 @@
  * Dos avisos 'info', sin tocar ninguna cifra:
  *   (a) «Último gasto registrado: dd/mm (hace N días)», desde `fin_gastos.created_at`
  *       convertido a día Bogotá (nunca el día UTC ni el del navegador).
- *   (b) «Los gastos de {mes} pueden estar incompletos» para cada mes del período
- *       que cerró hace menos de 15 días.
+ *   (b) «Los gastos de {mes} pueden estar incompletos» para el mes anterior a
+ *       `hoy`, durante TODO el mes siguiente a su cierre (ESCO-209; antes se
+ *       apagaba el día 15 y el 24 % del gasto de noviembre de 2026 entró desde
+ *       ese día).
  *
  * `hoy` entra como argumento (el hook lo toma con `obtenerFechaHoy()` y lo
  * guarda en `datos.leido_en`), así que el test no depende del reloj.
@@ -53,14 +55,20 @@ describe('advertenciaCapturaReciente — función pura', () => {
     expect(mes!.mensaje).toContain('Los gastos de noviembre pueden estar incompletos');
   });
 
-  it('el 2026-12-20 no hay aviso de mes', () => {
-    const avisos = advertenciaCapturaReciente([], '2026-12-20', ANIO_2026);
-    expect(avisos.find((a) => a.codigo === 'captura_mes_reciente')).toBeUndefined();
+  it('avisa todo el mes siguiente: primer día, día 14, día 15, día 20 y último día (ESCO-209)', () => {
+    for (const hoy of ['2026-12-01', '2026-12-14', '2026-12-15', '2026-12-20', '2026-12-31']) {
+      const mes = advertenciaCapturaReciente([], hoy, ANIO_2026).find((a) => a.codigo === 'captura_mes_reciente');
+      expect(mes?.mensaje, hoy).toContain('Los gastos de noviembre pueden estar incompletos');
+      expect(mes?.mensaje, hoy).toContain(`cerró hace ${Number(hoy.slice(-2))} día`);
+    }
   });
 
-  it('el día 14 todavía avisa; el día 15 ya no (cerró hace menos de 15 días)', () => {
-    expect(advertenciaCapturaReciente([], '2026-12-14', ANIO_2026).some((a) => a.codigo === 'captura_mes_reciente')).toBe(true);
-    expect(advertenciaCapturaReciente([], '2026-12-15', ANIO_2026).some((a) => a.codigo === 'captura_mes_reciente')).toBe(false);
+  it('al empezar el mes siguiente deja de nombrar noviembre y pasa a diciembre', () => {
+    const mensajes = advertenciaCapturaReciente([], '2027-01-01', ANIO_2026)
+      .filter((a) => a.codigo === 'captura_mes_reciente')
+      .map((a) => a.mensaje);
+    expect(mensajes).toHaveLength(1);
+    expect(mensajes[0]).toContain('diciembre de 2026');
   });
 
   it('no avisa un mes que no está en el período del reporte', () => {
@@ -116,7 +124,7 @@ describe('advertenciaCapturaReciente — función pura', () => {
 
   it('sin created_at no inventa fecha', () => {
     const avisos = advertenciaCapturaReciente([gasto('g1', '2026-11-02', null)], '2026-12-20', ANIO_2026);
-    expect(avisos).toEqual([]);
+    expect(avisos.some((a) => a.codigo === 'captura_ultimo_gasto')).toBe(false);
   });
 });
 
@@ -169,10 +177,11 @@ describe('P&G y Flujo de Caja — el aviso entra sin tocar las cifras', () => {
     expect(con.totales).toEqual(sin.totales);
   });
 
-  it('el 2026-12-20 solo queda el aviso del último gasto', () => {
+  it('el 2026-12-20 siguen los dos avisos', () => {
     const r = construirFlujoCaja(datos('2026-12-20'), 'global');
     expect(r.advertencias.filter((a) => a.codigo.startsWith('captura_')).map((a) => a.codigo)).toEqual([
       'captura_ultimo_gasto',
+      'captura_mes_reciente',
     ]);
   });
 });
