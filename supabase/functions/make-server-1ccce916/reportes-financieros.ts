@@ -610,8 +610,6 @@ function acumular(mapa: Map<string, number[]>, clave: string, idx: number, n: nu
 // Port de `advertenciaCapturaReciente` (src/utils/reportesFinancierosComun.ts).
 // Mismo texto exacto; lo exige `capturaRecienteReportes.test.ts`.
 
-const DIAS_AVISO_MES_CERRADO = 15;
-
 const NOMBRES_MES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -658,21 +656,20 @@ export function advertenciaCapturaReciente(
     avisos.push({ codigo: 'captura_ultimo_gasto', mensaje: `Último gasto registrado: ${fecha} (${hace}).` });
   }
 
-  if (diaHoy < DIAS_AVISO_MES_CERRADO) {
-    const anioMes = mesHoy === 1 ? anioHoy - 1 : anioHoy;
-    const mes = mesHoy === 1 ? 12 : mesHoy - 1;
-    const desdeMes = `${anioMes}-${dos(mes)}-01`;
-    const hastaMes = `${anioMes}-${dos(mes)}-${dos(new Date(Date.UTC(anioMes, mes, 0)).getUTCDate())}`;
-    const enPeriodo = rangos.some((r) => r.desde <= hastaMes && r.hasta >= desdeMes);
-    if (enPeriodo) {
-      const nombre = anioMes === anioHoy ? NOMBRES_MES[mes - 1] : `${NOMBRES_MES[mes - 1]} de ${anioMes}`;
-      avisos.push({
-        codigo: 'captura_mes_reciente',
-        mensaje:
-          `Los gastos de ${nombre} pueden estar incompletos: el mes cerró hace ${diaHoy} ` +
-          `${diaHoy === 1 ? 'día' : 'días'} y puede faltar captura.`,
-      });
-    }
+  // El mes anterior avisa todo el mes siguiente a su cierre (ESCO-209).
+  const anioMes = mesHoy === 1 ? anioHoy - 1 : anioHoy;
+  const mes = mesHoy === 1 ? 12 : mesHoy - 1;
+  const desdeMes = `${anioMes}-${dos(mes)}-01`;
+  const hastaMes = `${anioMes}-${dos(mes)}-${dos(new Date(Date.UTC(anioMes, mes, 0)).getUTCDate())}`;
+  const enPeriodo = rangos.some((r) => r.desde <= hastaMes && r.hasta >= desdeMes);
+  if (enPeriodo) {
+    const nombre = anioMes === anioHoy ? NOMBRES_MES[mes - 1] : `${NOMBRES_MES[mes - 1]} de ${anioMes}`;
+    avisos.push({
+      codigo: 'captura_mes_reciente',
+      mensaje:
+        `Los gastos de ${nombre} pueden estar incompletos: el mes cerró hace ${diaHoy} ` +
+        `${diaHoy === 1 ? 'día' : 'días'} y puede faltar captura.`,
+    });
   }
 
   return avisos;
