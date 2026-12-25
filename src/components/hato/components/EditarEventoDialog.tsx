@@ -148,6 +148,7 @@ export function EditarEventoDialog({
     } else {
       toast.success('Evento eliminado');
     }
+    if (resultado.avisoEtapa) toast.warning(resultado.avisoEtapa, { duration: 12000 });
     onGuardado();
     onOpenChange(false);
   };

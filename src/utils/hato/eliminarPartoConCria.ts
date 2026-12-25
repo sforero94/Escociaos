@@ -29,7 +29,7 @@
 // hacia `hato_animales` son una segunda guarda: si entre el conteo y el
 // DELETE aparece una referencia, la base rechaza el borrado de la ficha.
 
-import { decidirDeshacerCria, type CriaParaDeshacer } from './criaAutomatica';
+import { debeVolverANovilla, decidirDeshacerCria, type CriaParaDeshacer } from './criaAutomatica';
 
 // ----------------------------------------------------------------------------
 // Referencias que cuenta el Deshacer de Telegram
@@ -77,6 +77,7 @@ export interface EventoParaEliminar {
   tipo: string;
   animal_id: string;
   cria_id: string | null;
+  datos?: unknown;
 }
 
 export interface CriaLeida extends CriaParaDeshacer {
@@ -89,6 +90,9 @@ export interface DependenciasEliminarEvento {
   contarReferencias: (criaId: string, eventoId: string) => Promise<number>;
   borrarEvento: (eventoId: string) => Promise<string | null>;
   borrarCria: (criaId: string) => Promise<string | null>;
+  /** Partos que le quedan al animal; `null` si no se pudo contar. */
+  contarPartos: (animalId: string) => Promise<number | null>;
+  volverANovilla: (animalId: string) => Promise<string | null>;
 }
 
 export interface ResultadoEliminarEvento {
@@ -98,6 +102,8 @@ export interface ResultadoEliminarEvento {
   criaBorrada?: { numero: number | null };
   /** El parto se borró y la ficha de la ternera se conservó. */
   avisoCria?: string;
+  /** ESCO-204: el parto se borró pero la etapa no volvió a novilla. */
+  avisoEtapa?: string;
 }
 
 function etiquetaCria(cria: { numero: number | null; nombre: string | null }): string {
@@ -106,7 +112,26 @@ function etiquetaCria(cria: { numero: number | null; nombre: string | null }): s
   return `la ternera${numero}${nombre}`;
 }
 
+/**
+ * Borra el evento y, si era el parto que pasó una novilla a vaca y no le
+ * queda otro, devuelve la etapa (ESCO-204).
+ */
 export async function eliminarEventoHato(
+  evento: EventoParaEliminar,
+  deps: DependenciasEliminarEvento,
+): Promise<ResultadoEliminarEvento> {
+  const resultado = await eliminarEventoYCria(evento, deps);
+  if (!resultado.ok || evento.tipo !== 'parto' || !debeVolverANovilla(evento.datos, 0)) return resultado;
+
+  const restantes = await deps.contarPartos(evento.animal_id);
+  let fallo = restantes === null ? 'no se pudieron contar sus partos' : null;
+  if (debeVolverANovilla(evento.datos, restantes)) fallo = await deps.volverANovilla(evento.animal_id);
+  return fallo
+    ? { ...resultado, avisoEtapa: `Se eliminó el parto, pero el animal quedó como vaca (${fallo}). Revisa su etapa en Editar.` }
+    : resultado;
+}
+
+async function eliminarEventoYCria(
   evento: EventoParaEliminar,
   deps: DependenciasEliminarEvento,
 ): Promise<ResultadoEliminarEvento> {

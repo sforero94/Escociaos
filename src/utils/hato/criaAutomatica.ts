@@ -283,3 +283,34 @@ export function decidirDeshacerCria(args: {
   }
   return { accion: 'borrar', criaId: cria.id };
 }
+
+// ----------------------------------------------------------------------------
+// Novilla que pare → vaca (ESCO-204)
+// ----------------------------------------------------------------------------
+//
+// Decisión de Santiago, 2026-12-17: al guardar un parto (Telegram o web), la
+// novilla pasa a `etapa = 'vaca'`. Las pantallas calculan la etapa por el
+// número de partos, pero las listas de pesaje y de chequeo por foto leen la
+// columna guardada, así que sin esto una primeriza quedaba fuera de las dos.
+
+/** Marca en `hato_eventos.datos` del parto que hizo el cambio. Permite que
+ * borrar ESE parto devuelva la etapa, y que borrar cualquier otro no toque
+ * nada. */
+export const CLAVE_ETAPA_PREVIA = 'etapa_previa';
+
+/** Solo la novilla se promueve: una vaca ya lo es, y un parto sobre
+ * cualquier otra etapa es un dato raro que no se corrige en silencio. */
+export function partoPromueveAVaca(etapa: string | null | undefined): boolean {
+  return etapa === 'novilla';
+}
+
+/**
+ * ¿Borrar este parto devuelve el animal a novilla? Solo si ESTE parto fue el
+ * que la pasó a vaca y no le queda ningún otro. `partosRestantes` en `null`
+ * significa que no se pudo contar: ante la duda no se toca la etapa.
+ */
+export function debeVolverANovilla(datosParto: unknown, partosRestantes: number | null): boolean {
+  if (partosRestantes !== 0) return false;
+  if (!datosParto || typeof datosParto !== 'object') return false;
+  return (datosParto as Record<string, unknown>)[CLAVE_ETAPA_PREVIA] === 'novilla';
+}

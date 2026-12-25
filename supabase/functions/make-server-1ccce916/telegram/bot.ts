@@ -29,7 +29,7 @@ import {
   parsearCallbackDeshacerTratamiento,
   usoIdDesdeDatosEvento,
 } from "./eventoHatoUndo.ts";
-import { decidirDeshacerCria, type CriaParaDeshacer } from "../hato-cria-automatica.ts";
+import { debeVolverANovilla, decidirDeshacerCria, type CriaParaDeshacer } from "../hato-cria-automatica.ts";
 import { cierreRondaConversation } from "./conversations/cierreRonda.ts";
 import { excepcionDavidConversation } from "./conversations/excepcionDavid.ts";
 import {
@@ -1612,6 +1612,31 @@ function getBot(): Bot<BotContext> {
       return;
     }
 
+    // ESCO-204: si ESTE parto pasó la novilla a vaca y no le queda otro, la
+    // etapa vuelve. Sin esto, "No quedó nada guardado" sería falso.
+    let avisoEtapa = "";
+    if (evento.tipo === "parto" && debeVolverANovilla(evento.datos, 0)) {
+      const { count, error: errorConteo } = await sb
+        .from("hato_eventos")
+        .select("id", { count: "exact", head: true })
+        .eq("animal_id", evento.animal_id)
+        .eq("tipo", "parto");
+      const partosRestantes = errorConteo ? null : count;
+      let fallo = partosRestantes === null;
+      if (debeVolverANovilla(evento.datos, partosRestantes)) {
+        const { error: errorEtapa } = await sb
+          .from("hato_animales")
+          .update({ etapa: "novilla" })
+          .eq("id", evento.animal_id)
+          .eq("etapa", "vaca");
+        fallo = errorEtapa !== null;
+      }
+      if (fallo) {
+        console.error("[Telegram] Deshacer: parto borrado, la etapa no volvió a novilla:", evento.animal_id);
+        avisoEtapa = "\n\n⚠️ El animal quedó como vaca. Revisa su etapa desde la app.";
+      }
+    }
+
     // La ficha de la ternera va DESPUÉS del parto: `hato_eventos.cria_id` la
     // referencia (FK sin cascada), así que antes no se puede borrar.
     if (criaABorrar) {
@@ -1620,7 +1645,7 @@ function getBot(): Bot<BotContext> {
         console.error("[Telegram] Deshacer: parto borrado, ficha de ternera no:", errorBorrarCria.message);
         await ctx.answerCallbackQuery({ text: "Parto deshecho, pero la ternera quedó." });
         await ctx.editMessageText(
-          `↩️ Parto deshecho, pero la ficha de la ternera${criaABorrar.numero != null ? ` #${criaABorrar.numero}` : ""} NO se pudo borrar. Bórrala desde la app.`,
+          `↩️ Parto deshecho, pero la ficha de la ternera${criaABorrar.numero != null ? ` #${criaABorrar.numero}` : ""} NO se pudo borrar. Bórrala desde la app.${avisoEtapa}`,
         );
         return;
       }
@@ -1631,9 +1656,9 @@ function getBot(): Bot<BotContext> {
     // ya borrado solo diría "ya no existe", pero deja al usuario dudando de
     // si borró dos cosas.
     await ctx.editMessageText(
-      criaABorrar
+      (criaABorrar
         ? `↩️ Registro deshecho, con la ficha de la ternera${criaABorrar.numero != null ? ` #${criaABorrar.numero}` : ""}. No quedó nada guardado.\n\nUsa /evento para registrarlo de nuevo.`
-        : "↩️ Registro deshecho. No quedó nada guardado.\n\nUsa /evento para registrarlo de nuevo.",
+        : "↩️ Registro deshecho. No quedó nada guardado.\n\nUsa /evento para registrarlo de nuevo.") + avisoEtapa,
     );
   });
 

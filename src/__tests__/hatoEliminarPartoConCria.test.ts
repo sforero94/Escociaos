@@ -48,6 +48,8 @@ function deps(over: Partial<DependenciasEliminarEvento> = {}) {
       orden.push(`cria:${id}`);
       return null;
     }),
+    contarPartos: vi.fn(async () => 0),
+    volverANovilla: vi.fn(async () => null),
     ...over,
   };
   return { d, orden };
@@ -197,4 +199,49 @@ describe('REFERENCIAS_CRIA = las mismas que cuenta el Deshacer de Telegram', () 
       }
     });
   }
+});
+
+describe('eliminarEventoHato — la etapa vuelve a novilla (ESCO-204)', () => {
+  const primerParto = { ...parto, cria_id: null, datos: { etapa_previa: 'novilla' } };
+
+  it('sin otro parto, devuelve la etapa', async () => {
+    const { d } = deps();
+    expect(await eliminarEventoHato(primerParto, d)).toEqual({ ok: true });
+    expect(d.volverANovilla).toHaveBeenCalledWith(MADRE);
+  });
+
+  it('con otro parto registrado sigue siendo vaca', async () => {
+    const { d } = deps({ contarPartos: vi.fn(async () => 1) });
+    expect(await eliminarEventoHato(primerParto, d)).toEqual({ ok: true });
+    expect(d.volverANovilla).not.toHaveBeenCalled();
+  });
+
+  it('un parto sin la marca no toca la etapa', async () => {
+    const { d } = deps();
+    await eliminarEventoHato({ ...parto, cria_id: null }, d);
+    expect(d.contarPartos).not.toHaveBeenCalled();
+    expect(d.volverANovilla).not.toHaveBeenCalled();
+  });
+
+  it('si no se pueden contar los partos, no cambia nada y avisa', async () => {
+    const { d } = deps({ contarPartos: vi.fn(async () => null) });
+    const r = await eliminarEventoHato(primerParto, d);
+    expect(r.ok).toBe(true);
+    expect(r.avisoEtapa).toContain('quedó como vaca');
+    expect(d.volverANovilla).not.toHaveBeenCalled();
+  });
+
+  it('si el cambio falla, el borrado se mantiene y avisa', async () => {
+    const { d } = deps({ volverANovilla: vi.fn(async () => 'sin red') });
+    const r = await eliminarEventoHato(primerParto, d);
+    expect(r.ok).toBe(true);
+    expect(r.avisoEtapa).toContain('sin red');
+  });
+
+  it('si el evento no se borró, la etapa no se toca', async () => {
+    const { d } = deps({ borrarEvento: vi.fn(async () => 'permiso denegado') });
+    const r = await eliminarEventoHato(primerParto, d);
+    expect(r.ok).toBe(false);
+    expect(d.volverANovilla).not.toHaveBeenCalled();
+  });
 });
