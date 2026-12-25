@@ -6346,6 +6346,10 @@ export type Database = {
         }[]
       }
       fn_cerrar_aplicacion: { Args: { payload: Json }; Returns: Json }
+      fn_eliminar_aplicacion: {
+        Args: { p_solicitud_id: string; p_aplicacion_id: string }
+        Returns: Json
+      }
       fn_fin_gastos_guardar_lote: {
         Args: { p_solicitud_id: string; p_usuario_id: string; p_datos: Json }
         Returns: Json

@@ -38,12 +38,17 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ConfirmDialog } from '../ui/confirm-dialog';
+import { EliminarAplicacionDialog } from './EliminarAplicacionDialog';
+import { GuardadoPendiente } from '../inventory/GuardadoPendiente';
 import { KPICard } from './shared/KPICard';
 import { EstadoAplicacionBadge } from './shared/EstadoAplicacionBadge';
 import { formatearNumero, formatShortDate } from '@/utils/format';
 import { cn } from '@/components/ui/utils';
 import { aplicacionEsEditable } from '@/utils/aplicacionCerrada';
+import { useAuth } from '@/contexts/AuthContext';
+import { useGuardadoInventario } from '@/hooks/useGuardadoInventario';
+import { leerResultadoEliminacion } from '@/utils/devolucionInventarioAplicacion';
+import type { Json } from '@/types/database';
 
 const TIPOS_LABELS: Record<TipoAplicacion, string> = {
   'Fumigación': 'Fumigación',
@@ -54,6 +59,8 @@ const TIPOS_LABELS: Record<TipoAplicacion, string> = {
 export function AplicacionesList() {
   const navigate = useNavigate();
   const supabase = getSupabase();
+  const { user } = useAuth();
+  const eliminacion = useGuardadoInventario(user?.id, 'eliminar_aplicacion');
 
   const [aplicaciones, setAplicaciones] = useState<Aplicacion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -63,6 +70,7 @@ export function AplicacionesList() {
   const [filtroEstado, setFiltroEstado] = useState<EstadoAplicacion | 'todos'>('todos');
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [eliminando, setEliminando] = useState<string | null>(null);
+  const [procesandoEliminacion, setProcesandoEliminacion] = useState(false);
   const [iniciarEjecucionId, setIniciarEjecucionId] = useState<string | null>(null);
   const [aplicacionDetalle, setAplicacionDetalle] = useState<Aplicacion | null>(null);
 
@@ -219,120 +227,36 @@ export function AplicacionesList() {
 
   const aplicacionAEliminar = aplicaciones.find((a) => a.id === eliminando) ?? null;
 
-  /**
-   * ELIMINAR APLICACIÓN
-   */
-  const handleEliminar = async (aplicacionId: string) => {
+  /** La base devuelve el inventario y borra todo en una sola transacción (migración 222). */
+  const confirmarEliminacion = async (enviar: () => Promise<Json>) => {
     try {
-      // 1. Verificar y eliminar movimientos de inventario primero
-      const { data: movimientos, error: errorCheckMovimientos } = await supabase
-        .from('movimientos_inventario')
-        .select('id')
-        .eq('aplicacion_id', aplicacionId);
-
-      if (errorCheckMovimientos) {
-        throw errorCheckMovimientos;
-      }
-
-      if (movimientos && movimientos.length > 0) {
-        const { error: errorDeleteMovimientos } = await supabase
-          .from('movimientos_inventario')
-          .delete()
-          .eq('aplicacion_id', aplicacionId);
-
-        if (errorDeleteMovimientos) {
-          throw errorDeleteMovimientos;
-        }
-      } else {
-        /* no inventory movements to delete — proceed */
-      }
-
-      // 2. Eliminar relaciones con lotes
-      const { error: errorLotes } = await supabase
-        .from('aplicaciones_lotes')
-        .delete()
-        .eq('aplicacion_id', aplicacionId);
-
-      if (errorLotes) {
-        throw errorLotes;
-      }
-
-      // 3. Obtener IDs de mezclas
-      const { data: mezclas, error: errorMezclas } = await supabase
-        .from('aplicaciones_mezclas')
-        .select('id')
-        .eq('aplicacion_id', aplicacionId);
-
-      if (errorMezclas) {
-        throw errorMezclas;
-      }
-
-      // 4. Eliminar productos de las mezclas
-      if (mezclas && mezclas.length > 0) {
-        const mezclaIds = mezclas.map(m => m.id);
-
-        const { error: errorProductosMezcla } = await supabase
-          .from('aplicaciones_productos')
-          .delete()
-          .in('mezcla_id', mezclaIds);
-
-        if (errorProductosMezcla) {
-          throw errorProductosMezcla;
-        }
-
-        // 5. Eliminar mezclas
-        const { error: errorDeleteMezclas } = await supabase
-          .from('aplicaciones_mezclas')
-          .delete()
-          .in('id', mezclaIds);
-
-        if (errorDeleteMezclas) {
-          throw errorDeleteMezclas;
-        }
-      }
-
-      // 6. Eliminar cálculos
-      const { error: errorCalculos } = await supabase
-        .from('aplicaciones_calculos')
-        .delete()
-        .eq('aplicacion_id', aplicacionId);
-
-      if (errorCalculos) {
-        throw errorCalculos;
-      }
-
-      // 7. Eliminar lista de compras
-      const { error: errorCompras } = await supabase
-        .from('aplicaciones_compras')
-        .delete()
-        .eq('aplicacion_id', aplicacionId);
-
-      if (errorCompras) {
-        throw errorCompras;
-      }
-
-      // 8. Finalmente, eliminar la aplicación
-      const { error: errorAplicacion } = await supabase
-        .from('aplicaciones')
-        .delete()
-        .eq('id', aplicacionId);
-
-      if (errorAplicacion) {
-        throw errorAplicacion;
-      }
-
-      // Actualizar lista local
-      setAplicaciones(aplicaciones.filter(a => a.id !== aplicacionId));
+      setProcesandoEliminacion(true);
+      const { aplicacionId, devueltos, revisar } = leerResultadoEliminacion(await enviar());
+      setAplicaciones((prev) => prev.filter((a) => a.id !== aplicacionId));
       setEliminando(null);
-
-      toast.success('Aplicación eliminada exitosamente');
+      const mensaje = devueltos.length > 0
+        ? `Aplicación eliminada. Volvió al inventario: ${devueltos.join(', ')}.`
+        : 'Aplicación eliminada.';
+      // Un solo aviso: en móvil, dos se tapan entre sí.
+      if (revisar.length > 0) {
+        toast.warning(`${mensaje} Revisa a mano el saldo de: ${revisar.join(', ')}.`, { duration: 15000 });
+      } else {
+        toast.success(mensaje);
+      }
     } catch (error) {
-      toast.error('Error al eliminar la aplicación. Por favor intenta nuevamente.');
+      toast.error(error instanceof Error ? error.message : 'No se pudo eliminar la aplicación. Intenta de nuevo.');
+    } finally {
+      setProcesandoEliminacion(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      <GuardadoPendiente
+        {...eliminacion}
+        ocupado={procesandoEliminacion}
+        onVerificar={() => confirmarEliminacion(eliminacion.reintentar)}
+      />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -730,19 +654,16 @@ export function AplicacionesList() {
 
       {/* Confirmación de eliminación — AlertDialog (ConfirmDialog ya lo envuelve), nunca un
           <div fixed inset-0> a mano: foco atrapado, cierre con Escape, accesible por defecto. */}
-      <ConfirmDialog
-        open={!!eliminando}
-        onOpenChange={(open) => {
-          if (!open) setEliminando(null);
-        }}
-        title="Eliminar Aplicación"
-        description={`¿Deseas eliminar «${aplicacionAEliminar?.nombre_aplicacion ?? 'esta aplicación'}»? Se eliminarán todos los datos asociados: mezclas, cálculos y relaciones con lotes. Esta acción no se puede deshacer.`}
-        confirmLabel="Eliminar"
-        onConfirm={() => {
-          if (eliminando) handleEliminar(eliminando);
-        }}
-        destructive
-      />
+      {aplicacionAEliminar && (
+        <EliminarAplicacionDialog
+          aplicacionId={aplicacionAEliminar.id}
+          nombre={aplicacionAEliminar.nombre_aplicacion ?? 'esta aplicación'}
+          ocupado={procesandoEliminacion}
+          bloqueado={eliminacion.pendiente || !!eliminacion.errorLocal}
+          onClose={() => setEliminando(null)}
+          onConfirmar={() => confirmarEliminacion(() => eliminacion.guardar({ aplicacion_id: aplicacionAEliminar.id }))}
+        />
+      )}
 
       {/* Modal de iniciar ejecución */}
       {iniciarEjecucionId && (
