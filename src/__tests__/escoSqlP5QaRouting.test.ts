@@ -166,7 +166,7 @@ const BASE = [
   },
   {
     "key": "callbackQuery:/^hato_ev_undo:/",
-    "sha": "48cdbe05b635dca69287c4657378136edecfac0cbfd8e25d3188d0f06ecf600d"
+    "sha": "929537ef1100bd2d136b1c97bb089347c8f7f4af58c4f9d95f140618abe1be90"
   },
   {
     "key": "callbackQuery:/^hato_tr_undo:/",

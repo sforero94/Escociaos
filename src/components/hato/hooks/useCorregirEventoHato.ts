@@ -116,6 +116,22 @@ export function useCorregirEventoHato() {
           const { error } = await supabase.from('hato_animales').delete().eq('id', criaId);
           return error ? error.message : null;
         },
+        contarPartos: async (id) => {
+          const { count, error } = await supabase
+            .from('hato_eventos')
+            .select('id', { count: 'exact', head: true })
+            .eq('animal_id', id)
+            .eq('tipo', 'parto');
+          return error ? null : count;
+        },
+        volverANovilla: async (id) => {
+          const { error } = await supabase
+            .from('hato_animales')
+            .update({ etapa: 'novilla' })
+            .eq('id', id)
+            .eq('etapa', 'vaca');
+          return error ? error.message : null;
+        },
       });
     } catch (err) {
       return {

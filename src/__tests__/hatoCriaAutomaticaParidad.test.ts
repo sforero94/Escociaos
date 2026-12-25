@@ -123,4 +123,24 @@ describe('criaAutomatica — los escritores la usan de verdad', () => {
     expect(src).toMatch(/crearFichaCriaConReintento\(/);
     expect(src).toMatch(/debeCrearFichaCria\(/);
   });
+
+  // ESCO-204: los dos escritores promueven la novilla, y los dos borrados la devuelven.
+  it.each([...CONVERSACIONES, 'src/components/hato/hooks/useMarcarCicloHato.ts'])(
+    '%s pasa la novilla a vaca al guardar el parto',
+    (rel) => {
+      const src = leer(rel);
+      expect(src).toMatch(/partoPromueveAVaca\(/);
+      expect(src).toMatch(/\[CLAVE_ETAPA_PREVIA\]:\s*["']novilla["']/);
+      expect(src).toMatch(/\.update\(\{ etapa: ["']vaca["'] \}\)[\s\S]{0,120}\.eq\(["']etapa["'], ["']novilla["']\)/);
+    },
+  );
+
+  it.each([...BOTS, 'src/components/hato/hooks/useCorregirEventoHato.ts'])(
+    '%s devuelve la etapa al borrar ese parto',
+    (rel) => {
+      expect(leer(rel)).toMatch(
+        /\.update\(\{ etapa: ["']novilla["'] \}\)[\s\S]{0,120}\.eq\(["']etapa["'], ["']vaca["']\)/,
+      );
+    },
+  );
 });

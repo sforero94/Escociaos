@@ -22,9 +22,11 @@ import type { EstadoActualHatoRow, HatoConfig } from '@/utils/calculosHato';
 import { construirEventosMarcaCiclo, type InputMarcaCiclo } from '@/utils/hatoCicloManual';
 import {
   CHAPETA_PROVISIONAL_DESDE,
+  CLAVE_ETAPA_PREVIA,
   crearFichaCriaConReintento,
   debeCrearFichaCria,
   elegirToroDelServicio,
+  partoPromueveAVaca,
   type FilaChapeta,
   type ServicioMadre,
 } from '@/utils/hato/criaAutomatica';
@@ -72,6 +74,10 @@ export interface ResultadoMarcarCiclo {
   criaCreada?: { id: string; numero: number };
   /** ESCO-135: el parto se guardó pero la ficha de la ternera NO. */
   avisoCria?: string;
+  /** ESCO-204: la novilla pasó a vaca con este parto. */
+  pasoAVaca?: boolean;
+  /** ESCO-204: el parto se guardó pero la etapa sigue en novilla. */
+  avisoEtapa?: string;
 }
 
 /**
@@ -193,8 +199,14 @@ export function useMarcarCicloHato(animalId: string | undefined) {
           }
         }
 
+        // ESCO-204 -- la novilla que pare pasa a vaca con este registro.
+        const pasaAVaca = input.marca === 'parida' && partoPromueveAVaca(fila?.etapa);
+
         const eventos = construirEventosMarcaCiclo(input).map((evento) => ({
           ...evento,
+          ...(evento.tipo === 'parto' && pasaAVaca
+            ? { datos: { ...evento.datos, [CLAVE_ETAPA_PREVIA]: 'novilla' } }
+            : {}),
           ...(evento.tipo === 'parto' && cria ? { cria_id: cria.id } : {}),
           animal_id: animalId,
           created_by: user?.id ?? null,
@@ -214,7 +226,24 @@ export function useMarcarCicloHato(animalId: string | undefined) {
           }
           throw insertError;
         }
-        return { ok: true, criaCreada: cria ?? undefined, avisoCria };
+
+        // Después del parto, y su fallo no lo tumba: se devuelve como aviso.
+        let avisoEtapa: string | undefined;
+        if (pasaAVaca) {
+          const { error: etapaError } = await supabase
+            .from('hato_animales')
+            .update({ etapa: 'vaca' })
+            .eq('id', animalId)
+            .eq('etapa', 'novilla');
+          if (etapaError) avisoEtapa = etapaError.message;
+        }
+        return {
+          ok: true,
+          criaCreada: cria ?? undefined,
+          avisoCria,
+          pasoAVaca: pasaAVaca && !avisoEtapa,
+          avisoEtapa,
+        };
       } catch (err) {
         return {
           ok: false,
@@ -224,7 +253,7 @@ export function useMarcarCicloHato(animalId: string | undefined) {
         setGuardando(false);
       }
     },
-    [animalId, user],
+    [animalId, fila?.etapa, user],
   );
 
   return { fila, config, loading, error, marcarCiclo, guardando, reload: cargar };

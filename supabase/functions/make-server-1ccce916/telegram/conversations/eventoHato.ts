@@ -46,11 +46,13 @@ import { construirHatoConfigDesdeFilas } from "../../hato-config-desde-tabla.ts"
 import {
   avisoPartoSinServicio,
   CHAPETA_PROVISIONAL_DESDE,
+  CLAVE_ETAPA_PREVIA,
   crearFichaCriaConReintento,
   debeCrearFichaCria,
   elegirToroDelServicio,
   mensajeCriaCreada,
   NOMBRE_CRIA_SIN_NOMBRE,
+  partoPromueveAVaca,
 } from "../../hato-cria-automatica.ts";
 import {
   construirCallbackDeshacerEvento,
@@ -925,6 +927,9 @@ export async function eventoHatoConversation(
     // ESCO-135: la hembra que se queda tiene ficha propia desde el parto.
     const creaFichaCria = clave === "parto" && debeCrearFichaCria(criaDestino);
 
+    // ESCO-204: la novilla que pare pasa a vaca con este mismo registro.
+    const pasaAVaca = clave === "parto" && partoPromueveAVaca(vaca.fila.etapa);
+
     // ── Paso 7: confirmar ─────────────────────────────────────────────
     const resumen = [
       `📋 *${def.etiqueta.replace(/^\S+\s/, "")}*`,
@@ -994,12 +999,13 @@ export async function eventoHatoConversation(
           },
         );
         if (errorTtto) throw new Error(`No se pudo guardar: ${errorTtto.message}`);
-        return { tratamientoId: idTratamiento as string, eventoId: null, usoId: null, cria: null, errorCria: null };
+        return { tratamientoId: idTratamiento as string, eventoId: null, usoId: null, cria: null, errorCria: null, errorEtapa: null };
       }
 
       const datosEvento: Record<string, unknown> = {
         origen: "telegram",
         registrado_por: nombreDisplay,
+        ...(pasaAVaca ? { [CLAVE_ETAPA_PREVIA]: "novilla" } : {}),
       };
 
       // ESCO-135 — ficha de la ternera retenida, ANTES del parto: así el
@@ -1110,6 +1116,21 @@ export async function eventoHatoConversation(
         throw new Error(`No se pudo guardar: ${error.message}`);
       }
 
+      // ESCO-204: después del parto, y su fallo no lo tumba. El filtro por
+      // `etapa` hace que nunca pise un cambio hecho entretanto.
+      let errorEtapa: string | null = null;
+      if (pasaAVaca) {
+        const { error: errEtapa } = await sb
+          .from("hato_animales")
+          .update({ etapa: "vaca" })
+          .eq("id", vaca!.animal_id)
+          .eq("etapa", "novilla");
+        if (errEtapa) {
+          errorEtapa = errEtapa.message;
+          console.error("[Telegram] Parto guardado, pero la novilla no pasó a vaca:", errorEtapa);
+        }
+      }
+
       // Uso de pajilla: se registra DESPUÉS del evento y su fallo no tumba el
       // evento — la preñez es el hecho importante, el descuento de inventario
       // es contabilidad que Martha puede corregir.
@@ -1152,7 +1173,7 @@ export async function eventoHatoConversation(
           }
         }
       }
-      return { tratamientoId: null, eventoId: data!.id as string, usoId, cria, errorCria };
+      return { tratamientoId: null, eventoId: data!.id as string, usoId, cria, errorCria, errorEtapa };
     });
     escrito = true;
 
@@ -1164,10 +1185,15 @@ export async function eventoHatoConversation(
           // parse_mode y Telegram rechazaría justo el mensaje que avisa.
           `\n\n⚠️ El parto quedó guardado, pero NO se creó la ficha de la ternera: ${guardado.errorCria.replace(/[_*`[\]]/g, " ")}`
         : "";
+    const lineaEtapa = !pasaAVaca
+      ? ""
+      : guardado.errorEtapa
+        ? "\n\n⚠️ El parto quedó guardado, pero el animal sigue como novilla. Cámbialo a vaca desde la app para que salga en las listas de pesaje y chequeo."
+        : "\n\n🐄 Pasó de novilla a vaca.";
     const textoExito =
-      `✅ Registrado.\n\n${resumen}${lineaCria}\n\nSi te equivocaste de vaca, usa Deshacer.\nUsa /start para volver al menú.`;
+      `✅ Registrado.\n\n${resumen}${lineaCria}${lineaEtapa}\n\nSi te equivocaste de vaca, usa Deshacer.\nUsa /start para volver al menú.`;
     const textoExitoSinBoton =
-      `✅ Registrado.\n\n${resumen}${lineaCria}\n\nEl registro quedó guardado. Usa /start para volver al menú.`;
+      `✅ Registrado.\n\n${resumen}${lineaCria}${lineaEtapa}\n\nEl registro quedó guardado. Usa /start para volver al menú.`;
     try {
       const kbDeshacer = new InlineKeyboard().text(
         "↩️ Deshacer",

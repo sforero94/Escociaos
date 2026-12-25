@@ -175,8 +175,20 @@ export function MarcarCicloDialog({ open, onOpenChange, animalId, onGuardado }: 
       return;
     }
     toast.success(
-      resultado.criaCreada ? `Ciclo actualizado. ${mensajeCriaCreada(resultado.criaCreada.numero)}` : 'Ciclo actualizado',
+      [
+        'Ciclo actualizado',
+        resultado.criaCreada ? mensajeCriaCreada(resultado.criaCreada.numero) : null,
+        resultado.pasoAVaca ? 'Pasó de novilla a vaca' : null,
+      ]
+        .filter(Boolean)
+        .join('. '),
     );
+    if (resultado.avisoEtapa) {
+      toast.error(
+        `El parto quedó guardado, pero el animal sigue como novilla: ${resultado.avisoEtapa}. Cámbialo a vaca en Editar.`,
+        { duration: 15000 },
+      );
+    }
     if (resultado.avisoCria) {
       // ESCO-135: el parto quedó, la ficha de la ternera no. Se dice en voz alta.
       toast.error(`El parto quedó guardado, pero NO se creó la ficha de la ternera: ${resultado.avisoCria}`, {
