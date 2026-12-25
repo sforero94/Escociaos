@@ -44,6 +44,7 @@ import {
 } from "../../calculos-hato.ts";
 import { construirHatoConfigDesdeFilas } from "../../hato-config-desde-tabla.ts";
 import {
+  avisoPartoSinServicio,
   CHAPETA_PROVISIONAL_DESDE,
   crearFichaCriaConReintento,
   debeCrearFichaCria,
@@ -888,6 +889,29 @@ export async function eventoHatoConversation(
           `Ya hay un parto registrado el ${fechaLegible(vaca.fila.ultimo_parto_fecha)}, hace ${Math.abs(diasEntrePartos)} días. Dos partos tan seguidos no son posibles.`,
         );
       }
+    }
+
+    // ESCO-205: ningún servicio explica este parto. En diciembre de 2026 pasó
+    // en silencio en 2 de 4 partos, y sin servicio no hay aviso de parto
+    // próximo ni toro padre. Una lectura fallida NO es «sin servicio»: se
+    // registra en el log y no se avisa nada.
+    if (clave === "parto") {
+      const servicios = await conversation.external(async () => {
+        const sb = getSupabaseAdmin();
+        const { data, error } = await sb
+          .from("hato_eventos")
+          .select("fecha")
+          .eq("animal_id", vaca!.animal_id)
+          .eq("tipo", "servicio")
+          .lt("fecha", fecha);
+        if (error) {
+          console.error("[Telegram] No se pudieron leer los servicios del parto:", error.message);
+          return null;
+        }
+        return (data ?? []) as Array<{ fecha: string }>;
+      });
+      const avisoServicio = servicios && avisoPartoSinServicio(servicios, fecha, fechaLegible);
+      if (avisoServicio) advertencias.push(avisoServicio);
     }
 
     if ((clave === "monta" || clave === "inseminacion") && estadoActual.estado === "preñada") {

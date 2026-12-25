@@ -87,6 +87,14 @@ const LISTA_BLANCA_UTC: { archivo: string; ocurrencias: number; razon: string }[
       'UTC; enumerarFechas() itera con cursor. Los tres son ida y vuelta UTC coherente.',
   },
   {
+    archivo: 'src/utils/hato/criaAutomatica.ts',
+    ocurrencias: 1,
+    razon:
+      'sumarDias() (ESCO-205) construye la Date con Date.UTC() desde un `AAAA-MM-DD` ya ' +
+      'parseado, nunca del reloj, y la lee con toISOString(): ida y vuelta UTC coherente. ' +
+      'El módulo no puede importar fechas.ts porque se copia a los dos árboles de Deno.',
+  },
+  {
     archivo: 'src/utils/rondaInventario/tick.ts',
     ocurrencias: 1,
     razon:
