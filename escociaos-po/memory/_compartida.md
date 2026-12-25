@@ -2606,3 +2606,11 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Preflight verde, `ATTENDED=1` + marcador + hook, cero escrituras a la base. Única denegación: `notion-get-context` (herramienta nueva del conector oficial; el hook no la conoce). No hace falta: usar `notion-query-data-sources`. [corrida: 2026-12-24-jueves]
 - ESCO-205 pasó de FDS a VIERNES + `preaprobado` (cita del 12-17). Elegibles para el viernes 12-25: ESCO-204 (código) y ESCO-205, las dos con `requiere_deploy` de make-server. Cerradas: ESCO-198, 202, 203. [corrida: 2026-12-24-jueves]
 - Próximo número de migración libre: **222** (barrer ramas igual). [corrida: 2026-12-24-jueves]
+
+## Corrida 2026-12-25-viernes
+| corrida | VIERNES | FDS | racha de vacíos |
+|---|---|---|---|
+| 2026-12-25-viernes | 3 (ESCO-204, 205, 209) → PR #541, #540, #539 | 3 (189, 191, 208; borrador #538 con la 222) | **0** |
+- Preflight verde, `ATTENDED=1`, cero denegaciones, cero escrituras a la base. ESCO-210 sigue bloqueada por ESCO-208. [corrida: 2026-12-25-viernes]
+- Próximo número de migración libre: **223** (222 = borrador #538, sin aplicar). Ledger vivo: `20261222163943` (221). [corrida: 2026-12-25-viernes]
+- `po_sonda` admite cambios de rol dentro de los pasos (`set local role authenticated` / `reset role`), tablas temporales y un trigger temporal que falla a propósito para probar la atomicidad. [corrida: 2026-12-25-viernes]

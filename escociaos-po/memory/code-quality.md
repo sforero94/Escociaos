@@ -165,3 +165,9 @@ esta corrida** — filado como hallazgo contra la operacion.
 - Archivos muertos, confirmados también con el sourcemap del build: `src/components/produccion/components/{GraficoRendimientoSublotes,GraficoTendenciasHistorico,KPICardsProduccion}.tsx`. Empieza por ellos.
 - No son muertos aunque `knip` sin configuración lo diga: `src/utils/{importHato,rondaInventario,informesVisita}/` y `hatoLiquidacionPomar.ts` son la fuente de copias que usan las edge functions.
 - Siguen pendientes los 13 workflows `*-once.yml` y sus scripts (ver la corrida 2026-11-05-jueves).
+
+## Corrida 2026-12-25-viernes (primera limpieza)
+- PR #542: borrado `GraficoRendimientoSublotes.tsx` (234 líneas). [corrida: 2026-12-25-viernes]
+- Muertos pero recientes, no tocar antes de la fecha: `GraficoTendenciasHistorico.tsx` (cambió 2026-11-08 → desde 2027-01-08) y `KPICardsProduccion.tsx` (cambió 2026-12-01 → desde 2027-01-31). [corrida: 2026-12-25-viernes]
+- **El clon de la rutina es superficial: `git log` de un archivo miente.** Sacar la fecha del último cambio con `gh api -X GET repos/sforero94/escociaos/commits -f path=<archivo>`. [corrida: 2026-12-25-viernes]
+- Siguiente: los 18 módulos con exports sin uso (sin estudiar). Línea base main@a8c139a: lint 0 / 881, tsc limpio, vitest 469 / 9.531. [corrida: 2026-12-25-viernes]

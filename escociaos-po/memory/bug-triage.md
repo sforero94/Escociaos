@@ -934,3 +934,8 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - Estado aceptado: desde la 217, vacía problema = `diasVentanaVaciaParaRaza` (raza en minúsculas, luego `_default`). En producción normanda 90 y el resto / _default 60; `dias_espera_voluntaria_post_parto`=90 queda solo como respaldo y ya no se edita en la UI. Un aumento de «vacías» en el tablero tras el 12-14 es la regla nueva (60 < 90), no un defecto. [corrida: 2026-12-21-lunes]
 - Navegación: hato_correcciones NO tiene created_at (42703); revisar su esquema antes de filtrar por fecha. [corrida: 2026-12-21-lunes]
 - BUG_REPORT 3b sigue abierto; código en fetchDatosReporteSemanal.ts:527-538. [corrida: 2026-12-21-lunes]
+
+## Corrida 2026-12-25-viernes
+- `escoSqlP5QaRouting.test.ts` fija el SHA-256 de cada handler de `telegram/bot.ts`. Tocar un handler a propósito exige actualizar su hash y decirlo en el PR. [corrida: 2026-12-25-viernes]
+- `hatoFechaLocalGuard.test.ts` cuenta cada `toISOString().slice(0, 10)`: una conversión UTC legítima nueva necesita su entrada con razón en `LISTA_BLANCA_UTC`. [corrida: 2026-12-25-viernes]
+- Para probar la Hoja de Vida en el navegador simulado hacen falta las 10 claves de `hato_config` (copiarlas de `hatoConfigDesdeTabla.test.ts`); sin ellas la pantalla solo muestra el error. [corrida: 2026-12-25-viernes]
