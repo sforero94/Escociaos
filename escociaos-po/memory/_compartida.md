@@ -2614,3 +2614,8 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Preflight verde, `ATTENDED=1`, cero denegaciones, cero escrituras a la base. ESCO-210 sigue bloqueada por ESCO-208. [corrida: 2026-12-25-viernes]
 - Próximo número de migración libre: **223** (222 = borrador #538, sin aplicar). Ledger vivo: `20261222163943` (221). [corrida: 2026-12-25-viernes]
 - `po_sonda` admite cambios de rol dentro de los pasos (`set local role authenticated` / `reset role`), tablas temporales y un trigger temporal que falla a propósito para probar la atomicidad. [corrida: 2026-12-25-viernes]
+
+## Corrida 2026-12-26-sabado
+- Reporte vacío por buena razón: Santiago respondió el viernes mismo en el proyecto. 0 PR abiertos, 0 decisiones, 0 propuestas. Notion `44267755-ed68-8140-a62e-f8c3b753bd27`. [corrida: 2026-12-26-sabado]
+- **ESCO-191 es la única ficha abierta y su texto está viejo**: el aborto de BRIGIDA #108 ya se registró (migración 223, fecha 24-nov aproximada). El lunes confirma en `v_hato_estado_actual` que no tiene `fecha_secar` 2027-01-03 y la cierra. [corrida: 2026-12-26-sabado]
+- `esco-consultas` sigue en v35 y #539 toca un archivo que empaqueta: el detector de deriva puede salir en rojo sin cambio de comportamiento. No filar de nuevo. make-server = v316 desde `0baf401`; rollback `22e09cf0`. [corrida: 2026-12-26-sabado]
