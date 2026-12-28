@@ -2,7 +2,7 @@
 
 Date: 2026-11-03 (Bogotá). Branch `claude/esco2-m3-d73c73`, cut from `claude/esco2-m25`.
 Status: **built and tested locally. Not deployed.** Nothing in production changed.
-RLS evidence: [`m3-rls.md`](m3-rls.md).
+RLS evidence: in Notion.
 
 ## What a turn does
 
@@ -20,8 +20,7 @@ POST /functions/v1/esco-consultas  { pregunta, historial? }
 ```
 
 Every read in steps 4–6 uses the client of step 3, so RLS applies to each one.
-Step 4 is the access control, not a second layer: RLS on `registros_trabajo` and `lotes`
-lets any authenticated session read (see the finding in `m3-rls.md`).
+Step 4 is the access control. Do not remove it.
 
 ## Files
 
@@ -101,19 +100,16 @@ PostgREST, CORS preflight through the gateway, and the Deno compile of `index.ts
 
 ## Open risks
 
-1. **RLS finding** (`m3-rls.md`): `USING (true)` SELECT policies on `registros_trabajo` and
-   `lotes`. Not created by Esco; not fixed here (no migration).
+1. Security note: detail in Notion.
 2. **Name collision**: the old tree already has a local module `esco-consultas.ts` (the
    #311 query engine inside `make-server-1ccce916`). The new function slug has the same name.
    Imports do not cross (guard test), and the detector path is the directory, but logs and
    conversations can confuse the two.
-3. **No per-user spend cap or rate limit** in the function. Exposure is limited to the six
-   active Gerencia accounts.
+3. Cost note: detail in Notion.
 4. **Offset pagination** over a table that receives inserts: a read can fail with
    "lectura incompleta" if a row lands between pages. The turn then answers `error_datos`
    (never partial figures). Expected to be rare; a retry fixes it.
-5. **D26 relies on client history** to know the user already answered. A forged history only
-   changes the caller's own interpretation; it cannot widen access.
+5. Security note: detail in Notion.
 6. **Bundling** verified from CLI source only (see above).
 
 ## Regression check on the frozen M2.5 snapshot (2026-11-03)

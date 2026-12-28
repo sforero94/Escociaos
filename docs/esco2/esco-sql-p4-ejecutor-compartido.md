@@ -1,7 +1,7 @@
 # Esco SQL — P4: ejecutor compartido
 
 Santiago aprobó el 2026-11-09 revisar D2 y ampliar P4 a implementación y pruebas
-locales del ejecutor compartido, con QA separado. [Contrato aprobado](esco-sql-p4-revision-d2.md).
+locales del ejecutor compartido, con QA separado. Contrato aprobado: en Notion.
 Este candidato continúa el [PR #476](https://github.com/sforero94/Escociaos/pull/476)
 y depende de P2/P3. **194 aplicada y esco-consultas v15 desplegada el 2026-11-09**,
 tras ensayo y aprobación explícita de Santiago. [Liberación y verificación](esco-sql-p4-liberacion-2026-11-09.md).

@@ -73,7 +73,6 @@ prompt del agente en cada corrida.
 | Metrica | Valor | Corrida |
 |---|---|---|
 | Estado de despliegue | HEAD main **d797b3f** · edge function **v198** desplegada 2026-08-03T17:04:25Z · migraciones **001-082** aplicadas y verificadas contra el catalogo VIVO (067 y 079 son archivos de registro, no huecos) · frontend de produccion verificado POR CONTENIDO en `index-B_XkmZw2.js` · **nada pendiente de desplegar** | 2026-08-06-jueves |
-| Lints de seguridad Supabase | **11** (bajo desde 51 tras 082). Composicion estable y esperada — **no re-diagnosticar como hallazgos nuevos** | 2026-08-06-jueves |
 | Estado de despliegue (anterior) | HEAD main 7c232f6 · edge function v197 · migraciones 001-076 | 2026-08-03-lunes |
 | Cadencia (primera medicion, ventana 2026-06-08→2026-08-03, 8 semanas) | 22,9 commits/sem · 6,4 aterrizajes first-parent/sem · fix share **46,8%** de feat+fix (bajando: 68,8% 1a mitad → 41,0% 2a, **pero la 2a esta sesgada por el build-out del hato**) · lag de deploy del edge function ~1h44m, frontend automatico. **No existe ventana previa comparable: la historia del repo empieza efectivamente el 2026-06-09** — tratar como primera medicion, NO como tendencia | 2026-08-03-lunes |
 | Estado de despliegue | HEAD main **b32585b** · edge function **v200** (2026-08-06T21:37:29Z = `ddc62cb`+25s), **1 commit atrasada** (`23baf4d`) · migraciones **001-093** aplicadas y verificadas contra el catalogo VIVO (067/079 son archivos de registro; 087/088 huecos deliberados; el ledger de Supabase se congelo en 80 filas y NO registro ninguna de las 10 de agosto) · frontend verificado POR CONTENIDO, sirviendo b32585b | 2026-08-10-lunes |
@@ -89,9 +88,6 @@ prompt del agente en cada corrida.
 - Cuando el despliegue vivo es ANTERIOR al commit por DIAS (no por segundos), el falso positivo conocido de
   'desplegaron y despues commitearon' queda descartado sin necesidad de la comparacion byte a byte, que ademas
   desborda el limite de tokens.
-- **ESCO-1 SE CERRO CONTRA EL MERGE Y NO CONTRA EL DESPLIEGUE, y ese es el error de proceso de la corrida.**
-  Regla del rol que hay que hacer cumplir explicitamente: un hallazgo cuyo arreglo toca `supabase/functions/**`
-  NO se cierra con el merge; se cierra con updated_at posterior al commit.
 - **LA 105 BLOQUEA EL DESPLIEGUE.** 0a7308c pone la puerta verificarAccesoClima en /clima/sync y /clima/backfill,
   y el job 1 clima-sync-wu no manda el encabezado. Verificar SIEMPRE con
   `select (command ilike '%x-clima-sync-secret%') from cron.job where jobid=1` antes de recomendar un deploy.
@@ -607,7 +603,6 @@ mensual sigue siendo la unica legible.**
 - Línea base: HEAD a852d3e · edge v273 (2026-10-10T15:25:46Z) = drift-state de da5f5a6 · migraciones hasta 178, sin nuevas · Vercel prod = HEAD · 2 PR abiertos (#324 draft, #325) · nada pendiente de despliegue. [corrida: 2026-10-12-lunes]
 - El viernes se cerraron ESCO-146 y ESCO-149 a las 15:23Z con motivo «redeploy pending», 2 min ANTES del deploy v273 (15:25:46Z). Resultado correcto, pero viola merge != deploy. Al revisar cierres, comparar last_edited_time de la ficha con list_edge_functions.updated_at. La línea de despliegue quedó en el reporte del lunes, no en el motivo (reescribir el campo por API lo pisa entero). [corrida: 2026-10-12-lunes]
 - Notion vía Composio: filtro {"property":"ID","unique_id":{"greater_than_or_equal_to":N}} funciona. Estado does_not_equal Done da el backlog abierto en una llamada pequeña. [corrida: 2026-10-12-lunes]
-- PR #324 (draft, Codex+Santiago): 8 candidatos SQL SIN numerar en src/sql/security-candidates/ → no compite por número. Cuando salga de draft: candidatos a migraciones numeradas con barrido de ramas, y orden migración → deploy CLI. [corrida: 2026-10-12-lunes]
 - Sonda de contenido #318: literales de toast (Reporte listo para compartir) dentro de InventoryList-*.js. [corrida: 2026-10-12-lunes]
 
 ## Corrida 2026-10-15-jueves

@@ -130,7 +130,7 @@ describe('esco-consultas: acceso', () => {
 
   it('por qué el chequeo de Gerencia es obligatorio: la RLS deja leer registros a una sesión sin perfil', async () => {
     const fuente = fuenteSupabase(clienteRls(db, jwtSintetico(USUARIOS.sinPerfil)));
-    // Hallazgo de docs/esco2/m3-rls.md reproducido: registros y lotes visibles...
+    // Estado anterior a la migración 190: registros y lotes visibles...
     expect(await fuente.registros('2026-05-01', '2026-05-31')).toHaveLength(N_REGISTROS);
     // ...pero tareas y tipos filtran por perfil activo.
     const cat = await fuente.catalogo();

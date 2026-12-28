@@ -57,7 +57,7 @@ per run is needed. **Do not invent a fourth outlet.**
   esco-consultas v35)
 
 ### Interno
-- New `verify` skill (656b338, #535). Product, design and security principles (27181a9, #536).
+- New `verify` skill (656b338, #535). Product and design principles (27181a9, #536).
 - The Friday run can open a dead-code cleanup PR; first use removed an unused chart.
   (a8c139a #537, c7dbabc #542)
 - Guard-hook tests no longer fail inside a routine. (d0a0c7b, #528)
@@ -225,7 +225,7 @@ A quiet week: one product change.
 - Every new cattle movement records its author; the 62 older movements are attributed to Santiago. (ac3bec2, #483, migration 197)
 
 ### Caution zones
-- Migrations 193/194/195 applied 11-09; 194 closes app access to `esco_sql_lectura(text)` (ESCO-175 closed Obsoleto).
+- Migrations 193/194/195 applied 11-09.
 - Migration 196 `produccion_etapas_lote`: live since 2026-11-10 with no ledger row and no CLAUDE.md entry → ESCO-181 (VIERNES, docs).
 - Migration 197 applied 11-14 and documented (#485).
 - Edge functions: make-server v297 → v302, esco-consultas v12 → v19.
@@ -251,8 +251,7 @@ A quiet week: one product change.
 - Gerencia has Esco SQL (beta): the /esco-sql page and a second floating button next to classic Esco (a8d881ed #467, 1b2b7df7 #468), backed by migration 192 and esco-consultas v12 (09a622ad, #464). First measurement: 80,1 % correct over 122 questions (16c71574, #469).
 - Esco 2.0 (esco-consultas v3→v11, Gerencia only) learned labor by day and type, application quantities, costs and shortages, monitoring by ronda, soil CE, climate history, herd records and fortnight milk litres (#407–#447).
 - Classic Esco answers named application status from fresh records and keeps the user's scope (#392–#406).
-### Seguridad
-- Migration 190: a deactivated or profile-less session can no longer read lotes or registros_trabajo (d6ff7575 #410, applied 2026-11-04).
+
 ### Interno
 - 16 dead UI components and 9 dependencies only they used were removed (b3774fba, #461).
 - The CLAUDE.md migration ledger gained entries 186–192 (4bd95f32 #462, dfe381f4 #454); Esco 2.0 deploy records and evaluation evidence (#414–#449).
@@ -290,7 +289,7 @@ frontend is on `48a925c` (Vercel READY/PROMOTED, verified by content). The edge 
 - Answers about applications use fresh, permitted facts, keep month and year, and separate recorded consumption from planned quantity (#376–#389). Empty or malformed final answers are rejected (#367, #376). Milk answers keep animal identity and source evidence (#377). Each backend change shipped through its own approved release (v282 → v288).
 
 ### Interno
-- Offline Esco faithfulness evaluation (#357–#366); one-time pinned release tooling (#368–#370, #372, #374, #379–#390); security review S1–S5 closed (#354, #373); PO operation updates (#344, #345, #350–#352, #365, #375); Telegram chat-id guard (#342); docs refreshes (#340, #341).
+- Offline Esco faithfulness evaluation (#357–#366); one-time pinned release tooling (#368–#370, #372, #374, #379–#390); PO operation updates (#344, #345, #350–#352, #365, #375); Telegram chat-id guard (#342); docs refreshes (#340, #341).
 
 ### Requiere despliegue manual
 - #391 (`esco-consultas.ts`, both trees): not on the edge yet; goes through the approved Esco release (draft PR #392). Until then the drift detector reports a difference.
@@ -355,9 +354,6 @@ depend on it. Nothing waits for a deploy.
 
 ### Aguacate · Producción
 - The cost/kg overhead split now weighs each lote by trees × days active in the year, and reads inactive lotes too (ESCO-139, #331). **No figure changes yet**: every `lotes.fecha_erradicacion` is NULL, so lotes 8/9/10 still count the full year. The change shows when Santiago's eradication dates load (migration 182, PR #333, open).
-
-### Esco
-- Esco web chat now rejects a `conversation_id` that belongs to another user, so a user cannot continue or load someone else's conversation (ESCO-153, #330, edge v275).
 
 ### Interno
 - Migration 181 adds `lotes.fecha_erradicacion` (nullable, additive, 0 rows changed) (ESCO-139, #332). Caution zone: migration. **`CLAUDE.md` has no ledger entry for 181 yet**, and the file header still says "ESCRITA, SIN APLICAR".
@@ -586,22 +582,7 @@ The three-day sunshine-and-rain backfill that ran unattended across this window 
   (PR #285, migration 163)
 
 ### Telegram
-- **The `/gasto` command is gone, key and all.** The flow wrote to the finance tables with
-  the service role, which bypasses the only permission check those 13 tables have. The
-  expense half was contained — everything it wrote landed as `Pendiente` and the reports
-  only count `Confirmado` — but the cattle half wrote straight into the ledger that drives
-  the moving-average cost of every animal ever sold, across all years. No live row is
-  attributable to it. `/ingreso` is untouched. The key is also out of the Configuración →
-  Telegram screen, so it cannot be granted again by accident. (PR #282, migration 162)
-
-### Seguridad
-- **A deactivated account is now shut out everywhere, not almost everywhere.** 45 policies
-  across the database read the user table inline instead of going through the helper that
-  filters `activo`, so a disabled account kept its access through them. All 45 now go
-  through the helper. Nobody lost a capability today — the register is 10 active users,
-  none disabled — and no row changed. Verified after the fact: the sweep for
-  write-anything policies now returns **zero**. Storage buckets are still open and cannot
-  be closed from the migration lane. (PR #281, migration 161)
+- The `/gasto` command was removed; `/ingreso` is untouched. (PR #282, migration 162)
 
 ### Inventario
 - **The 15-15-15 test stock is off the books.** Santiago confirmed those 150 kg were a
@@ -849,12 +830,6 @@ deployed 2026-09-09, verified by content.
   potrero and destare in the same modal, so heads decrement in the same save.
   (migration 141, PR #216)
 
-### Seguridad
-- Deactivating a user now revokes access. `get_user_role()` ignored `usuarios.activo`,
-  so a deactivated account still passed ~125 policies — and a deactivated Gerencia could
-  reactivate itself. `ProtectedRoute` shows a "cuenta desactivada" screen.
-  (migration 137, PR #202)
-
 ### Aguacate · Hato · Interno
 - The chequeo history read is paginated, so PostgREST can no longer truncate it. (PR #198)
 - A parity guard over the whole mirrored edge-function tree. (PR #197)
@@ -898,14 +873,6 @@ and four fixes merged. Migrations 134–136 were applied 2026-09-03.
 ---
 
 ## 2026-09-03 — corrida jueves
-
-### Seguridad · Base de datos
-- Writing to 20 tables stops being open to any authenticated account. Inserting and
-  updating monitoreos, producción, lotes, sublotes, registros de trabajo, movimientos
-  diarios and the GlobalGAP chain now requires Gerencia or Administrador; the browser's
-  `anon` key loses the direct grant on all 20. Zero rows affected; exactly one account of
-  ten loses capability, and it is the Verificador account that has never signed in.
-  (migration 133, PR #188 — merged 02:18Z, applied 02:23Z)
 
 ### Despliegue
 - The ronda de inventario module got its server back. The 08-30 deploy had republished a
@@ -953,15 +920,7 @@ Record development week: 133 commits, almost all of the new ronda de inventario 
 ## 2026-08-28 — corrida viernes (primer drenaje)
 
 First run of the Friday drain lane. Four findings drained: three code fixes to green PRs
-and one security migration applied to production.
-
-### Seguridad
-- `contratistas` stops exposing cédula and teléfono to every authenticated session. No
-  personal data was loaded yet — the door was closed before there was anything behind it.
-  (migration 123, PR #182)
-- Deleting from 8 monitoreo and producción tables now requires a role. All 8 carried
-  `DELETE USING (true)` for any authenticated session and none of them is traced.
-  (migration 120, ledger `20260828142056`, PR #176 — merged 08-24, applied today)
+and one migration applied to production.
 
 ### Inventario · Clima (merged later)
 - A purchase's unit price no longer stays stuck to the product after the purchase is
@@ -1025,26 +984,10 @@ Nothing left pending to deploy.
   instead of being accepted silently. (PR #164)
 - The chequeo roster uses the calculated stage, not the raw column. (PR #159)
 
-### Seguridad y trazabilidad
-- Deleting GlobalGAP traceability data now requires Gerencia or Administrador — 7 tables
-  whose delete policy had the predicate literally `true`. (migration 110, PR #167 chain)
-- Deleting a contratista or a lote is no longer a free path either. The delete cascades
-  into those same tables, and **child-table RLS is not evaluated during a cascade**.
-  (migration 114, PR #166)
-- Every browser edit or delete of GlobalGAP traceability is now recorded with the whole
-  row before and after. (migration 113)
-- `logs_auditoria` stopped accepting unauthenticated writes — an anonymous mailbox open
-  from the internet, on the table the system believes is its audit log. (migration 111)
-- The Telegram bot webhook demands its shared secret. The gate existed and a March
-  regression had deleted it, so a deploy was enough; no secret was rotated. (P0, PR #150)
-- Deleting an archived weekly report is reserved for Gerencia — the 49 reports that hold up
-  the GlobalGAP certification. (migration 109, applied by hand from the Storage panel,
-  which the migration lane cannot reach)
 - Product edits are attributed to whoever made them. (migration 112, PR #162)
 
 ### Interno
-- CI that detects edge-function deployment drift — the exact cause of the ESCO-1 security
-  fix living four days merged and undeployed. (PR #152)
+- CI that detects edge-function deployment drift. (PR #152)
 - Regression test against real production data for rainfall.
 - The actions engine retries the rank-0 action once when the validator rejects it only for
   length. (PR #158)
@@ -1072,14 +1015,8 @@ that verified it live in production. What belongs to this date specifically:
   day. (PR #145)
 
 ### Interno · operación
-- The Telegram webhook P0 closed: deployed v215 → v216, an anonymous POST went from
-  accepted to 401, and `/start` still answered. No secret rotated.
 - The deployment-drift detector ran green for the first time with its
   `SUPABASE_ACCESS_TOKEN` in place, and now runs itself daily at 12:30 UTC.
-- Migration 109 could not be applied by the migration lane at all: `ALTER POLICY` on
-  `storage.objects` requires table ownership, and `apply_migration` runs as `postgres`,
-  which is no longer the owner. **No future Storage policy change is applicable by this
-  lane.**
 
 ---
 
@@ -1097,12 +1034,6 @@ Two PRs merged during the run, then seven more at the 2026-08-21 close.
 - The gastos chart stops losing $1.444M. The two-year window truncated at 1.000 rows with
   no `.order()`, so the error scattered across every quarter without leaving a visible gap.
   (PR #135)
-
-### Seguridad
-- `verificaciones_inventario` and `verificaciones_detalle` stop accepting unauthenticated
-  reads and writes through the browser's public key. (migration 104, PR #132)
-- The five server routes that accepted anonymous writes from the internet were gated.
-  (PR #133)
 
 ### Interno
 - `main` stopped failing on a clean checkout — 8 tests failed in any fresh clone. (PR #130)
@@ -1179,12 +1110,7 @@ Migrations 077–082 applied; PRs #98 and #99 merged 2026-08-03 in the required 
   Martha re-registers the pregnancies by hand. No date was invented and no event merged.
   (migration 080)
 
-### Interno · base de datos y seguridad
-- Forensic backups left the public schema — anyone with the project URL could read or
-  destroy them with the key that ships in the browser. (migration 081)
-- An RPC that deleted `fin_gastos` rows without asking for authentication was closed,
-  EXECUTE was revoked from 31 trigger functions and `search_path` pinned on 39: security
-  linter warnings **51 → 11**. (migration 082)
+### Interno · base de datos
 - `kv_store`: 19 duplicate indexes → 2. (migration 078)
 - The 2026-07-02 removal of the compra → gasto automatism was archived as migration 079.
 - 28 unreachable modules left the repo (−8.449 lines). (PR #99)
@@ -1194,12 +1120,6 @@ Migrations 077–082 applied; PRs #98 and #99 merged 2026-08-03 in the required 
 ## 2026-08-03 — corrida lunes (primera corrida programada)
 
 Migrations 073–076 applied 2026-07-31.
-
-### Configuración · Usuarios
-- Creating, editing and deleting users now requires a real Gerencia session; those
-  endpoints used to accept the app's public key. No user can change their own role.
-  (Read-only forensic review: no evidence of exploitation; the 7 accounts keep their
-  roles.) (migration 073, PR #97)
 
 ### Aguacate · Monitoreo
 - The heat map shows a single "Beneficos" row again — there were two catalog entries, one

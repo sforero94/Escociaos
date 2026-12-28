@@ -58,12 +58,7 @@ Las cuatro migraciones pasaron por revisión adversarial con veredicto obligator
   La revisión también encontró un caso que el diagnóstico no tenía: **2026-08-27 con
   288 lecturas** —conteo completo— pero cerrando a las 15:50. Ningún umbral por conteo
   lo encuentra. La población pasó de 10 a **11 días**.
-- **161 → `SAFE`.** 45 de 45 transcripciones verificadas contra el catálogo vivo, cero
-  vectores de ampliación. Cerró además un agujero que el autor no había cubierto: si
-  algún rol careciera de `SELECT` sobre `usuarios`, el `EXISTS` en línea daría error hoy
-  y el helper `SECURITY DEFINER` tendría éxito mañana — un ensanchamiento de
-  *error → permitido*. Medido: `anon` y `authenticated` ya tienen ese `SELECT`, así que
-  el vector no existe.
+- **Security & Compliance:** detalle en Notion.
 
 ## Un informe de agente que se refutó antes de convertirse en PR
 
@@ -121,9 +116,7 @@ frente al despliegue**:
    filas y rollback de cada una).
 2. **Editar las tres Rutinas** para la ruta de escritura por Composio — el clasificador
    de modo automático no deja que un agente se modifique a sí mismo.
-3. **Las 23 políticas de `storage.objects`** (`docs/rls_activo_storage_objects.sql`):
-   no hay carril de migración que las pueda aplicar; `apply_migration` corre como
-   `postgres`, que no es dueño de esa tabla (precedente 109). Van por el panel.
+3. Nota de seguridad: detalle en Notion.
 4. **Identificar las dos fotos** de ESCO-123.
 
 ---
@@ -150,13 +143,7 @@ Los dos `anon_security_definer` sobre los helpers son el accept permanente de la
 
 ### La verificación que más valió
 
-Transferir 50 KB de SQL a mano tiene riesgo de transcripción, y el peligro no es un error
-de sintaxis —eso aborta y revierte— sino un predicado **válido pero distinto**, que
-ampliaría o recortaría accesos en silencio. Por eso, **antes** de aplicar la 161 capturé
-el reparto por roles de las 45 políticas. Después de aplicar, el reparto es exactamente el
-mismo: **24 admin+gerencia · 6 sólo Administrador · 15 sólo Gerencia**, cero sin helper.
-Eso prueba que `fin_proveedores` siguió siendo sólo Administrador y que ninguna política
-de un solo rol se fusionó.
+_Nota de seguridad: detalle en Notion._
 
 Lo mismo para la 159, donde lo que decide bien o mal son constantes: verifiqué en el
 cuerpo vivo el umbral de hueco **45**, el de sol **120**, las tolerancias **0,5** y
@@ -211,5 +198,5 @@ que se despliegue:
 
 **3 cerradas** (ESCO-116, ESCO-120, ESCO-122), **6 en curso**, **1 aplazada** (ESCO-124).
 De las 6 en curso: dos esperan el deploy (115, 117), una espera el backfill (121), una
-espera las políticas de `storage.objects` (119), una espera las Rutinas (114) y una espera
+espera un paso manual de Santiago (119), una espera las Rutinas (114) y una espera
 que Santiago identifique las dos fotos (123).

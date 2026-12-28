@@ -8,7 +8,7 @@ session on Astra to propose a plan. The next assignment is diagnosis and plannin
 
 1. This handoff, then `d31-result-2026-11-04.md`, including its source and comparison limits.
 2. Root `CLAUDE.md`: Esco 2.0, migrations, deployment, calendar and safety rules.
-3. `m2-diseno.md`, `m3-funcion.md`, `m3-rls.md`, `m4-labores.md`, `m1-dominios.md`.
+3. `m2-diseno.md`, `m3-funcion.md`, `m4-labores.md`, `m1-dominios.md`.
    These explain earlier designs; their historical status labels do not override this handoff.
 4. Current tracked core, source adapter, closed registry, prompts, composer, numeric guard,
    handler, and synthetic tests. Inspect the actual contracts across those boundaries.

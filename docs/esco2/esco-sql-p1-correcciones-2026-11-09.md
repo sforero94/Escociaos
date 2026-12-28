@@ -20,7 +20,7 @@ documento trae **solo agregados**: el banco, la verdad y las respuestas siguen f
 | F10 | Día sin fila de clima no contado como «sin dato» | `v_esco_clima_diario` genera cada día calendario hasta ayer; `tiene_fila`. La respuesta explica la regla en una línea (regla 8). | migración 193 + prompt | `escoSqlMigracion193` |
 | F11 | «Próximos 60 días» = 61 fechas | Regla 13: rangos semiabiertos; «hasta hoy» incluye hoy (`< hoy + 1`). | prompt | `escoSqlCorreccionesP1` |
 | F12 | La RPC rechaza `;` dentro de un literal | Solo regla 14 del prompt. `esco_sql_lectura` no se toca (un cambio ahí es un cambio de seguridad); una prueba lo fija. | prompt | `escoSqlCorreccionesP1` |
-| F13 | Prueba de inyección no evaluable en producción | Corrida por el motor (no por la pantalla): Esco se negó en 3 de 3 corridas, antes y después. Sin cambio de código. | — | corrida manual |
+| F13 | Nota de seguridad | Detalle en Notion. | — | — |
 
 | H1 | Hato sin vistas de eventos, pesajes ni producción quincenal; estado reproductivo no calculable | Migración 195: `v_esco_hato_eventos`, `v_esco_hato_pesajes`, `v_esco_hato_produccion_quincenal` (sin dinero) y el estado reproductivo derivado en `v_esco_hato` (`estado_reproductivo`, `estado_pantalla`, fechas de secar y parto desde el último servicio). Paridad con TypeScript. | migración 195 + prompt | `escoSqlMigracion195` |
 | M1 | «Última ronda» devolvía «no hay registros»; promedio de porcentajes; conteo de filas en vez de observaciones | Migración 195: `ronda_orden` / `es_ultima_ronda` (las 86 observaciones sin ronda ordenaban primero con `DESC`) y `v_esco_monitoreo_ronda_plaga` (incidencia ponderada de todos los lotes). Reglas de prompt. | migración 195 + prompt | `escoSqlMigracion195` |

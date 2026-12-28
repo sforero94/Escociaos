@@ -468,10 +468,8 @@ Se transcriben porque las tres migraciones las tocan todas:
    ya pasó 4 veces en este repo (R-H del brief).
 3. **El ledger de Supabase no es autoritativo.** Reconciliar contra el catálogo vivo (`pg_class`,
    `pg_proc`, `information_schema`), nunca contra `list_migrations`.
-4. **Respaldos forenses en el esquema `respaldos`, JAMÁS en `public`** (081). Un
-   `CREATE TABLE public.backup_* AS SELECT …` hereda el
-   `ALTER DEFAULT PRIVILEGES … GRANT ALL TO anon` de Supabase y publica el respaldo en la API con la
-   llave que viaja en el bundle del navegador. Habilitar RLS sin políticas igual.
+4. **Respaldos forenses en el esquema `respaldos`, JAMÁS en `public`** (081).
+   Habilitar RLS sin políticas igual.
 5. **Guardas `RAISE EXCEPTION` con conteos antes y después** (075/080/081). El archivo se corre
    **completo de una vez** para que sea una sola transacción; los `RAISE` dependen de eso para
    deshacer todo. Sin `BEGIN`/`COMMIT` explícitos, igual que 075/076/077/080/081.

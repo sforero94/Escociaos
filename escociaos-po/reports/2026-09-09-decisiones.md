@@ -39,11 +39,7 @@ arreglos ya fusionados.
 
 ## Las siete decisiones
 
-### 1. Uriel sube a Administrador (#67)
-
-Se descarta darle un predicado propio en las tablas `rondas_*`, y se descarta que Gerencia siga
-corriendo la ronda sola. Consecuencia aceptada: Uriel gana escritura en todo lo que hoy tiene
-Administrador, no solo en la ronda. Desbloquea ademas el hallazgo de las 20 tablas always-true.
+_Nota de seguridad: detalle en Notion._
 
 ### 2. GO para borrar la clave de recordatorio de septiembre (#73)
 
@@ -64,12 +60,7 @@ Opcion (b) de las tres registradas. Es la unica que no debilita §6 ni agrega un
 Riesgo aceptado y documentado: si alguna es normanda, su alerta de secado sale un mes tarde y nadie
 lo nota. **No volver a preguntarlo en corridas futuras.**
 
-### 6. La politica de Storage la aplica Santiago a mano (#75)
-
-Ningun agente puede: `ALTER POLICY` sobre `storage.objects` exige ser dueño de la tabla, y
-`apply_migration` corre como `postgres`, que no lo es. Aborta con `42501`. La unica via es el panel
-de Supabase. El riesgo se cierra solo cuando entre Uriel, porque la politica nueva incluye
-Administrador.
+_Nota de seguridad: detalle en Notion._
 
 ### 7. El drenaje del viernes va agrupado, maximo 4 artefactos
 
@@ -119,7 +110,7 @@ nunca por `updated_at`. Si carga los seis arreglos, se cierran #60, #62, #64, #7
 
 ## Pendiente de Santiago, en orden de valor
 
-1. Aplicar las dos `ALTER POLICY` del bucket `reportes-semanales` en el panel de Supabase.
+1. Nota de seguridad: detalle en Notion.
 2. Dar un go nuevo, en una sesion en vivo, para las tres escrituras decididas (#73, #55, #67).
    Para #67 falta filar antes la sentencia exacta con su rollback.
 3. Fusionar este commit de memoria a `main` antes del viernes, para que la corrida lo lea.

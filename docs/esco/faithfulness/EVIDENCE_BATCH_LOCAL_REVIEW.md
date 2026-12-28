@@ -30,10 +30,10 @@ Los filtros de producto, lote, negocio e individuo deben concordar con selectore
 
 | Canal | Gates existentes conservados | Evidencia local y límite |
 | --- | --- | --- |
-| Web | JWT de Auth, usuario con rol Gerencia y propiedad de conversación antes de acceder a datos | Pruebas cerradas del handler para denegaciones. El gate preexistente no revalida `usuarios.activo`; no se añadió política nueva. |
-| Telegram | Cuenta Telegram activa, módulo consultas y vínculo de usuario antes del loop | Inspección de código/AST y loop compartido con transporte cerrado. No se simuló el webhook completo ni se añadió revalidación de rol/activo del usuario vinculado. |
+| Web | JWT de Auth, usuario con rol Gerencia y propiedad de conversación antes de acceder a datos | Pruebas cerradas del handler para denegaciones. |
+| Telegram | Cuenta Telegram activa, módulo consultas y vínculo de usuario antes del loop | Inspección de código/AST y loop compartido con transporte cerrado. No se simuló el webhook completo. |
 
-La operación comparte fincas como ubicaciones; este lote no crea tenancy. Las consultas usan el cliente administrativo existente detrás de los gates: no se afirma que service role herede RLS del usuario.
+La operación comparte fincas como ubicaciones; este lote no crea tenancy. Las consultas usan el cliente administrativo existente detrás de los gates.
 
 ## Exclusiones que requieren disposición antes de activar
 

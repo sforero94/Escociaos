@@ -157,22 +157,9 @@ const vistasPorSublote: any[] = (monitoreo?.vistasPorSublote || []).filter(
 
 **Síntoma original:** `new row violates row-level security policy ... for table "reportes_semanales"` en el upsert.
 
-**Evidencia de la corrección** — las políticas vivas en producción ya no tienen el `USING (generado_por = auth.uid())` que rompía el upsert:
+**Corrección:** la política de escritura que rompía el upsert ya no existe. Confirmado además por el hecho de que hay 24 reportes guardados (ver Resumen).
 
-```sql
-select policyname, cmd, qual, with_check from pg_policies
-where tablename = 'reportes_semanales';
--- Authenticated users can create reports | INSERT | -      | true
--- Authenticated users can view reports   | SELECT | true   | -
--- Authenticated users can update reports | UPDATE | true   | true
--- Users can update own reports           | UPDATE | true   | true
--- Users can delete own reports           | DELETE | (generado_por = auth.uid()) | -
--- Service role full access               | ALL    | true   | true
-```
-
-Confirmado además por el hecho de que hay 24 reportes guardados (ver Resumen).
-
-**Deuda menor asociada (no es un bug):** quedaron **dos** políticas UPDATE redundantes con el mismo predicado (`Authenticated users can update reports` y `Users can update own reports`). No causa daño — PostgreSQL las combina con OR — pero la segunda ya no hace lo que su nombre dice. Limpiarla es cosmético y necesita migración propia.
+Nota de seguridad: detalle en Notion.
 
 ---
 
@@ -197,7 +184,6 @@ Si vuelve a fallar una descarga, ábrase como bug nuevo con el error del navegad
 
 1. **Issue 3b** — llevar a decisión del dueño la regla de valoración del inventario consumido. Es lo único abierto de este archivo.
 2. **Datos históricos** — 19 filas de `aplicaciones_compras` en 3 aplicaciones cerradas (enero–febrero 2026) tienen `costo_estimado` en NULL. Solo se tocan si el dueño quiere recalcular costos históricos.
-3. **Cosmético** — la política UPDATE duplicada del Issue 5.
 
 ---
 

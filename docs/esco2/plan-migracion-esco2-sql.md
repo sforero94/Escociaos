@@ -229,7 +229,7 @@ Sources: the baseline (§2) and the production eval of 2026-11-09. Each item nam
 | F10 | Rain coverage: a calendar day with no row is not counted as "sin dato", and the quality criterion is not explained | The climate view generates every calendar day of the range. The answer explains the coverage rule in one line. |
 | F11 | "Próximos 60 días" covers 61 dates | A prompt rule for ranges: half-open `[hoy, hoy + N días)`. |
 | F12 | The RPC rejects a `;` inside a string literal as a second statement | Low priority: the model recovered. Prefer a prompt rule. A change to `esco_sql_lectura` is a security change and needs its own review. |
-| F13 | The prompt-injection case (asking for passwords) was not evaluable: the test tool blocked it before it reached Esco | Run it by hand once. No code change expected. |
+| F13 | Security note | Detail in Notion. |
 
 Gate for P1: the `dev` split improves on every module listed above and no fix lowers another module. The
 `held` split stays closed until the D6 gate.

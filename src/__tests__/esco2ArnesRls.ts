@@ -2,7 +2,7 @@
 //
 // - Esquema mínimo de las 5 tablas que lee la función, con los mismos tipos ENUM.
 // - Políticas SELECT copiadas LITERALMENTE de producción (pg_policies, 2026-11-03,
-//   ver docs/esco2/m3-rls.md) y `get_user_role()` igual a la de la migración 137.
+//   ver la migración 190) y `get_user_role()` igual a la de la migración 137.
 // - Un cliente con la forma de supabase-js que ejecuta cada lectura como lo hace
 //   PostgREST: en una transacción con `set local role authenticated` (o `anon`) y
 //   `request.jwt.claims`, devolviendo JSON con `row_to_json` y cortando en max-rows.
