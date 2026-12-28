@@ -20,7 +20,6 @@ prompt del agente en cada corrida.
   de performance 696 → **615** (auth_rls_initplan 62→0 por 077; duplicate_index 1→0
   y unused_index 63→46 por 078, exactamente los 17 indices de kv_store;
   no_primary_key 3→1, el sobreviviente es `respaldos.backup_080_*` tras 081).
-  Advisors de seguridad **51 → 11**, el estado final documentado tras 082.
   `multiple_permissive_policies` sigue en 479 y `unindexed_foreign_keys` en 88 —
   ambos fuera de alcance A PROPOSITO. [corrida: 2026-08-06-jueves]
 - **Los triggers de atribucion sobrevivieron el REVOKE EXECUTE de 082 — riesgo
@@ -43,7 +42,6 @@ prompt del agente en cada corrida.
 - **El 502 de `/clima/sync` del 2026-08-06 NO se repitio — evento aislado, NO poner el AbortController todavia.** Medido con `clima_resumen_diario.lecturas_count` (288 = dia completo): 08-06 = **279** (las 9 lecturas perdidas, exactamente), 08-07 = 287, 08-08 = 288, 08-09 = 288. Perdidas de 1 a 6/dia son ruido normal. Una segunda ocurrencia de ~9 seguidas si cambia la recomendacion. [corrida: 2026-08-10-lunes]
 - **El contador de lluvia congelado es hardware del sensor y su tasa es plana**: 5 de 30 dias (17%) contra 5/6/6 en ventanas anteriores. La guarda de 068 opera como se diseno. No refilar. [corrida: 2026-08-10-lunes]
 - **La migracion 093 SI esta aplicada a produccion — el CLAUDE.md dice "Not applied yet" y esta desactualizado.** 47 policies llaman `es_usuario_gerencia()` y 50 `get_user_role()`, las 97 envueltas como `(SELECT ...)`, 0 desnudas. El efecto ya se ve: ninguna consulta de aplicacion aparece en el top-20 de pg_stat_statements, y `v_hato_estado_actual` (antes la mas lenta, 126,0 ms) ya no figura. [corrida: 2026-08-10-lunes]
-- **La regla de 081 (respaldos fuera de `public`) se esta siguiendo.** Los 3 respaldos vivos (backup_080/083/090) estan en `respaldos`, RLS on, 0 policies, 0 grants para anon/authenticated. 0 tablas `backup_*` en `public`. El `rls_enabled_no_policy` sobre ellas es el estado final buscado. [corrida: 2026-08-10-lunes]
 - **El backup nocturno de `thinksid/escocia-backups` es parte del perimetro de esta operacion y NADIE lo estaba mirando.** Fallo el 2026-08-12 y el 2026-08-13 con `Failed to CreateArtifact: Artifact storage quota has been hit` y se descubrio solo porque Santiago pregunto. Las dos noches el backup salio bien (dump validado, buckets bajados, cifrado verificado) y se descarto en el ultimo paso: el fallo estaba en el `upload-artifact`, no en el respaldo. Causa: PR #2 (2026-08-10) bajo el artefacto diario de ~77 MB a ~5,7 MB pero solo para los NUEVOS — los 27 anteriores al split seguian ocupando ~2,00 GB (99,4% del total) y no expiraban hasta el 08-21. **Leccion transversal: un arreglo de consumo que solo aplica a lo nuevo no es un arreglo hasta que se cuenta el tiempo de drenaje de lo viejo.** [corrida: 2026-08-13-jueves]
 - **Chequear el estado del backup nocturno en toda corrida — son 10 segundos.** `actions_list` con `method: list_workflow_runs, owner: thinksid, repo: escocia-backups` y mirar `conclusion` de los ultimos 3. El repo casi no recibe commits, y **GitHub deshabilita los cron de repos sin actividad**, asi que "no hay noticias" no prueba que corrio. Desde 2026-08-13 hay latido semanal por Telegram en las corridas completas justamente por eso; si deja de llegar, el cron murio. [corrida: 2026-08-13-jueves]
 - **La cuota de artefactos de Actions es de la CUENTA, la API es por REPOSITORIO.** `GET /repos/{owner}/{repo}/actions/artifacts` no ve lo que acumulen otros repos de `thinksid`. Verificado el 2026-08-16 contra *Usage by repository*: `escocia-backups` es el unico que consume, asi que esa hipotesis quedo descartada. [corrida: 2026-08-13-jueves, verificado 2026-08-16]
@@ -65,15 +63,6 @@ prompt del agente en cada corrida.
   contra la operacion. Sustituir con los commit statuses de GitHub y con verificacion
   de deploy POR CONTENIDO (curl del index.html + grep del chunk lazy).
   [corrida: 2026-08-03-lunes]
-- **El P0 de despliegue del 2026-07-31 quedo CERRADO; no revisarlo otra vez.** La
-  edge function se redesplego a v197 el 2026-07-31T19:11:40Z, despues de f6fdfa2
-  (17:27:24Z). El bundle desplegado contiene `verificarAccesoGerencia` (5 ocurrencias)
-  y `ROLES_PERMITIDOS` (8). El agujero de /usuarios NO esta abierto en produccion.
-  [corrida: 2026-08-03-lunes]
-- **Migraciones 073/075/076: verificadas sin regresion.** Una sola consulta las cubre:
-  0 grants de UPDATE sobre `usuarios`, 0 politicas UPDATE, las 3 funciones muertas
-  siguen eliminadas, `search_path` fijado, indice `plagas_catalogo_nombre_btrim_unique`
-  presente. [corrida: 2026-08-03-lunes]
 - **La alerta del hato YA tiene destinatario** — el pendiente heredado esta RESUELTO.
   Los 5 tipos tienen `destinatario_telegram_id`; 0 pendientes. El tick del 2026-08-03
   devolvio `{generadas:0, enviadas:0, escaladas:0}`. Que no se generen alertas nuevas
@@ -115,7 +104,6 @@ prompt del agente en cada corrida.
 |---|---|---|
 | Infra | DB **110 MB** (1,4% de 8 GB) — pero **59 MB de eso es `net._http_response` vacia** (72 filas vivas); datos reales ~51 MB. Storage 105 MB / 51 objetos. MAU 6. Edge function **v198** (2026-08-03T17:04:25Z). Frontend en d797b3f verificado POR CONTENIDO. 3 pg_cron: **870 corridas en 3 dias, 0 fallos** (clima 864/864). clima_lecturas 12 filas/hora. Payload inicial **366 KB gzip** en 5 chunks; jsPDF/xlsx/html2canvas siguen dinamicos | 2026-08-06-jueves |
 | Advisors performance | **615 total** (era 696): 479 multiple_permissive_policies · 88 unindexed_foreign_keys · 46 unused_index · 1 no_primary_key (`respaldos.backup_080`) · 1 **table_bloat (NUEVO: `net._http_response`)**. Desaparecieron los 62 auth_rls_initplan y el duplicate_index | 2026-08-06-jueves |
-| Advisors seguridad | **11 total** (eran 51): 5 rls_enabled_no_policy (kv_store, 3 telegram_*, respaldos.backup_080 — todos deny-all buscado) · 2 anon_security_definer (`es_usuario_gerencia`, `get_user_role` — **accept PERMANENTE**, 97 policies los llaman) · 3 authenticated_security_definer · 1 auth_leaked_password_protection. **No re-diagnosticar estos 11 como hallazgos nuevos** | 2026-08-06-jueves |
 | Tamanos de tabla | `net._http_response` 59 MB (72 filas) · reportes_semanales 2.448 kB · clima_lecturas 2.192 kB · monitoreos 1.960 kB · fin_gastos 1.808 kB (4.464) · registros_trabajo 1.560 kB (2.550) · hato_chequeo_vacas 960 kB · hato_eventos 712 kB (735) | 2026-08-06-jueves |
 | Latencia de tableros | Finanzas: 36 round trips por carga (1 + 7 negocios x 5), ~7 ms de DB cada una pero ~130 ms de ida y vuelta = ~5 s de espera puro transporte. Produccion: 7 consultas a una tabla de 205 filas, seq_scan 36.397 / 7,4M tuplas leidas | 2026-08-03-lunes |
 | Infra | DB **111 MB** (1,4% de 8 GB) — 59 MB siguen siendo `net._http_response` (72 filas vivas, **0 dead tuples**: VACUUM normal NO lo recupera, requiere VACUUM FULL). Storage 105 MB / 55 objetos. MAU 6, 7 usuarios auth. Edge function **v200** (2026-08-06T21:37:29Z), **1 commit atrasada respecto de main**. Frontend verificado POR CONTENIDO en >=60ae9fe. 3 pg_cron: **2.030 corridas en 7 dias, 0 fallos**. Payload inicial **386 KB gzip** (359 JS + 25 CSS); 51 rutas React.lazy; jsPDF/xlsx/html2canvas siguen dinamicos | 2026-08-10-lunes |
@@ -124,13 +112,6 @@ prompt del agente en cada corrida.
 
 
 ## Corrida 2026-08-24-lunes
-- **LA SONDA DE RUTAS DE EDGE FUNCTION ES EL INSTRUMENTO MAS BARATO Y DECISIVO QUE TIENE ESTA ESPECIALIDAD**,
-  pero usarla tiene una condicion que esta corrida dejo clara: **solo sobre endpoints IDEMPOTENTES, jamas
-  sobre uno que escriba dominio.** El POST a /clima/sync probo la deriva en 3 segundos (200 anonimo, con
-  control positivo /hato/alertas/tick -> 401 y negativo /ruta/que/no/existe -> 404) y fue benigno porque es
-  exactamente lo que el cron hace cada 5 minutos — pero produjo una escritura efectiva, y la regla del §6 es
-  diagnostico de solo lectura. Preferir la prueba por CONTENIDO del bundle (get_edge_function + grep de
-  identificadores), que prueba lo mismo sin tocar produccion.
 - **PRUEBA POR CONTENIDO DEL BUNDLE DESPLEGADO** (la que cierra la escapatoria de 'quiza se desplego desde una
   rama que ya traia el arreglo'): get_edge_function devuelve ~1,5M chars con las fuentes en linea; guardarlo a
   fichero y contar identificadores del arreglo. Control obligatorio: contar tambien un identificador que SI
@@ -295,8 +276,7 @@ prompt del agente en cada corrida.
   (`1787586763349` = 2026-08-24T15:52:43.349Z) y
   `git log -1 --format=%cI origin/main -- supabase/functions/make-server-1ccce916`
   (2026-08-24T16:25:54Z), `evaluarDeriva()` devuelve `hayDeriva: true`,
-  `horasDeDeriva: 0.6`. Es exactamente el agujero del webhook de Telegram: **el
-  detector lo habria cantado**. Sus 8 tests unitarios pasan.
+  `horasDeDeriva: 0.6`. Sus 8 tests unitarios pasan.
 - **Ojo con el criterio de cierre de #22**: mientras la deriva sea real, el
   workflow sale ROJO **con razon**. Sale verde recien despues del despliegue que
   cierra #11. Un rojo aqui no es un fallo del detector.
@@ -387,7 +367,7 @@ prompt del agente en cada corrida.
 Vercel 6/6 READY/PROMOTED, alias en `3cd5509` = HEAD, build 27,2 s, ultimo despliegue 2026-09-10T08:55:33Z
 · edge `make-server-1ccce916` **v248 (2026-09-09T09:22:25Z), VERIFICADA POR CONTENIDO, al dia con
 `origin/main`** · edge `informes-visita-proponer` **v2 (2026-09-03T12:03:08Z), DERIVADA 7 dias** · 6
-pg_cron, 876 corridas en 3 dias, 0 fallos · advisors de seguridad identicos al baseline · DB 120 MB ·
+pg_cron, 876 corridas en 3 dias, 0 fallos · DB 120 MB ·
 `clima_lecturas` 0 min de atraso.
 
 ### Verificacion por contenido de la v248 — los marcadores que sirven
@@ -428,8 +408,7 @@ Consecuencia aceptada: un dia parcial **se queda parcial para siempre** cuando E
 
 ### Sin novedad, para no re-mirarlo
 Las 23 tablas sin PK estan TODAS en `respaldos`, 0 en `public` — estado final buscado por la 081.
-`unused_idx` 80 (era 82 el lunes). Advisors: 26 `rls_enabled_no_policy`, 2 `anon_security_definer`
-(accept permanente), 3 `authenticated_security_definer`, 1 `auth_leaked_password_protection`.
+`unused_idx` 80 (era 82 el lunes).
 **El chequeo de respaldos de `thinksid/escocia-backups` sigue FUERA DEL ALCANCE de repos de la sesion.
 No es fallo de allowlist y no se vuelve a filar.**
 
@@ -552,8 +531,6 @@ Hecho completo, con la refutacion que lo acompana, en `_compartida.md`
 
 - `mcp__Supabase_Escritura__apply_migration` **no existe en la sesion**; el `execute_sql` que
   aparece en su lugar resuelve **`supabase_read_only_user`, `default_transaction_read_only = on`**.
-- **NO es un agujero de seguridad** — esa lectura se filo y **murio en verificacion**. El conector
-  perdio escritura, no gano. Falla del lado seguro.
 - El carril `ddl_aditivo` del viernes queda inerte hasta que Santiago lo restaure en la Routine.
   **Ningun rodeo por Composio** (`CLAUDE.md` §6/§12 lo prohiben en cualquier fase).
 
@@ -684,7 +661,7 @@ instrumentacion vacia como fallo, mirar si el bucket recibio algo despues del de
 - Lineas base: DB 129 MB, 21 conexiones, 5 crons / 873 corridas / 0 fallos en 72 h, suite 205 / 4.187, lint 0 / 909, tsc limpio, entry JS 106 KB gzip, arboles edge 79/79. [corrida: 2026-10-15-jueves]
 
 ## Corrida 2026-10-19-lunes
-- sin_hallazgos. Edge **v275** (2026-10-18T23:01:23Z, verify_jwt=false), ezbr `a8eda6f8…`, desplegada tras el ultimo commit edge `0e49aaa` (ESCO-153). Detector #58 (10-18 16:03Z) FALLO con razon — fix sin desplegar — y aviso por Telegram; deploy ~7 h despues. #57 verde por la regla sticky-hash (#272): el fix de seguridad estuvo ~60 h sin desplegar. [corrida: 2026-10-19-lunes]
+- sin_hallazgos. Edge **v275** (2026-10-18T23:01:23Z, verify_jwt=false), ezbr `a8eda6f8…`, desplegada tras el ultimo commit edge `0e49aaa` (ESCO-153). Detector #58 (10-18 16:03Z) FALLO con razon — fix sin desplegar — y aviso por Telegram; deploy ~7 h despues. #57 verde por la regla sticky-hash (#272). [corrida: 2026-10-19-lunes]
 - **ESCO-152 / 180 disparo por primera vez en vivo**: clima_avisos `estacion_sin_datos:2026-10-17T03:00:03.000Z`, creada 06:00:04Z; function_logs 06:00:05Z '[clima-silencio] aviso enviado' (lo vio bug-triage dentro de su ventana). Una fila persistida = al menos un envio OK (el codigo borra el reclamo si nadie lo recibe). Apagon 6: 10-17 03:00Z -> ~06:30-08:30Z; 10-16 (265) y 10-17 (247) cobertura_parcial. [corrida: 2026-10-19-lunes]
 - METODO: pg_stat_statements vive en `extensions.pg_stat_statements`. Filtrar por `userid` del rol de app; si no, el top son las sondas PO sobre net._http_response (2–4,5 s por el bloat). [corrida: 2026-10-19-lunes]
 - METODO: query_logs sobre function_logs con varios positionCaseInsensitive OR da FetchException; un GROUP BY simple sobre event_message si funciona. [corrida: 2026-10-19-lunes]

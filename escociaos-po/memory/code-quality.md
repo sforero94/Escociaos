@@ -58,7 +58,7 @@ prompt del agente en cada corrida. **Solo corre el primer lunes de cada mes.**
 | Metrica | Valor | Corrida |
 |---|---|---|
 | Salud del repo | npm test 72 archivos / 1.725 tests · lint 0 errores / 1.031 warnings (715 no-explicit-any, 195 no-unused-vars, 86 exhaustive-deps, 35 react-compiler) · tsc limpio · vite build: grafo de **367 archivos src/**. **Identico al 2026-07-31 — el baseline NO se esta degradando** | 2026-08-03-lunes |
-| Dependencias | `npm audit` 18 vulnerabilidades (1 low, 1 moderate, 13 high, 3 critical). Runtime directas: jspdf, jspdf-autotable, xlsx 0.18.5 (**sin fix disponible**), react-router-dom. Solo desarrollo: vitest, vite, ws. ~40 paquetes atrasados, 24 Radix menores, @supabase/supabase-js 2.86.0 vs 2.112.0. ~~**NO TOCAR Tailwind: congelado y fuera del build a proposito**~~ → **al mergear `feat/tailwind-pipeline` (F1), Tailwind 4.3 pasa a estar en el build; un major sigue siendo trabajo propio con pasada antes/despues, no un bump de rutina. Mientras no se mergee, sigue vigente el "no tocar"** | 2026-08-03-lunes |
+| Dependencias | ~40 paquetes atrasados, 24 Radix menores, @supabase/supabase-js 2.86.0 vs 2.112.0. ~~**NO TOCAR Tailwind: congelado y fuera del build a proposito**~~ → **al mergear `feat/tailwind-pipeline` (F1), Tailwind 4.3 pasa a estar en el build; un major sigue siendo trabajo propio con pasada antes/despues, no un bump de rutina. Mientras no se mergee, sigue vigente el "no tocar"** | 2026-08-03-lunes |
 | Asimetria de tipos | `@types/react` 19.2.14 con `react` 18.3.1. Probado: codigo exclusivo de React 19 (`<Ctx value={}>` como provider) pasa `tsc --noEmit` sin un error. Nada roto hoy, pero la red de seguridad no esta | 2026-08-03-lunes |
 
 ## Archivo
@@ -116,12 +116,11 @@ esta corrida** — filado como hallazgo contra la operacion.
 ## Corrida 2026-10-05-lunes (run mensual)
 
 - PRs: #300 (docs: entrada 171, 147/171 aplicadas en contratos anidados) → ESCO-144; #301 (.pyc) → ESCO-142. Hallazgos sin PR: ESCO-143 (database.ts, 46 tablas sin tipo), ESCO-145 (calculosAplicaciones sin tests, 3.er mes). [corrida: 2026-10-05-lunes]
-- Baseline main@22b2265: lint 0 err / 919 warn (any 667, unused-vars 140, exhaustive-deps 76, React Compiler 34) · tsc 0 · vitest 192 / 3.977 VERDE · npm audit 24 (runtime 9). [corrida: 2026-10-05-lunes]
+- Baseline main@22b2265: lint 0 err / 919 warn (any 667, unused-vars 140, exhaustive-deps 76, React Compiler 34) · tsc 0 · vitest 192 / 3.977 VERDE. [corrida: 2026-10-05-lunes]
 - Medir deuda tipada con `grep -rnE "getSupabase\(\) as any|supabase as any\)" src` (sin tests): 80 (64 en 0aba907). Causa: database.ts desactualizado. Regenerarlo es trabajo propio (M), nunca parte de un barrido. [corrida: 2026-10-05-lunes]
 - El chequeo de deriva del ledger debe incluir los contratos ANIDADOS (`src/components/*/CLAUDE.md`): grep 'SIN APLICAR' / 'tiene que aplicarse'. [corrida: 2026-10-05-lunes]
 - Para un commit sobre origin/main sin cambiar de rama: plumbing (`GIT_INDEX_FILE=tmp git read-tree origin/main` → update-index → write-tree → commit-tree → push sha:refs/heads/…). Editar archivos con python, no con sed y `#` como delimitador. [corrida: 2026-10-05-lunes]
 - Commit a4f3ce6 (2026-09-16) re-agrega casi todo src/: `git log --since` por archivo engaña antes de esa fecha. [corrida: 2026-10-05-lunes]
-- npm audit runtime: el orquestador NO filó la propuesta de fixes no-major; Security la mantiene como ruido aceptado. Re-proponer sólo con un fix concreto en un PR propio. [corrida: 2026-10-05-lunes]
 
 ## Corrida 2026-10-09-viernes
 - `calculosAplicaciones.ts` sale de la lista de motores sin test (PR #321, 23 pruebas). Quedan `calculosReporteAplicacion.ts`, `reportesFinancierosComun.ts`, `reporteSemanalService.ts`. [corrida: 2026-10-09-viernes]
@@ -138,7 +137,7 @@ esta corrida** — filado como hallazgo contra la operacion.
 - 13 workflows `*-once.yml` + 26 scripts `scripts/*-once*.mjs` (4.187 líneas) de releases de un solo uso, anclados a versiones 282–294 (prod v295); abortan por 'Baseline drift', inertes. Propuesta de limpieza posible, no urgente. [corrida: 2026-11-05-jueves]
 - Dos pruebas dependen del reloj (supabaseGuardHook '<1000ms', escoFamiliasContratoIndependent timeout 5 s): fallan solo con lint/tsc en paralelo. Correr la suite sola. [corrida: 2026-11-05-jueves]
 - calculosReporteAplicacion.ts sin prueba pero solo tiene helpers de división/formato; no re-reportar como crítico. database.ts sin tablas 186/187/189; regenerar dentro de ESCO-170 si F2 lee alternativos. [corrida: 2026-11-05-jueves]
-- Líneas base: lint 0 errores / 907 warnings (921 el 10-09) · tsc limpio · 320 ficheros / 7.567 pruebas · `as any` cliente 71 · npm audit --omit=dev 9 (sin cambio) · npm outdated 53. [corrida: 2026-11-05-jueves]
+- Líneas base: lint 0 errores / 907 warnings (921 el 10-09) · tsc limpio · 320 ficheros / 7.567 pruebas · `as any` cliente 71 · npm outdated 53. [corrida: 2026-11-05-jueves]
 
 - **No re-filar**: code-quality/esco2/compositor-muerto (ESCO-173) quedó cerrada como Obsoleto. Santiago la descartó el 2026-11-08: «Ignora esco 173 - estoy trabajando en un revamp». No vuelvas a proponer limpiezas de código muerto en `src/utils/esco2/` ni en `docs/esco2/` mientras dure el revamp de Esco 2.0; es un área activa del dueño. [corrida: 2026-11-06-viernes]
 
@@ -147,7 +146,7 @@ esta corrida** — filado como hallazgo contra la operacion.
 - Baseline main@c3970c3: lint 0 errores / 873 warnings (907 el 2026-11-05), tsc limpio, vitest 447 / 9.155. [corrida: 2026-11-20-viernes]
 
 ## Corrida 2026-12-03-jueves
-- Baseline main@ad4a603: lint 0 / 881 warnings (any 638, unused 139, exhaustive-deps 75) · tsc limpio · vitest 457 / 9.311 · casts de cliente 74 · npm audit --omit=dev 9 · npm outdated 47 (12 majors). [corrida: 2026-12-03-jueves]
+- Baseline main@ad4a603: lint 0 / 881 warnings (any 638, unused 139, exhaustive-deps 75) · tsc limpio · vitest 457 / 9.311 · casts de cliente 74 · npm outdated 47 (12 majors). [corrida: 2026-12-03-jueves]
 - Paridad árboles edge: 128 módulos, 0 deriva. Generadores importhato / hato-alertas / cria-automatica en --check OK. [corrida: 2026-12-03-jueves]
 - Tercera forma de deriva del ledger: migración aplicada cuyo fichero vive SOLO en un PR abierto (#501 → ESCO-195). Comparar schema_migrations (nombres sin prefijo también) contra ls de main y barrer origin/*. [corrida: 2026-12-03-jueves]
 - fincaCanonica duplicado (costoVentaGanado.ts:109 y reportes-financieros.ts:236), sin test que compare; todos los valores vivos mapean (12-03). No filado. Filado ESCO-196 (catch que traga errores de fin_inventario_ganado_movimientos en chat.tsx). [corrida: 2026-12-03-jueves]

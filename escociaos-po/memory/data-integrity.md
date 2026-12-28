@@ -41,9 +41,7 @@ prompt del agente en cada corrida.
   llevaron cada saldo a 0.00. Proyeccion al cierre de las 2 aplicaciones abiertas:
   los 8 productos consumidos quedan positivos. [corrida: 2026-08-06-jueves]
 - **Migraciones 077–082 verificadas contra el catalogo VIVO** (no el ledger): 0
-  policies con `auth.uid()` desnudo · kv_store con 2 indices · 300 partos · 0 tablas
-  `backup_*` en `public` y `anon` sin SELECT sobre `respaldos.backup_080_*` · `anon`
-  sin EXECUTE en `fn_cleanup_compra_dependencies` · 0 funciones sin `search_path`.
+  policies con `auth.uid()` desnudo · kv_store con 2 indices · 300 partos.
   **No re-verificar cada corrida.** [corrida: 2026-08-06-jueves]
 - Los 2 partos post-venta (ROCHELA #33, OMA #54) son del backfill del 2026-07-23,
   NO una regresion. La baseline previa decia "0 eventos post-salida" — era incorrecta
@@ -794,7 +792,6 @@ Clima: 09-21..27 todos 288 lecturas, ok salvo 09-26 reconstruido 0,00. Candado 1
 - MAGNIFICA #103: secado_due salió el 10-09 12:30Z con regla_clave de fecha corregida 2026-03-09, 1 envío a Fernando, confirmada, secado_real fuente='alerta' 20:27Z. Circuito cerrado. Cerrar la vigilancia. [corrida: 2026-10-12-lunes]
 - Sonda semanal de día/mes invertido: 0 (la 176 se sostiene). [corrida: 2026-10-12-lunes]
 - Deriva: ledger arriba en 178, ficheros 001–178, hueco sólo 087/088. 15 funciones heredadas sin migración (lista estable, incluye ESCO-138) y 9 tablas heredadas (clientes, cosechas, despachos, despachos_trazabilidad, focos, focos_productos, preselecciones, tareas_lotes, telegram_conversations). No re-listar. Comparación: grep -iE "function[^(]*\b<name>\b" src/sql/migrations/*.sql. [corrida: 2026-10-12-lunes]
-- 8 tablas de respaldos con RLS apagada, pero 0 USAGE de anon/authenticated sobre el esquema y 0 SELECT en las 57. Higiene, no exposición. No filar. [corrida: 2026-10-12-lunes]
 - Navegación: hato_alertas_envios usa telegram_id (texto) y message_id; hato_tratamiento_pasos NO tiene estado (usar fecha_ejecutada IS NULL). net._http_response retiene ~6 h: para acotar un apagón de clima usar clima_resumen_diario.ultima_lectura_en + cobertura_hueco_max_min. [corrida: 2026-10-12-lunes]
 - registros_trabajo sin lote: ~10-40/mes por diseño (Clasificación, Abono orgánico, Apoyo caballeriza, Otras, Certificaciones, Microbiología). No es hallazgo. [corrida: 2026-10-12-lunes]
 - Líneas base: hato_eventos 796 · animales 180 (68 activa) · chequeos 34 / chv 1.513 (último 09-08) · pesajes 706 (última fecha 09-23) · tratamientos 27 / pasos 6 · alertas 128 · envíos 173 · quincenal 85 · capturas_foto 6 · hato_correcciones 21 · pajillas_uso 8 · monitoreos 4.270 / 31 rondas (R31 abierta desde 10-02, 26 obs) · mov_inventario 170 (último 09-28) · md 189 / mdp 823 (último 09-26) · compras 32 (congelado desde 08-05) · aplicaciones 21 / cierres 20 · registros_trabajo 3.167 · fin_gastos 4.592 · fin_ingresos 235 · globalgap_correcciones 165 · ganado 345 = log · clima_resumen_diario 1.961 · policies public 315 · logs_auditoria 0. Integridad: 0 huérfanos, 0 duplicados, 0 stock negativo, libro vs stock 1 (TecniFeed Boro, sin cambio). [corrida: 2026-10-12-lunes]
@@ -880,7 +877,6 @@ Clima: 09-21..27 todos 288 lecturas, ok salvo 09-26 reconstruido 0,00. Candado 1
 
 ## Corrida 2026-11-16-lunes
 - sin_hallazgos. 196 `produccion_etapas_lote` is LIVE with no ledger row (8 rows, Escocia Bot 2026-11-10 03:09Z, n_tup_del 0); the run context said "not applied" and was wrong. Docs gap filed as ESCO-181 (VIERNES). Always check "not applied" with `to_regclass`, never with a note. [corrida: 2026-11-16-lunes]
-- ESCO-175 closed Obsoleto: `esco_sql_lectura(text)` ACL postgres only; no function calls it. [corrida: 2026-11-16-lunes]
 - 197 holds: 73 movements with Santiago, 2 NULL (compra/venta with tx, outside scope, accepted), 0 inserts after apply so trigger unexercised — confirm author on the next ganado insert. Inventory 304 = log 304. [corrida: 2026-11-16-lunes]
 - Rondas de monitoreo go by lote pair (R34 lotes 3–4 open while R35 lotes 1–2 opens): two open rondas is normal. [corrida: 2026-11-16-lunes]
 - Navigation: `clima_avisos` has no `creado_en`; `string_agg` over `pg_trigger.tgenabled` needs `::text` (42725). [corrida: 2026-11-16-lunes]

@@ -503,10 +503,6 @@ npm test             # existing suite green; add modulosAcceso.test.ts (below)
 
 **Suggestion:** after implementation, ask me (or QA) to run an end-to-end browser verification of flows 1–9 — the module-visibility matrix is the highest-value thing to confirm live.
 
-### Optional workflow (only if the owner opts in)
-
-Module-access is a security-adjacent surface. If you want extra assurance before shipping, I can propose an **adversarial verification loop** (~4–6 agents): reviewers enumerate bypass paths (fail-open abuse, redirect loops, stale profile), skeptics try to refute each, only confirmed findings survive. Say the word; otherwise the checklist above is sufficient for a visibility-only feature.
-
 ---
 
 ## F. CLAUDE.md UPDATES NEEDED (diff-style note — CTO applies separately; do NOT edit CLAUDE.md as part of this feature work)

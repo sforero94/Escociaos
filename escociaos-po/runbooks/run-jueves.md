@@ -18,7 +18,7 @@ Roster:
 - **P0 probe, weekly:** `infra-perf` · `data-integrity`, both scoped to "since
   Monday" and to P0-class signals only.
 
-Security & Compliance runs Mondays only — advisors and RLS do not change twice a
+Security & Compliance runs Mondays only — its surface does not change twice a
 week. Bug Triage and Release & Changelog left Thursday on 2026-10-26.
 
 ---

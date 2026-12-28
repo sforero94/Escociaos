@@ -90,30 +90,11 @@ conceden una herramienta nueva de lectura de notas, historial libre o dinero.
 | `hato_produccion_quincenal` | `id:uuid`, `anio:int4`, `mes:int4`, `quincena:int4`, `fecha_inicio:date?`, `fecha_fin:date?`, `origen_dato:text`, `litros_total:numeric?`, `fin_ingreso_id:uuid`, `num_vacas_ordeno:int4?`, `num_vacas_ordeno_origen:text?` |
 | `fin_ingresos` | `id:uuid`, `cantidad:numeric?` |
 
-### Claves, índices y seguridad de lectura
+### Claves e índices
 
-Las 16 tablas tienen RLS activa. Las 17 relaciones (incluida la vista) tienen grant SELECT de
-objeto para `anon` y `authenticated`; eso no evita la evaluación de RLS ni demuestra acceso
-anónimo a filas. No se cambiaron grants/políticas. `get_user_role()` y
-`es_usuario_gerencia()` son SECURITY DEFINER con `search_path=public,pg_temp` y consultan
-`auth.uid()` con `usuarios.activo=true`; la segunda exige rol Gerencia.
+RLS y grants de lectura: detalle en Notion. La puerta Gerencia del servidor es obligatoria.
 
-| Relaciones | Políticas SELECT/ALL vigentes que alcanzan lectura |
-|---|---|
-| `clima_resumen_diario` | `clima_resumen_select_authenticated`: SELECT a authenticated, `true`. |
-| `mon_conductividad` | `Usuarios autenticados pueden leer mon_conductividad`: SELECT a authenticated, `true`. |
-| `rondas_monitoreo` | `Usuarios autenticados pueden leer rondas_monitoreo`: SELECT a authenticated, `true`. |
-| `monitoreos` | `Usuarios autenticados pueden leer monitoreos`: SELECT authenticated `true`; `Administrador puede todo en monitoreos` y `Gerencia acceso total`: ALL a public con `get_user_role()` correspondiente. |
-| `lotes` | `Usuarios autenticados pueden leer lotes`: SELECT authenticated si `get_user_role() IS NOT NULL`; `Administrador lee lotes`: SELECT public por rol; `Gerencia acceso total`: ALL public por rol. |
-| `sublotes` | `Usuarios autenticados pueden leer sublotes`: SELECT authenticated `true`; `Administrador lee sublotes`: SELECT public por rol; `Gerencia acceso total`: ALL public por rol. |
-| `plagas_enfermedades_catalogo` | `Usuarios autenticados pueden leer plagas_enfermedades_catalogo`: SELECT authenticated `true`; `Administrador lee plagas`: SELECT public por rol; `Gerencia acceso total`: ALL public por rol. |
-| `hato_animales`, `hato_toros`, `hato_eventos`, `hato_chequeos`, `hato_chequeo_vacas`, `hato_pesajes_leche`, `hato_produccion_quincenal` | Cada tabla tiene `<tabla>_select_authenticated`: SELECT authenticated `true`, y `<tabla>_write_admin_gerencia`: ALL authenticated si `get_user_role()` es Administrador/Gerencia. ALL también participa en SELECT. |
-| `hato_config` | `hato_config_select`: SELECT authenticated `true`. |
-| `fin_ingresos` | `fin_ingresos_select`: SELECT public mediante `es_usuario_gerencia()`. Solo la cantidad vinculada entra en P4. |
-| `v_hato_estado_actual` | Vista `security_invoker=true`, sin política propia; respeta permisos/RLS del solicitante en `hato_animales`, `hato_eventos`, `hato_chequeos`, `hato_chequeo_vacas`. |
-
-La amplitud de varios SELECT de módulo no es permiso de Esco: la puerta Gerencia del servidor
-sigue obligatoria. La vista parte de animales e incorpora hechos por `animal_id`; no calcula
+La vista parte de animales e incorpora hechos por `animal_id`; no calcula
 por chapeta. Sus máximos y conteos no prueban estado histórico ni completitud de captura.
 
 | Dominio | Claves e índices comprobados relevantes para la cardinalidad |

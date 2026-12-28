@@ -8,7 +8,7 @@ Tres documentos cortos. Dicen cómo se decide, no cómo está hecho cada módulo
 
 - [`PRODUCT.md`](./PRODUCT.md) — para quién es, principios de producto y qué no hacemos.
 - [`DESIGN.md`](./DESIGN.md) — principios de interfaz y decisiones visuales firmes.
-- [`SECURITY.md`](./SECURITY.md) — fronteras de confianza, modelo de amenazas y lista para cambios sensibles.
+- Seguridad: solo en Notion, página «Escocia OS — Seguridad» (regla en el `CLAUDE.md` raíz).
 
 ## Referencias vigentes
 

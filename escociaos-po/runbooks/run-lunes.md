@@ -92,6 +92,10 @@ write mode, standing priorities, dedupe set):
 
 `data-integrity` · `security-compliance` · `infra-perf` · `bug-triage`.
 
+`security-compliance` has its brief and memory in Notion: fetch both pages
+(links in its stub) and inject their text. Its findings and deltas go only to
+Notion. The report says «Seguridad: detalle en Notion» (constitution §6).
+
 `release-changelog` runs **last**, after everything else, so it can close out
 PRs opened this run.
 

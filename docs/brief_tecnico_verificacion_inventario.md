@@ -632,9 +632,7 @@ Patrón 044 en todas, con dos ajustes explicados:
     deliberado y es el mismo alcance que `hato_ev_undo`, que también es Telegram-only. **Consecuencia que hay
     que saber: si alguna vez se quiere un Deshacer desde la web, no alcanza con llamar al RPC — hace falta
     agregarle a la tabla una política DELETE, y eso es una decisión aparte.**
-- **`REVOKE ALL … FROM anon` en las ocho tablas.** No como segunda capa decorativa: la 081 midió que Supabase
-  concede `ALL … TO anon` por defecto en `public`, y la 120 encontró `anon` con `DELETE` directo sobre ocho
-  tablas de monitoreo. El `REVOKE` es la mitad que más pesa.
+- **`REVOKE ALL … FROM anon` en las ocho tablas.** Obligatorio en toda tabla nueva.
 - `service_role` conserva todo por `rolbypassrls`; es el camino del bot y de los ticks.
 
 ---
@@ -1532,7 +1530,7 @@ se recortan.** Y si el spike de la Fase 1 sale mal, se degrada A-8 a reporte est
 |---|---|---|---|
 | **1** | **OGG/Opus rechazado por el STT.** Sin transcripción no hay A-8 | Spike el primer día; 19 modelos STT bajo la misma llave; degradación ya escrita a reporte estructurado, con A-9 intacta. **No se transcodifica** | Bajo. El peor caso cuesta ~1 día y no toca el resto del diseño |
 | **2** | **Calidad de transcripción sobre nombres comerciales.** «Silicalmag» → «Silicio» | **El diseño ya es seguro**: sin coincidencia exacta, `no_identificado` y lo elige Uriel (D-T7). Un nombre mal oído produce **fricción, jamás un dato falso**. Se mide con M-8 | Medio en fricción, **nulo en corrección** |
-| **3** | **`service_role` bypassa RLS** y el bot podría escribir cualquier cosa | `fn_ronda_validar_actor` + la guarda de Gerencia por vínculo `telegram_usuarios→usuarios` + su conjunto adversarial propio | Bajo, **si los tests adversariales existen**. Sin ellos es el riesgo más alto del documento |
+| **3** | Nota de seguridad: detalle en Notion | `fn_ronda_validar_actor` + guarda de Gerencia, con sus pruebas | — |
 | **4** | **CA-38 se erosiona al implementar** — alguien «simplifica» las dos columnas en una | El `CHECK excepcion_avanza_solo_con_david`. Es la única mitigación que sobrevive a un PR descuidado | Bajo |
 | **5** | **Se publican las líneas valorizadas antes del saneamiento** | `inventario_parametros.valoracion_publicable`, en `false` desde la semilla. CA-20 se cumple por construcción | Bajo |
 | **6** | **Dos semánticas de «Ajuste»** conviviendo en `movimientos_inventario` (fija vs. delta) | Es el precio declarado de CA-26. Se distinguen por `observaciones` y por `aplicacion_movimiento_id` | Medio, **aceptado** |

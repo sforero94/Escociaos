@@ -73,9 +73,6 @@ prompt del agente en cada corrida.
   de hoy** (`chat.tsx:690` hace join en vivo, `:728` lo aplica sin mirar
   `fecha_trabajo`). Esa es la asimetria, no una diferencia de redondeo.
   [corrida: 2026-08-06-jueves]
-- `supabase/config.toml` fija `verify_jwt = false` para TODA la funcion
-  `make-server-1ccce916`: **cualquier ruta sin gate propio es realmente anonima.**
-  [corrida: 2026-08-06-jueves]
 - El roster del chequeo es `etapa='vaca' AND estado='activa'` = **35**, no las 80
   filas con `estado='activa'` (incluyen 36 novillas + 9 terneras). Un conteo de
   activas ~80 NO es senal de bug en la captura. [corrida: 2026-08-06-jueves]
@@ -330,13 +327,6 @@ vivo divergen. [corrida: 2026-08-31-lunes]
 
 
 ## Corrida 2026-09-03-jueves
-
-### Estados aceptados
-- **Migraciones 120 y 133 estan las DOS APLICADAS** — 120 el 2026-08-28 (ledger `20260828142056`),
-  133 el 2026-09-01 (`20260901022335`, cinco minutos despues de fusionarse el PR #188). Los dos
-  barridos always-true (DELETE/ALL y INSERT/UPDATE) devuelven **0 filas**, y `anon` no tiene grant de
-  escritura en las 20 tablas. El `CLAUDE.md` raiz, lineas 312 y 341, sigue diciendo «ESCRITA,
-  FUSIONADA Y SIN APLICAR» de las dos. **No re-abrir el P1 de ESCO-58.**
 
 ### Navegacion (nuevo)
 - **TRAMPA: un suscriptor de Telegram puede existir ANTES que su `telegram_id`.**
@@ -728,7 +718,6 @@ lanza). Comprobado contra `pg_constraint`, no contra el fichero.
 - **Senal de silencio**: cero firmas de error reales en 24 h de `function_logs` y
   `postgres_logs`; el unico no-2xx es **un** `409` en `POST /rest/v1/rondas_avisos`, que es
   la idempotencia claim-before-send. `hato-alertas-tick` corrio `ok` en 1.380 ms / 179 animales.
-- **`get_advisors(security)` sin novedad** tras las 159-166.
 
 ### Herramientas
 **`mcp__Supabase_Escritura__query_logs` ya NO esta denegado por el clasificador** — corrio
@@ -833,7 +822,6 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - chat_messages 0 filas desde 10-12; telegram_mensajes solo registra salientes. [corrida: 2026-10-15-jueves]
 
 ## Corrida 2026-10-16-viernes
-- ESCO-153 en PR #330: `handleChatMessage` comprueba propiedad con `conversacionPerteneceAUsuario` (`chat-propiedad.ts`, puro, dos arboles) antes de leer/escribir `chat_*`; 404 si falla. El service role salta la RLS de `chat_*`, asi que este chequeo es la unica frontera; no re-filar como hueco de RLS. Guarda: `escoChatPropiedadConversacion.test.ts`. [corrida: 2026-10-16-viernes]
 - ESCO-139 codigo en PR #331: `cargarLotesCosto` degrada en 42703/PGRST204 a `activo=true` con periodo completo; las cifras cambian solo cuando la 182 escribe fechas. [corrida: 2026-10-16-viernes]
 - El cliente Supabase tipado da TS2352 cuando un select nombra una columna ausente de `database.ts`; una columna de migracion sin aplicar necesita `as unknown as T`. [corrida: 2026-10-16-viernes]
 

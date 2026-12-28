@@ -62,7 +62,7 @@ copy** of the briefs anywhere.
 | Agent | File | Owns | Lun | Jue | 1er jue/mes | Vie |
 |---|---|---|---|---|---|---|
 | Data Integrity | `data-integrity.md` | Schema drift, orphans, duplicates, referential integrity, migration hygiene, backup posture | ✅ | ✅ (P0 probe, since Monday) | ✅ (P0 probe) | — |
-| Security & Compliance | `security-compliance.md` | RLS, auth boundaries, secrets, dependency CVEs, PII, GlobalGAP traceability | ✅ | — | — | — |
+| Security & Compliance | `security-compliance.md` (stub: brief and memory live in Notion, §6) | RLS, auth boundaries, secrets, dependency CVEs, PII, GlobalGAP traceability | ✅ | — | — | — |
 | Infra & Performance | `infra-perf.md` | Vercel deploys, runtime errors, build health, slow queries, indexes, quotas, cron/edge functions | ✅ | ✅ (P0 probe, since Monday) | ✅ (P0 probe) | — |
 | Bug Triage & Fix | `bug-triage.md` | Reproduce, root-cause and fix defects; owns `BUG_REPORT.md` | ✅ | — | — | ✅ (drenaje) |
 | Usage Analytics | `usage-analytics.md` | Who uses what, adoption, drop-off, dead features, data-capture behaviour | — | ✅ | ✅ | — |
@@ -755,7 +755,7 @@ from that one idea:
   3. **Order against the database.** For every PR in that range, read its body.
      If it says a migration goes **before** the deploy, the migration must be in
      the live ledger. If not, do not deploy. This is the lesson of migration
-     105: merged security code whose database half has not run is a live mine.
+     105: never deploy merged code whose database half has not run.
      A PR in the range with no readable deploy order → do not deploy; ask.
   4. **Mechanism = CLI only** (root `CLAUDE.md`, ESCO-148), from a clean
      checkout of `origin/main`. Preferred route since 2026-12-11: a Claude Code
@@ -797,6 +797,24 @@ from that one idea:
 - If an agent finds a leaked secret, that is an automatic **P0**, and the finding
   says *where* it leaked without reproducing the value.
 
+**Security notes: Notion only** (rule of Santiago, 2026-12-28)
+- The repo is public. **Nothing about security goes in it**: not in a run report,
+  the changelog, a memory file, the migration ledger, a code comment, a PR, an
+  issue, a commit message or a branch name.
+- A security finding, from any agent, is a Mantenimiento row and nothing else.
+  The run report and the changelog say only «Seguridad: detalle en Notion» and,
+  if useful, the `ESCO-NNN` id with no description.
+- The security agent's brief and memory are Notion pages under
+  [Escocia OS — Seguridad](https://app.notion.com/p/44467755ed6881f889f8fb82d5ddb0f2):
+  [guía](https://app.notion.com/p/44467755ed688170b429d677ca530525) and
+  [memoria](https://app.notion.com/p/44467755ed6881ccbe52f8bb0cd19b03). The
+  orchestrator appends that agent's deltas at the end of the memoria page
+  (`notion-update-page`, `insert_content`), never in `escociaos-po/memory/`.
+- A PR that fixes a security finding has a neutral title and body: what the code
+  does now, plus the `ESCO-NNN` id. Never what was wrong or how to abuse it.
+- If Notion is down, the note goes in the run summary, never in the repo.
+- `src/__tests__/sinNotasDeSeguridad.test.ts` guards the folders above.
+
 **Scope**
 - Do not refactor while fixing. Do not "improve" adjacent code.
 - Do not open a PR for anything whose `Ruta` is not `VIERNES` (§5).
@@ -824,7 +842,7 @@ mode at Phase 0 and degrade in this order:
    the run summary under a `MEMORIA PENDIENTE` heading so the next writable run
    applies them. Say so at the top of the report.
 3. **Notion-degraded** — Notion MCP unavailable. Write the full run report
-   (including every finding) into the run summary, and flag that findings still
+   (including every finding, security too) into the run summary, never security in the repo, and flag that findings still
    need filing. The Bot Log row (§4 Phase 5b) goes into the summary too, marked
    `sin guardar`.
 4. **Minimal** — Supabase/Vercel MCPs unavailable. Do the code-only half of the
@@ -855,9 +873,7 @@ anything threatens the session — file whatever survived verification, apply th
 memory deltas, write the run report, and list every still-running agent under
 NO CORRIÓ. A partial run honestly filed is useful. **A run that produced
 findings and filed none of them is a total loss**: the 2026-08-17 Monday run
-found a P1 (a Gerencia `telegram_id` published in the public repo, turning
-webhook forgery from "guess a 10-digit id" into "read the repo") plus two P2s,
-and lost all three because it sat waiting instead of filing.
+lost three verified findings because it sat waiting instead of filing.
 
 Findings are never held back for a tidier report. Filing beats completeness.
 
@@ -865,7 +881,8 @@ Findings are never held back for a tidier report. Filing beats completeness.
 
 ## 8. The memory layer — how the operation compounds
 
-One memory file per agent in `escociaos-po/memory/`, plus `_compartida.md` for
+One memory file per agent in `escociaos-po/memory/` (except `security-compliance`,
+whose memory is in Notion, §6), plus `_compartida.md` for
 cross-agent facts (schema navigation, RLS visibility). Committed and versioned.
 Full write discipline and pruning rules: `escociaos-po/memory/README.md`.
 

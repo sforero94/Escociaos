@@ -1,6 +1,8 @@
 # Memoria del Product Owner — disciplina de escritura
 
-One file per agent + `_compartida.md` for cross-agent facts. This layer is what
+One file per agent + `_compartida.md` for cross-agent facts. The exception is
+`security-compliance`: its memory is a Notion page, because this repo is public
+(`escociaos-po/CLAUDE.md` §6, "Security notes: Notion only"). This layer is what
 makes the operation compound instead of accumulate: run N must be smarter than
 run N−1 because of what is written here.
 
@@ -24,7 +26,8 @@ run N−1 because of what is written here.
    commit (`chore(po): memoria corrida <run-id>`), the only direct write to
    `main` the operation is allowed, touching only `escociaos-po/memory/**` and
    `escociaos-po/reports/**`. Validation rejects: secrets or tokens in any
-   form, product facts that belong in the repo's `CLAUDE.md`/docs (memory is
+   form, **any security note** (findings, advisor or audit results, who could do
+   what, history of a weakness: they go to Notion), product facts that belong in the repo's `CLAUDE.md`/docs (memory is
    for *operational* knowledge), deltas aimed at another agent's file, and
    restatements of an entry that already exists (use `confirmar` instead —
    it updates the entry's run id without duplicating it).
