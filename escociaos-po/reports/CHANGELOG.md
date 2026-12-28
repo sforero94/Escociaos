@@ -23,6 +23,57 @@ per run is needed. **Do not invent a fourth outlet.**
 
 ---
 
+## 2026-12-28 — corrida lunes (window 2026-12-21 → 2026-12-28)
+
+### Hato Lechero
+- A novilla becomes a vaca when her parto is saved, from Telegram or from the web. Partos
+  that come out of a chequeo are not covered. (30e221e, #541; make-server v316)
+- Telegram warns when a parto is registered and no servicio on record explains it. It does
+  not block the save. (27001b4, #540; make-server v316)
+- PAZ #184 is now a vaca after her parto of 2026-12-16. (54f98af, #530; migration 218)
+- The false dry-off of CUÑA #43 (2026-10-28) is deleted. (e180954, #531; migration 220)
+- Nine rows of the 2026-11-24 chequeo are corrected against the paper planilla, and the
+  aborto of BRIGIDA #108 is registered with an approximate date. (060ffc9, #544; migration 223)
+
+### Aguacate · Aplicaciones
+- Deleting an aplicación now returns its products to inventory, and the screen shows first
+  what goes back. A product with a later stock adjustment is not returned; it is listed for
+  a manual check. (b6525ea #538, 262bab6 #543; migration 222)
+
+### Alertas · Telegram
+- Two weekly alerts: on Monday, active lotes with more than 14 days without monitoreo; on
+  Tuesday, last week's reporte semanal is missing. Nothing to report, no message. Hour and
+  recipients are editable in Configuración → Alertas. (22e09cf, #532; migration 219;
+  make-server v315)
+
+### Finanzas
+- The «gastos pueden estar incompletos» notice in P&G and Flujo de Caja stays for the whole
+  month after the close; before, it stopped on day 15. No figure changes. (b3667e9, #539)
+
+### Esco
+- Esco SQL is the official engine (Santiago, 2026-12-22). It sees 37 views, states the date
+  range and the known gaps of the data it used, and gives the P&G by month or single quarter
+  and the cash flow, also in Telegram for Gerencia. (d5b1d7a, #533; migration 221;
+  esco-consultas v35)
+
+### Interno
+- New `verify` skill (656b338, #535). Product, design and security principles (27181a9, #536).
+- The Friday run can open a dead-code cleanup PR; first use removed an unused chart.
+  (a8c139a #537, c7dbabc #542)
+- Guard-hook tests no longer fail inside a routine. (d0a0c7b, #528)
+- CLAUDE.md records esco-consultas v33, v34 and v35. (de2a0bc #529, b2cda7e #534)
+
+### Caution zones
+- Migrations applied: 218–221 (2026-12-22), 222 and 223 (2026-12-25), all with file and
+  ledger entry on `main`.
+- Edge functions: make-server v314 → v315 → **v316** (2026-12-25 19:02:51Z); esco-consultas
+  v34 → **v35** (2026-12-22 17:08:12Z). Vercel production = `7340fd0`.
+
+### Requiere despliegue manual
+- None. esco-consultas v35 is behind only by #539, with no behaviour change.
+
+---
+
 ## 2026-12-21 — corrida lunes (window 2026-12-14 → 2026-12-21)
 
 A quiet week: one product change.

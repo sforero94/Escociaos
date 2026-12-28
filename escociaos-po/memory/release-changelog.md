@@ -688,3 +688,9 @@ mensual sigue siendo la unica legible.**
 - Accepted state: make-server versions are not all recorded in CLAUDE.md (v304–v307, v314). Drift-state + run report is enough; only esco-consultas versions are tracked line by line (ESCO-203). [corrida: 2026-12-21-lunes]
 - ESCO-194 evidence: ronda 36 (12-16..17, 42 obs) covered lotes 1–4 only; active lote 10. Santa Rosa last monitored 2026-04-25. Eradicated lotes 5/6/8/9 have `activo=false` + `fecha_erradicacion` — filter them before counting stale lotes. [corrida: 2026-12-21-lunes]
 - Cadence (12-14 → 12-21): 7 commits, 1 product (#527), 0 fix; quiet week. #527 merge→deploy lag: Vercel 38 s, make-server 27 min, esco-consultas 20 h 28 min. Next monthly signal: Monday 2027-01-04. [corrida: 2026-12-21-lunes]
+
+## Corrida 2026-12-28-lunes
+- Baseline: HEAD 7340fd0 · make-server v316 (2026-12-25T19:02:51Z, ezbr d9fb4eea…) · esco-consultas v35 (2026-12-22T17:08:12Z, ezbr 588b01bb…) · migrations up to 223 (20261225192604), all with file and ledger entry · Vercel prod = HEAD · 0 open PRs. sin_hallazgos. [corrida: 2026-12-28-lunes]
+- Navigation: in scripts/deploy-drift-state/*.json, `commit` is the last watched commit on main at check time, NOT the deployed commit. Prove a deploy with `desplegado` + `hash`. [corrida: 2026-12-28-lunes]
+- Pending live proof: first Telegram parto of a novilla on v316 (ESCO-204), a parto with no servicio (ESCO-205), first real aplicación delete (ESCO-210), first reporte-semanal-tick on 2026-12-29 15:00Z. [corrida: 2026-12-28-lunes]
+- Cadence (12-21 → 12-28): 26 commits, 17 PRs, 6 migrations, 5 fix / 4 feat. Merge→deploy: Vercel ~30-75 s, make-server 66 min and 3 h 51 min, esco-consultas 30 s. Next monthly signal: Monday 2027-01-04. [corrida: 2026-12-28-lunes]

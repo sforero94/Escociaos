@@ -939,3 +939,10 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - `escoSqlP5QaRouting.test.ts` fija el SHA-256 de cada handler de `telegram/bot.ts`. Tocar un handler a propósito exige actualizar su hash y decirlo en el PR. [corrida: 2026-12-25-viernes]
 - `hatoFechaLocalGuard.test.ts` cuenta cada `toISOString().slice(0, 10)`: una conversión UTC legítima nueva necesita su entrada con razón en `LISTA_BLANCA_UTC`. [corrida: 2026-12-25-viernes]
 - Para probar la Hoja de Vida en el navegador simulado hacen falta las 10 claves de `hato_config` (copiarlas de `hatoConfigDesdeTabla.test.ts`); sin ellas la pantalla solo muestra el error. [corrida: 2026-12-25-viernes]
+
+## Corrida 2026-12-28-lunes
+- Línea base main@7340fd0 en verde: vitest 471 archivos / 9.564 pruebas, tsc 0, lint 0 errores / 879 warnings. La marca de rutina ya no rompe `supabaseGuardHook.test.ts`. [corrida: 2026-12-28-lunes]
+- `v_hato_estado_actual.fecha_secar` / `fecha_probable_parto` son CRUDAS del último chequeo y siguen ahí después de un aborto, parto o servicio nuevo. Para juzgar alertas o pantallas usa `derivarEstadoReproductivo` o `v_esco_hato`. No filar. [corrida: 2026-12-28-lunes]
+- `query_logs` guarda ~24 h: una ventana más vieja devuelve cero filas, no un error. Comprueba `count()` por source antes de leer «sin errores». Corrige la nota del 2026-11-02. [corrida: 2026-12-28-lunes]
+- Correr un motor puro sin tocar el worktree: `node_modules/.bin/esbuild <script> --bundle --platform=node --alias:@=$PWD/src --outfile=/tmp/x.cjs` y luego node. [corrida: 2026-12-28-lunes]
+- BUG_REPORT 3b sigue abierto (`fetchDatosReporteSemanal.ts:527-538`); 10 de 30 aplicaciones tienen la lista de compras cubierta. Sin probar en vivo: novilla que pare (#541) y borrado real de una aplicación (#543). [corrida: 2026-12-28-lunes]

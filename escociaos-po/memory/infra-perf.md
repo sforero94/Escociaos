@@ -816,3 +816,10 @@ instrumentacion vacia como fallo, mirar si el bucket recibio algo despues del de
 - cron.job = 8 jobs desde la 219: 14 `monitoreo-vencido-tick`, 15 `reporte-semanal-tick` (primer disparo 12-28 12:15Z y 12-29 15:00Z). Un 200 con `nada_que_avisar` no deja fila en `alertas_semanales_avisos`: probar el disparo por estado HTTP, no por la tabla. [corrida: 2026-12-24-jueves]
 - El P&G de Telegram lo sirve esco-consultas (`ejecutorPygActor`): un cambio en `escoSql/pyg.ts` no exige redesplegar make-server. [corrida: 2026-12-24-jueves]
 - pg_net NULL bajó a 6/75 (14 → 31 → 41 → 6), 0 ≥400, clima 288/día. Líneas base: suite 469 / 9.531, tsc limpio, 0 5xx, DB 147 MB. [corrida: 2026-12-24-jueves]
+
+## Corrida 2026-12-28-lunes
+- `monitoreo-vencido-tick`: primer disparo probado 12-28 12:15Z, 200 `nada_que_avisar` (lotes a 11-12 días). `reporte-semanal-tick` usa la misma URL, header y secreto. Ninguno ha enviado un Telegram real. Si no hay monitoreo nuevo, el aviso del 01-04 es correcto. [corrida: 2026-12-28-lunes]
+- Detector de deriva rojo por esco-consultas/#539 hasta redesplegarla: compara la fecha del commit con la del deploy, así que esperar no lo limpia. Envía 1 Telegram por corrida roja y función. Sin efecto en Esco (`escoSql/pyg.ts` no pasa `leido_en`). Leer los logs POR JOB: la roja del 12-25 mezclaba un positivo real de make-server, ya resuelto. [corrida: 2026-12-28-lunes]
+- /clima/sync 24 h: p50 3,2 s, p95 5,0, máx 8,9; 13/288 >5 s; pg_net NULL 5/76. La subida del 12-14 al 12-21 se revirtió sola. [corrida: 2026-12-28-lunes]
+- Líneas base: DB 148 MB, Storage 305,2 MB / 373 objetos, 24 conexiones, 8 crons / 0 fallos, entry 112,1 KB gz, carga inicial ~363 KB gz; advisors FK 113, sin PK 73 (respaldos), sin uso 32, permisivas 479. [corrida: 2026-12-28-lunes]
+- `/pesaje` por foto reenvía la planilla del mes completa: decenas de PATCH 204 sobre semanas ya cargadas más un POST 201 es lo normal. [corrida: 2026-12-28-lunes]

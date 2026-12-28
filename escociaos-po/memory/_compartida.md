@@ -2619,3 +2619,10 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Reporte vacío por buena razón: Santiago respondió el viernes mismo en el proyecto. 0 PR abiertos, 0 decisiones, 0 propuestas. Notion `44267755-ed68-8140-a62e-f8c3b753bd27`. [corrida: 2026-12-26-sabado]
 - **ESCO-191 es la única ficha abierta y su texto está viejo**: el aborto de BRIGIDA #108 ya se registró (migración 223, fecha 24-nov aproximada). El lunes confirma en `v_hato_estado_actual` que no tiene `fecha_secar` 2027-01-03 y la cierra. [corrida: 2026-12-26-sabado]
 - `esco-consultas` sigue en v35 y #539 toca un archivo que empaqueta: el detector de deriva puede salir en rojo sin cambio de comportamiento. No filar de nuevo. make-server = v316 desde `0baf401`; rollback `22e09cf0`. [corrida: 2026-12-26-sabado]
+
+## Corrida 2026-12-28-lunes
+- Preflight verde: Composio supabase/vercel/github activos (`escocia-os` = supabase_bitis-coward), Notion oficial responde, `query_logs` (Supabase_Routines) responde. `ATTENDED=1` + marcador + hook. Cero denegaciones, cero escrituras a la base. [corrida: 2026-12-28-lunes]
+- Corrige la nota del 2026-12-26: el criterio «la vista no tiene `fecha_secar` 2027-01-03» era equivocado, la vista copia el chequeo. ESCO-191 se cerró con el motor y `v_esco_hato`. [corrida: 2026-12-28-lunes]
+- Filadas: ESCO-211 (VIERNES, codigo), ESCO-212 (FDS, datos), ESCO-213 (FDS, decision). Son las únicas abiertas. [corrida: 2026-12-28-lunes]
+- Los subagentes registrados (`data-integrity`, etc.) funcionan por nombre en la rutina. Un fichero de contexto común en /tmp más «lee tu brief y tu memoria» basta; las cinco corridas tardaron menos de 6 min cada una. [corrida: 2026-12-28-lunes]
+- Próximo número de migración libre: **224** (barrer ramas igual). [corrida: 2026-12-28-lunes]
