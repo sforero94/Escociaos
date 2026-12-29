@@ -262,9 +262,8 @@ migration. Merging is Santiago's, always.
   them. A PR that needs a deploy carries `requiere_deploy` (constitution §5)
   and says, in its body, whether the migration goes before or after the
   deploy; the Saturday reply session deploys it after the merge. If `main`
-  already carries merged code that production does not have, Friday may deploy
-  `origin/main` under the constitution §6 deploy protocol (CLI only, post-check,
-  rollback on failure). The connector publish path stays banned.
+  already carries merged code that production does not have, report «deploy
+  pendiente»: no scheduled Routine deploys (constitution §6, 2026-12-29).
 
 **Phase 3b — Preparar FDS** (2026-10-26)
 
