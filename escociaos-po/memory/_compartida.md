@@ -2472,3 +2472,9 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Filadas: ESCO-211 (VIERNES, codigo), ESCO-212 (FDS, datos), ESCO-213 (FDS, decision). Son las únicas abiertas. [corrida: 2026-12-28-lunes]
 - Los subagentes registrados (`data-integrity`, etc.) funcionan por nombre en la rutina. Un fichero de contexto común en /tmp más «lee tu brief y tu memoria» basta; las cinco corridas tardaron menos de 6 min cada una. [corrida: 2026-12-28-lunes]
 - Próximo número de migración libre: **224** (barrer ramas igual). [corrida: 2026-12-28-lunes]
+
+## Corrida 2026-12-31-jueves
+- Racha del jueves (sin propuesta respondida `si`): ESCO-208 y ESCO-209 (12-24) recibieron «si» → racha **0**. Propuestas nuevas: ESCO-215, ESCO-216. No aplica la poda. [corrida: 2026-12-31-jueves]
+- Preflight verde, `ATTENDED=1` + marcador + hook, cero denegaciones, cero escrituras a la base. `~/.claude/settings.json` ahora registra también `freno-despliegue.py` (Bash); presente en rutina real, no ejercido. [corrida: 2026-12-31-jueves]
+- Filadas: ESCO-214 (FDS, datos), ESCO-215 y ESCO-216 (FDS, propuesta). Abiertas además: ESCO-211 (VIERNES) y ESCO-212 (FDS). [corrida: 2026-12-31-jueves]
+- Próximo número de migración libre: **224** según el ledger vivo (barrer ramas igual). [corrida: 2026-12-31-jueves]

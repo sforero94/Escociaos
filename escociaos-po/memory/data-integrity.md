@@ -988,3 +988,9 @@ Clima: 09-21..27 todos 288 lecturas, ok salvo 09-26 reconstruido 0,00. Candado 1
 - Líneas base: hato_eventos 823 · animales 181 / activas 67 · pesajes 1.004 (último 12-23; 12-16 y 12-23 cargados el 12-28) · alertas 158 · correcciones 103 · monitoreos 4.400 / 36 rondas · mov_inv 249 · compras 58 · aplicaciones 30 / cierres 28 · registros_trabajo 3.931 · fin_gastos 4.821 · ganado 304. n_tup_del: aplicaciones 30, cierre 6, mov_inv 30 (ensayos po_sonda de la 222, inferido). oid vivo más alto 180349. [corrida: 2026-12-28-lunes]
 - MAGNIFICA #103 resuelta: parto 12-25, muerte 12-26, registros coherentes. Vigilar CUÑA #43 y CUCA #141 (parto probable 12-26): preguntar si no paren hacia el 01-05. [corrida: 2026-12-28-lunes]
 - Navegación: `hato_animales` no tiene updated_at; `hato_alertas` usa `fecha_programada`; `hato_capturas_foto` usa `desenlace`; `v_esco_hato` usa `chapeta`, no `numero`. [corrida: 2026-12-28-lunes]
+
+## Corrida 2026-12-31-jueves
+- Sonda P0 sin hallazgos. Ledger máx `20261225192604` (223), oid más alto 180349 (igual al lunes). 222 sin uso real: 0 `eliminar_aplicacion`. [corrida: 2026-12-31-jueves]
+- FILADO ESCO-214: partos de #177, #178, #182, #192 (12-28) y #184 (12-16) a 106–118 días de su único servicio. GALLETA #192 tiene pesajes de 18,5 L (12-02) y 21 L (12-09) antes del parto registrado. [corrida: 2026-12-31-jueves]
+- TÉCNICA: editar una aplicación borra y recrea lotes, cálculos, productos y compras; los movimientos diarios se corrigen por borrado y recaptura. Comparar `datos_anteriores` de `globalgap_correcciones` con lo vivo antes de llamarlo pérdida. [corrida: 2026-12-31-jueves]
+- Líneas base: hato_eventos 827 · animales 181 / activas 67 · pesajes 1.004 · monitoreos 4.436 · mov_inv 249 · compras 58 · aplicaciones 31 / cierres 28 · movimientos_diarios 239 · registros_trabajo 3.962 · fin_gastos 4.821 · ganado 304. [corrida: 2026-12-31-jueves]

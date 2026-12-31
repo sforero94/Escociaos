@@ -800,3 +800,9 @@ instrumentacion vacia como fallo, mirar si el bucket recibio algo despues del de
 - /clima/sync 24 h: p50 3,2 s, p95 5,0, máx 8,9; 13/288 >5 s; pg_net NULL 5/76. La subida del 12-14 al 12-21 se revirtió sola. [corrida: 2026-12-28-lunes]
 - Líneas base: DB 148 MB, Storage 305,2 MB / 373 objetos, 24 conexiones, 8 crons / 0 fallos, entry 112,1 KB gz, carga inicial ~363 KB gz; advisors FK 113, sin PK 73 (respaldos), sin uso 32, permisivas 479. [corrida: 2026-12-28-lunes]
 - `/pesaje` por foto reenvía la planilla del mes completa: decenas de PATCH 204 sobre semanas ya cargadas más un POST 201 es lo normal. [corrida: 2026-12-28-lunes]
+
+## Corrida 2026-12-31-jueves
+- Sonda P0 sin hallazgos. Vercel `7396d2e`. make-server v316 (`d9fb4eea…`); esco-consultas v36 (2026-12-29T00:07:53Z, `451107c2…`), las dos = drift-state. Detector en verde desde el 12-29. v36 sin preguntas reales vistas. [corrida: 2026-12-31-jueves]
+- `reporte-semanal-tick`: primer disparo 12-29 15:00Z, cron OK y 0 filas en `alertas_semanales_avisos`, correcto porque el reporte de la semana 52 existía desde el 12-28. Estado HTTP no comprobado: el jueves llega tarde (`net._http_response` ~6 h, `query_logs` ~24 h); mirar el mismo martes. [corrida: 2026-12-31-jueves]
+- /clima/sync 24 h: p50 3,6 s, p95 6,3, máx 11,1; 46/283 >5 s; pg_net NULL 20/75, 0 ≥400, 288 lecturas/día. Oscila; filar solo si p95 >10 s o lecturas <280 sin apagón. [corrida: 2026-12-31-jueves]
+- Líneas base: suite 472 / 9.568, tsc limpio, 8 crons / 0 fallos, 0 5xx en 24 h. [corrida: 2026-12-31-jueves]

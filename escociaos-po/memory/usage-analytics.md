@@ -459,3 +459,10 @@ estado de producción es una hipótesis, no un hecho. Esta se refutó con un sol
 - REFUTADO: medir datos tardíos del reporte semanal con `reportes_semanales.created_at`. Regenerar es un upsert que no lo cambia; usar `storage.objects.updated_at` del PDF y `datos_entrada`. [corrida: 2026-12-24-jueves]
 - Festivo: las labores del 12-19 al 01-03 del año pasado entraron juntas el 2026-01-05 (75 filas). Cero labores es señal solo después del ~2027-01-08. [corrida: 2026-12-24-jueves]
 - Aplicaciones: 22 de 29 se crean después de iniciar y 11 de 29 después de terminar; estable desde enero. `fin_gastos.proveedor_id` NULL en 590 de 593 desde 06-01. Conductividad: faltan 12-05 y 12-12. [corrida: 2026-12-24-jueves]
+
+## Corrida 2026-12-31-jueves
+- Pulso 12-24→12-31 (semana / anterior / prom. 4): registros_trabajo 63/37/89,5 · pesajes 53/0/24,3 (foto 12-28 = sesiones 12-16 y 12-23) · monitoreos 36/18/10,5 (R37, media visita) · hato_eventos 9/1/2,3 · fin_gastos 0/46/37,3 · Esco web 0/14/11,5. 3 humanas + bot 0. Festivo: no es tendencia. [corrida: 2026-12-31-jueves]
+- FILADO ESCO-214: 5 partos de novilla a 106–118 d de su única monta. Fechas de monta fijadas por la 153 y confirmadas por Santiago el 09-15; la causa no está probada. ESPERANZA, BRILLANTINA y MARTHA siguen abiertas con la misma duda. [corrida: 2026-12-31-jueves]
+- Primer posible uso del aviso de ESCO-205: 4 partos sin servicio en ventana guardados en 5 min el 12-28 y ningún servicio agregado después (n = 1 sesión). [corrida: 2026-12-31-jueves]
+- Cambio de año verificado sin defecto: S53, cosecha, DD/MM de Telegram, selectores de año. FILADO ESCO-215: listas de Finanzas en YTD. [corrida: 2026-12-31-jueves]
+- Gastos digitados en un mes posterior a su fecha: 259 de 506 (jun–nov 2026). Medir en enero los de diciembre antes de hablar de caída. [corrida: 2026-12-31-jueves]

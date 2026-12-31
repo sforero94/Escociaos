@@ -135,3 +135,9 @@ prompt del agente en cada corrida. **Solo corre el primer lunes de cada mes.**
 - La cita de Santiago del 12-07 cubre solo conservar el botón de eliminar Cerradas. No hay cita suya sobre el stock: la frase «sin devolver stock, decidido el 12-07» del reporte 12-10 no se sostiene. [corrida: 2026-12-24-jueves]
 - Los 15 días de `DIAS_AVISO_MES_CERRADO` salieron de la spec de ESCO-201, no de Santiago. `reportesFinancierosComun.ts`, `calculosPyG.ts` y `calculosFlujoCaja.ts` están en las rutas vigiladas de esco-consultas: tocarlos pide redeploy de las dos funciones. [corrida: 2026-12-24-jueves]
 - DESCARTADO: proveedor obligatorio en gastos (sin necesidad declarada); modo «registrar aplicación ya hecha» (7 de 8 desde el 10-01 se crean después de iniciar, sin daño probado). [corrida: 2026-12-24-jueves]
+
+## Corrida 2026-12-31-jueves
+- 1 propuesta: ESCO-216, copiar el presupuesto del año anterior (`fin_presupuestos` 2027 = 0 filas; 2026 = 36 filas, $789,6M, cargadas 04-02..04-07). Opción A: copia sin ajuste, solo si el año está vacío. ESCO-215 (gastos de diciembre en enero): recomendada A, aviso con botón; cambiar el período por defecto descuadra la lista con el tablero. [corrida: 2026-12-31-jueves]
+- Baseline presupuesto Aguacate 2026: $730,0M ejecutados, $229,8M (31 %) en conceptos sin presupuesto; T4 76 %. Mayor: Gastos de Supervisión, $156,1M. [corrida: 2026-12-31-jueves]
+- DESCARTADO: aviso «pesajes antes del parto». 8 de 16 partos desde 09-01 tienen pesajes en los 45 días previos; solo en primerizas sería 1 de 5 (GALLETA). Reabrir con un segundo caso. [corrida: 2026-12-31-jueves]
+- `usePresupuestoData.fetchPresupuesto` ignora `budgetsRes.error`: una lectura fallida se ve como «sin presupuesto». [corrida: 2026-12-31-jueves]
