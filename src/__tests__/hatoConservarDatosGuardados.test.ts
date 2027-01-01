@@ -5,7 +5,7 @@
 // PL 17 y el toro Jericó. Lo que estos tests pinean:
 //   * un campo vacío toma el valor guardado y la fila queda marcada;
 //   * solo un borrado explícito (`''`) deja el campo vacío, y queda auditado;
-//   * un servicio que dejó de ser cierto (parto, lectura vacía, parto
+//   * un servicio que dejó de ser cierto (parto, aborto, lectura vacía, parto
 //     probable vencido) NO se arrastra: se marca para que decida una persona;
 //   * PL y Estado solo se conservan dentro del MISMO chequeo (otra página);
 //   * una identidad dudosa (número repetido o provisional) no se toca;
@@ -230,6 +230,57 @@ describe('conservarDatosGuardados', () => {
     const [r] = conservarDatosGuardados(filas, [INDIA], ultimos, {}, CONFIG);
     expect(r.fechasServicio).toEqual([]);
     expect(motivos(r).some((m) => m.includes('ya pasó'))).toBe(true);
+  });
+
+  describe('aborto posterior al servicio (ESCO-211)', () => {
+    const ENERO = '2027-01-26';
+    const guardado = [
+      ultimo({
+        animalId: 'a-india',
+        chequeoFecha: '2026-11-24',
+        fechaServicio: '2026-06-03',
+        toro: 'Laredo',
+        tipoServicio: 'inseminacion',
+        fechaSecar: '2027-01-03',
+        fechaProbableParto: '2027-03-03',
+      }),
+    ];
+    const revisar = (datos: Partial<FilaChequeoNormalizada>, aborto: string) =>
+      conservarDatosGuardados(
+        [{ ...fila({ fila: 4, numero: 120, chequeoFecha: ENERO }), ...datos }],
+        [INDIA],
+        guardado,
+        {},
+        CONFIG,
+        undefined,
+        new Map([['a-india', aborto]]),
+      )[0];
+
+    it.each([null, 'vacio', 'desconocido'] as const)('no arrastra el servicio con ESTADO %s', (estado) => {
+      const r = revisar({ estado }, '2026-11-24');
+      expect(r.fechasServicio).toEqual([]);
+      expect(r.fechaSecar).toBeNull();
+      expect(r.fechaProbableParto).toBeNull();
+      expect(r.toroNombre).toBeNull();
+      expect(r.tipoServicio).toBeNull();
+      expect(motivos(r).some((m) => m.includes('la vaca abortó (2026-11-24) después de ese servicio'))).toBe(true);
+    });
+
+    it('un aborto el mismo día del servicio también lo cierra', () => {
+      expect(revisar({}, '2026-06-03').fechasServicio).toEqual([]);
+    });
+
+    it('un aborto anterior al servicio no lo cierra', () => {
+      expect(revisar({}, '2026-06-02').fechasServicio).toEqual(['2026-06-03']);
+    });
+
+    it('un aborto posterior a la fecha de la hoja no lo cierra', () => {
+      expect(revisar({}, '2027-01-27').fechasServicio).toEqual(['2026-06-03']);
+    });
+
+    it('un servicio nuevo escrito en la hoja se respeta', () => {
+      expect(revisar({ fechasServicio: ['2027-01-10'] }, '2026-11-24').fechasServicio).toEqual(['2027-01-10']);
+    });
   });
 
   it('con un servicio NUEVO en la hoja no conserva toro, tipo ni estado viejos', () => {

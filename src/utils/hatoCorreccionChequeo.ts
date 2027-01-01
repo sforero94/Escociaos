@@ -756,8 +756,8 @@ export function aplicarCorreccionesHoja(
 // el mismo efecto destructivo, y conservar + avisar es igual de correcto ahí.
 //
 // Lo que NO se conserva, aunque esté vacío, porque el dato viejo dejó de ser
-// cierto: el servicio de una vaca que parió después de él, que ahora se lee
-// vacía o cuyo parto probable ya pasó. En esos casos la fila queda marcada
+// cierto: el servicio de una vaca que parió o abortó después de él, que ahora
+// se lee vacía o cuyo parto probable ya pasó. En esos casos la fila queda marcada
 // para que una persona decida, en vez de arrastrar un servicio vencido.
 
 export const PREFIJO_ISSUE_DATO_CONSERVADO = 'SIN DATO EN LA FOTO';
@@ -823,6 +823,10 @@ function copiarFila(f: FilaChequeoNormalizada): FilaChequeoNormalizada {
  * Una fila sin identidad segura se devuelve sin tocar: sin fecha de chequeo,
  * número nulo o provisional, número repetido en la hoja, sin animal, sin
  * chequeo previo, o con un chequeo guardado POSTERIOR al de la hoja.
+ *
+ * `ultimoAbortoPorAnimal` es `v_hato_estado_actual.ultimo_aborto_fecha` por id
+ * de animal. El chequeo guardado no sabe del aborto: la planilla no tiene esa
+ * columna y el evento se registra aparte.
  */
 export function conservarDatosGuardados(
   filas: FilaChequeoNormalizada[],
@@ -831,6 +835,7 @@ export function conservarDatosGuardados(
   correcciones: CorreccionesPorFila,
   config: HatoConfig,
   celdasDudosasPorFila?: Map<number, Set<CampoCorreccionChequeo>>,
+  ultimoAbortoPorAnimal?: ReadonlyMap<string, string>,
 ): FilaChequeoNormalizada[] {
   const animalesPorNumero = new Map<number, AnimalHatoActual>();
   for (const a of animales) animalesPorNumero.set(a.numero, a);
@@ -884,9 +889,15 @@ export function conservarDatosGuardados(
     let servicioConservado = false;
     if (fila.fechasServicio.length === 0 && ultimo.fechaServicio) {
       const valor = ultimo.fechaServicio;
+      // Un aborto cierra el servicio igual que un parto, también el mismo día
+      // (misma regla que `hato/servicioVigente.ts`). Uno posterior a la fecha
+      // de la hoja no cuenta: ese día el servicio seguía abierto.
+      const aborto = ultimoAbortoPorAnimal?.get(animal.id) ?? null;
       let bloqueo: string | null = null;
       if (criaFila != null && criaFila >= ultimo.fechaServicio) {
         bloqueo = `la vaca parió (${criaFila}) después de ese servicio`;
+      } else if (aborto != null && aborto >= ultimo.fechaServicio && aborto <= fila.chequeoFecha) {
+        bloqueo = `la vaca abortó (${aborto}) después de ese servicio`;
       } else if (fila.numPartos != null && ultimo.numPartos != null && fila.numPartos > ultimo.numPartos) {
         bloqueo = 'el número de partos subió desde el último chequeo';
       } else if (fila.estado === 'vacia_apta' || fila.estado === 'vacia_problema') {
