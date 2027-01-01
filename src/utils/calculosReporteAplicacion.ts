@@ -1,8 +1,6 @@
 // utils/calculosReporteAplicacion.ts
 // Utility functions for closed application reports
 
-import type { TipoAplicacion } from '../types/aplicaciones';
-
 // ============================================================================
 // DEVIATION & COMPARISON CALCULATIONS
 // ============================================================================
@@ -91,107 +89,6 @@ export function convertirBultosAKilos(bultos: number, pesoUnitario: number = 50)
 }
 
 // ============================================================================
-// EFFICIENCY METRICS
-// ============================================================================
-
-/**
- * Calculate liters per plant (L/planta)
- */
-export function calcularLitrosPorPlanta(litrosTotales: number, totalArboles: number): number {
-  if (totalArboles === 0) return 0;
-  return litrosTotales / totalArboles;
-}
-
-/**
- * Calculate kilos per plant (KG/planta) - for fertilization
- */
-export function calcularKilosPorPlanta(kilosTotales: number, totalArboles: number): number {
-  if (totalArboles === 0) return 0;
-  return kilosTotales / totalArboles;
-}
-
-/**
- * Calculate trees per labor day (árboles/jornal)
- */
-export function calcularArbolesPorJornal(totalArboles: number, jornales: number): number {
-  if (jornales === 0) return 0;
-  return totalArboles / jornales;
-}
-
-/**
- * Calculate cost per unit ($/L or $/KG)
- */
-export function calcularCostoPorUnidad(costoTotal: number, unidadesTotales: number): number {
-  if (unidadesTotales === 0) return 0;
-  return costoTotal / unidadesTotales;
-}
-
-/**
- * Calculate cost per tree ($/árbol)
- */
-export function calcularCostoPorArbol(costoTotal: number, totalArboles: number): number {
-  if (totalArboles === 0) return 0;
-  return costoTotal / totalArboles;
-}
-
-// ============================================================================
-// CHART DATA TRANSFORMATIONS
-// ============================================================================
-
-export interface DatosGraficoLote {
-  lote: string;
-  planeado: number;
-  real: number;
-  anterior?: number;
-}
-
-export interface DatosGraficoCostoHistorico {
-  aplicacion: string;
-  costoTotal: number;
-  costoProductos: number;
-  costoJornales: number;
-}
-
-/**
- * Transform lot comparison data for grouped horizontal bar charts
- */
-export function prepararDatosGraficoLotes(
-  datos: Map<string, { planeado: number; real: number; anterior?: number }>,
-  ordenLotes?: string[]
-): DatosGraficoLote[] {
-  const lotes = ordenLotes || Array.from(datos.keys());
-  
-  return lotes.map(lote => {
-    const valores = datos.get(lote) || { planeado: 0, real: 0 };
-    return {
-      lote,
-      planeado: valores.planeado,
-      real: valores.real,
-      anterior: valores.anterior,
-    };
-  });
-}
-
-/**
- * Transform historical cost data for trend charts
- */
-export function prepararDatosGraficoCostos(
-  aplicaciones: Array<{
-    nombre: string;
-    costoTotal: number;
-    costoProductos: number;
-    costoJornales: number;
-  }>
-): DatosGraficoCostoHistorico[] {
-  return aplicaciones.map(app => ({
-    aplicacion: app.nombre,
-    costoTotal: app.costoTotal,
-    costoProductos: app.costoProductos,
-    costoJornales: app.costoJornales,
-  }));
-}
-
-// ============================================================================
 // FORMATTING HELPERS
 // ============================================================================
 
@@ -215,27 +112,4 @@ export function formatearNumero(valor: number, decimales: number = 2): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimales,
   }).format(valor);
-}
-
-/**
- * Get the primary unit label based on application type
- */
-export function obtenerUnidadPrincipal(tipo: TipoAplicacion): { 
-  volumen: string; 
-  eficiencia: string;
-} {
-  if (tipo === 'Fertilización') {
-    return { volumen: 'KG', eficiencia: 'KG/planta' };
-  }
-  return { volumen: 'L', eficiencia: 'L/planta' };
-}
-
-/**
- * Get the container label based on application type
- */
-export function obtenerNombreContenedor(tipo: TipoAplicacion): string {
-  if (tipo === 'Fertilización') {
-    return 'Bultos';
-  }
-  return 'Canecas';
 }
