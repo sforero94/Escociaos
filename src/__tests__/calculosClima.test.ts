@@ -223,11 +223,13 @@ describe('calcularResumenAnioALaFechaDiario', () => {
     expect(r.temp_promedio_c).toBeNull();
   });
 
+  // La lectura "de este año" es la de hoy, no la de ayer: el 1 de enero ayer es
+  // del año anterior y la prueba fallaba ese día.
   it('includes data from Jan 1 of current year', () => {
     const jan1 = `${now.getFullYear()}-01-01`;
     const rows = [
       resumenDia({ fecha: jan1, temp_c_avg: 15 }),
-      resumenDia({ fecha: daysAgoStr(1), temp_c_avg: 25 }),
+      resumenDia({ fecha: daysAgoStr(0), temp_c_avg: 25 }),
     ];
     const r = calcularResumenAnioALaFechaDiario(rows);
     expect(r.temp_promedio_c).toBe(20);
@@ -237,7 +239,7 @@ describe('calcularResumenAnioALaFechaDiario', () => {
     const lastYear = `${now.getFullYear() - 1}-12-15`;
     const rows = [
       resumenDia({ fecha: lastYear, temp_c_avg: 100 }), // should be excluded
-      resumenDia({ fecha: daysAgoStr(1), temp_c_avg: 20 }),
+      resumenDia({ fecha: daysAgoStr(0), temp_c_avg: 20 }),
     ];
     const r = calcularResumenAnioALaFechaDiario(rows);
     expect(r.temp_promedio_c).toBe(20);
