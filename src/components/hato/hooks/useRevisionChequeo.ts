@@ -4,7 +4,8 @@
 // Junta tres cosas y ninguna más:
 //   1. I/O: el estado FRESCO del hato con el que se re-clasifica en cliente
 //      (`hato_config`, `hato_animales` activas, el último `hato_chequeo_vacas`
-//      por animal, y los nombres de `hato_toros`).
+//      por animal, el último aborto de `v_hato_estado_actual`, y los nombres
+//      de `hato_toros`).
 //   2. El borrador de correcciones que teclea la persona que revisa.
 //   3. La composición: filas corregidas (`aplicarCorreccionesHoja`, puro) ->
 //      `construirDiffChequeo` (el MISMO motor que corre el servidor) -> filas
@@ -73,6 +74,8 @@ interface EstadoHatoFresco {
   config: HatoConfig;
   animales: AnimalHatoActual[];
   ultimosChequeos: UltimoChequeoVacaActual[];
+  /** animal_id → fecha del último aborto registrado. */
+  ultimoAbortoPorAnimal: Map<string, string>;
   nombresToros: string[];
 }
 
@@ -141,7 +144,7 @@ export function useRevisionChequeo(resultado: PreviewChequeoRespuesta | null): R
       // migración 044) -- mismo `as any` que el resto de los hooks del módulo.
       const supabase = getSupabase() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-      const [configRes, animalesRes, torosRes] = await Promise.all([
+      const [configRes, animalesRes, torosRes, abortosRes] = await Promise.all([
         supabase.from('hato_config').select('clave, valor'),
         // Todas las activas, no solo las de la hoja: corregir una caravana
         // puede apuntar a un animal que no estaba en el archivo.
@@ -154,6 +157,16 @@ export function useRevisionChequeo(resultado: PreviewChequeoRespuesta | null): R
             .range(desde, hasta),
         ),
         supabase.from('hato_toros').select('nombre'),
+        // Un aborto cierra el servicio y la planilla no lo dice: sin esto la
+        // revisión rellenaría un servicio que ya no existe (ESCO-211).
+        fetchAll<{ animal_id: string; ultimo_aborto_fecha: string }>((desde, hasta) =>
+          supabase
+            .from('v_hato_estado_actual')
+            .select('animal_id, ultimo_aborto_fecha')
+            .not('ultimo_aborto_fecha', 'is', null)
+            .order('animal_id')
+            .range(desde, hasta),
+        ),
       ]);
 
       if (configRes.error) throw new Error(`No se pudo leer hato_config: ${configRes.error.message}`);
@@ -203,6 +216,7 @@ export function useRevisionChequeo(resultado: PreviewChequeoRespuesta | null): R
         config,
         animales,
         ultimosChequeos: seleccionarUltimoChequeoPorAnimal(historico),
+        ultimoAbortoPorAnimal: new Map(abortosRes.filas.map((f) => [f.animal_id, f.ultimo_aborto_fecha])),
         nombresToros: ((torosRes.data ?? []) as { nombre: string }[]).map((t) => t.nombre),
       });
     } catch (err) {
@@ -275,6 +289,7 @@ export function useRevisionChequeo(resultado: PreviewChequeoRespuesta | null): R
       correcciones,
       estado.config,
       celdasDudosasPorFila,
+      estado.ultimoAbortoPorAnimal,
     );
   }, [estado, aplicado, correcciones, celdasDudosasPorFila]);
 
