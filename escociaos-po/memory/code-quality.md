@@ -170,3 +170,9 @@ esta corrida** — filado como hallazgo contra la operacion.
 - Muertos pero recientes, no tocar antes de la fecha: `GraficoTendenciasHistorico.tsx` (cambió 2026-11-08 → desde 2027-01-08) y `KPICardsProduccion.tsx` (cambió 2026-12-01 → desde 2027-01-31). [corrida: 2026-12-25-viernes]
 - **El clon de la rutina es superficial: `git log` de un archivo miente.** Sacar la fecha del último cambio con `gh api -X GET repos/sforero94/escociaos/commits -f path=<archivo>`. [corrida: 2026-12-25-viernes]
 - Siguiente: los 18 módulos con exports sin uso (sin estudiar). Línea base main@a8c139a: lint 0 / 881, tsc limpio, vitest 469 / 9.531. [corrida: 2026-12-25-viernes]
+
+## Corrida 2027-01-01-viernes
+- PR #550: 14 exports y 2 tipos muertos de `calculosReporteAplicacion.ts` y `types/shared.ts` (154 líneas). [corrida: 2027-01-01-viernes]
+- No borrar: `convertirACanecas200LEquivalente` y `convertirBultosAKilos`, citadas en `docs/esco2/p3-source-contract.md`. `LOT_NAMES` y `METRICA_UNITS` (`types/produccion.ts`) caen junto con `GraficoTendenciasHistorico.tsx` (desde 2027-01-08; `types/produccion.ts` cambió el 2026-11-09). [corrida: 2027-01-01-viernes]
+- Siguiente, con fecha de cambio ya revisada: `laborCosts.ts` (2026-09-13), `fechas.ts` (2026-09-17), `fetchDatosReporteCierre.ts` (2026-08-24), `AuthContext.tsx` `useRequireRole` (2026-09-08), `reporteSemanalService.ts` `generarReporteRapido` (2026-10-27). [corrida: 2027-01-01-viernes]
+- Línea base main@1878227 + ramas del día: lint 0 / 879, tsc limpio, vitest 472 / 9.568 (#550) y 9.575 (#547). [corrida: 2027-01-01-viernes]

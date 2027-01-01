@@ -2478,3 +2478,12 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Preflight verde, `ATTENDED=1` + marcador + hook, cero denegaciones, cero escrituras a la base. `~/.claude/settings.json` ahora registra también `freno-despliegue.py` (Bash); presente en rutina real, no ejercido. [corrida: 2026-12-31-jueves]
 - Filadas: ESCO-214 (FDS, datos), ESCO-215 y ESCO-216 (FDS, propuesta). Abiertas además: ESCO-211 (VIERNES) y ESCO-212 (FDS). [corrida: 2026-12-31-jueves]
 - Próximo número de migración libre: **224** según el ledger vivo (barrer ramas igual). [corrida: 2026-12-31-jueves]
+
+## Corrida 2027-01-01-viernes
+| corrida | VIERNES | FDS | racha de vacíos |
+|---|---|---|---|
+| 2027-01-01-viernes | 1 (ESCO-211) → PR #547 | 2 (212 → borrador #548 con la 224; 214 → borrador #549 con la 225) | **0** |
+- Preflight verde, `ATTENDED=1` + marcador + hook, cero denegaciones, cero escrituras a la base. ESCO-215 y ESCO-216 las cerró Santiago el 12-31: no refilar. [corrida: 2027-01-01-viernes]
+- Racha del jueves: las dos propuestas del 12-31 (ESCO-215, 216) recibieron «no» → racha **1**. [corrida: 2027-01-01-viernes]
+- Próximo número de migración libre: **226** (224 = borrador #548, 225 = borrador #549, sin aplicar). Ledger vivo: `20261225192604` (223). [corrida: 2027-01-01-viernes]
+- En la VM hay Postgres (`/usr/lib/postgresql/*/bin`): con tablas de ejemplo se prueban guardas, post-estado y rollback de un borrador con `TODO`, antes de `po_sonda`. `initdb` corre con `su postgres`. [corrida: 2027-01-01-viernes]

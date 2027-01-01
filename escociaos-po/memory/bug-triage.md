@@ -934,3 +934,8 @@ justo en el paso rojo-antes-del-verde, que es donde mas caro sale.
 - `query_logs` guarda ~24 h: una ventana más vieja devuelve cero filas, no un error. Comprueba `count()` por source antes de leer «sin errores». Corrige la nota del 2026-11-02. [corrida: 2026-12-28-lunes]
 - Correr un motor puro sin tocar el worktree: `node_modules/.bin/esbuild <script> --bundle --platform=node --alias:@=$PWD/src --outfile=/tmp/x.cjs` y luego node. [corrida: 2026-12-28-lunes]
 - BUG_REPORT 3b sigue abierto (`fetchDatosReporteSemanal.ts:527-538`); 10 de 30 aplicaciones tienen la lista de compras cubierta. Sin probar en vivo: novilla que pare (#541) y borrado real de una aplicación (#543). [corrida: 2026-12-28-lunes]
+
+## Corrida 2027-01-01-viernes
+- ESCO-211 → PR #547. `conservarDatosGuardados` recibe el último aborto por animal (`v_hato_estado_actual.ultimo_aborto_fecha`) como séptimo parámetro opcional; quien la llame sin él vuelve al comportamiento viejo. Hoy el único llamador es `useRevisionChequeo`. [corrida: 2027-01-01-viernes]
+- Dos pruebas de `calculosClima.test.ts` fallaban cada 1 de enero («ayer» como fecha del año en curso). Corregidas en #547 y #550. No era un defecto de la aplicación: no filar. [corrida: 2027-01-01-viernes]
+- Navegador simulado: las rutas que arman la URL con `projectId` (`useSubirChequeoExcel`) no pasan por `funciones` del escenario. Hay que responderlas con `pagina.route(...)` dentro de `pasos`. [corrida: 2027-01-01-viernes]

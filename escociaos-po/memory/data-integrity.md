@@ -994,3 +994,7 @@ Clima: 09-21..27 todos 288 lecturas, ok salvo 09-26 reconstruido 0,00. Candado 1
 - FILADO ESCO-214: partos de #177, #178, #182, #192 (12-28) y #184 (12-16) a 106–118 días de su único servicio. GALLETA #192 tiene pesajes de 18,5 L (12-02) y 21 L (12-09) antes del parto registrado. [corrida: 2026-12-31-jueves]
 - TÉCNICA: editar una aplicación borra y recrea lotes, cálculos, productos y compras; los movimientos diarios se corrigen por borrado y recaptura. Comparar `datos_anteriores` de `globalgap_correcciones` con lo vivo antes de llamarlo pérdida. [corrida: 2026-12-31-jueves]
 - Líneas base: hato_eventos 827 · animales 181 / activas 67 · pesajes 1.004 · monitoreos 4.436 · mov_inv 249 · compras 58 · aplicaciones 31 / cierres 28 · movimientos_diarios 239 · registros_trabajo 3.962 · fin_gastos 4.821 · ganado 304. [corrida: 2026-12-31-jueves]
+
+## Corrida 2027-01-01-viernes
+- ESCO-212: pre-estado igual. En los 30 recibos «VILLETA LUZ» desde 2023 solo se repiten $171.000 y $231.900. Borrador 224 (#548). [corrida: 2027-01-01-viernes]
+- ESCO-214: pre-estado igual (13 eventos, todos `exacta`). Borrador 225 (#549). `hato_eventos` no tiene columna `notas`. [corrida: 2027-01-01-viernes]
