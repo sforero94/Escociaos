@@ -788,7 +788,7 @@ Before committing at the end of a session:
 
 After modifying any Supabase edge function source in `src/supabase/functions/server/`:
 
-1. **Redeploy only when allowed**: in a maintenance session, or when Santiago writes a line that names the function (rule of 2026-11-14; full protocol in `escociaos-po/CLAUDE.md` §6). Otherwise, flag `requiere_deploy` in the PR and stop. The route below does not change who authorises a deploy.
+1. **Redeploy only when allowed**: in the live Saturday reply session, or when Santiago writes a line that names the function. The scheduled Routines never deploy (rule of 2026-11-14, narrowed 2026-12-29; full protocol in `escociaos-po/CLAUDE.md` §6). Otherwise, flag `requiere_deploy` in the PR and stop. The route below does not change who authorises a deploy.
 2. **Sync source**: keep `src/supabase/functions/server/` and `supabase/functions/make-server-1ccce916/` in sync — changes to one must be applied to the other.
 3. **Preferred route — a Claude Code cloud VM** (since 2026-12-11). Run the script from a clean checkout of `origin/main`:
    ```bash

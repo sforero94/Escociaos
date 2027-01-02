@@ -731,12 +731,12 @@ from that one idea:
   lists the merge-and-deploy order.
 - **Edge-function deploys** (rule changed 2026-11-14 by Santiago: «Quiero que
   puedas hacer el deploy en las sesiones de mantenimiento o cuando yo lo
-  autorice expresamente»; it replaces the 2026-10-26 rule «no session deploys»).
+  autorice expresamente»; it replaces the 2026-10-26 rule «no session deploys».
+  Narrowed 2026-12-29 by Santiago: the scheduled Routines never deploy).
   A deploy is allowed in exactly two cases:
-  1. **A maintenance session** (a Routine run or the Saturday reply session)
-     deploys `origin/main` when `main` carries merged code that production does
-     not have yet. The Saturday Routine itself still deploys nothing
-     (`run-sabado.md`: it only reports).
+  1. **The Saturday reply session** (live, with Santiago) deploys `origin/main`
+     when `main` carries merged code that production does not have yet. The four
+     scheduled Routines deploy nothing: they report «deploy pendiente».
   2. **Any session**, when Santiago writes a line that names the function,
      for example «despliega make-server-1ccce916» or «despliega las dos». The
      line authorises that function, in that session, once.
@@ -781,7 +781,7 @@ from that one idea:
      deployed commit (`git checkout --detach <commit>`) with the same command, re-run the post-check, and file a
      P0 against the operation. Never leave a failed post-check in production.
   7. **Record.** Version, commit, `ezbr_sha256`, post-check results and the
-     authorising line (or «sesión de mantenimiento») go in the run report and
+     authorising line (or «respuesta del sábado») go in the run report and
      on the ficha of every finding the deploy ships. A finding that needed the
      deploy can close only after the post-check passes.
 

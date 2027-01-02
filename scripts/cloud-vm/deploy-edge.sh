@@ -7,7 +7,7 @@
 #   scripts/cloud-vm/deploy-edge.sh make-server-1ccce916 --dry-run   # bundle real, NO sube
 #   scripts/cloud-vm/deploy-edge.sh make-server-1ccce916             # despliegue real
 #
-# La regla de CLAUDE.md sigue igual: desplegar solo en sesión de mantenimiento o cuando
+# La regla de CLAUDE.md sigue igual: desplegar solo en la respuesta del sábado o cuando
 # Santiago escribe una línea que nombra la función. Este script no cambia esa regla.
 #
 # Qué resuelve, en orden:
