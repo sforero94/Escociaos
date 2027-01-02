@@ -2487,3 +2487,9 @@ Regla: tres jueves seguidos sin ningún `si` → recomendar mover feature-strate
 - Racha del jueves: las dos propuestas del 12-31 (ESCO-215, 216) recibieron «no» → racha **1**. [corrida: 2027-01-01-viernes]
 - Próximo número de migración libre: **226** (224 = borrador #548, 225 = borrador #549, sin aplicar). Ledger vivo: `20261225192604` (223). [corrida: 2027-01-01-viernes]
 - En la VM hay Postgres (`/usr/lib/postgresql/*/bin`): con tablas de ejemplo se prueban guardas, post-estado y rollback de un borrador con `TODO`, antes de `po_sonda`. `initdb` corre con `su postgres`. [corrida: 2027-01-01-viernes]
+
+## Corrida 2027-01-02-sabado
+- 1 PR para fusionar (#546, solo docs), 1 ficha `datos` sin información suficiente (ESCO-214), 0 propuestas. Notion `44967755-ed68-81f9-9c44-f526de68b333`. [corrida: 2027-01-02-sabado]
+- **ESCO-214 está vieja en Notion: el lunes la actualiza.** Las fotos ya se leyeron: las montas del 8-sep son día/mes (Santiago confirmó 9/2/26 = 9 de febrero, 2027-01-01). Faltan los partos de COMINA, NORMA, GALLETA y MOTONETA y el estado de ESPERANZA, BRILLANTINA y MARTHA. El borrador #549 solo cambia fechas: un parto nuevo necesita un INSERT que no tiene, y hay que revisar también las filas del 8-sep en `hato_chequeo_vacas`. Sesión de trabajo de Santiago: martes 2027-01-05. [corrida: 2027-01-02-sabado]
+- Ledger al 2027-01-01: aplicada hasta la 224; la 225 es el borrador #549. Próximo número libre: **226**. Detector de deriva en verde sobre `25106fa`. [corrida: 2027-01-02-sabado]
+- El entorno «Escociaos» ya carga un segundo hook de `Bash` (`freno-despliegue.py`) que impide desplegar desde una rutina. #546 alinea el texto de la constitución con ese freno. [corrida: 2027-01-02-sabado]
